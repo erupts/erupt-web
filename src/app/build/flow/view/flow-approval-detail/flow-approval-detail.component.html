@@ -1,62 +1,68 @@
 @if (selectedInstance) {
     <div class="approval-detail">
-        <div class="detail-header">
-            <div class="header-left">
-        <span class="item-id" (click)="copyToClipboard(selectedInstance?.no)" style="cursor: pointer;">
-          {{ 'flow.label.no' | translate }}: {{ selectedInstance?.no }}
-            <span nz-icon nzType="copy" nzTheme="outline" class="copy-icon"></span>
-        </span>
-            </div>
-            <div class="header-right">
-                <button nz-button nzType="text" nzSize="default" nz-tooltip [nzTooltipTitle]="'flow.label.link' | translate" (click)="copyLink()">
-                    <span nz-icon nzType="link" nzTheme="outline"></span>
+        <!-- What is asked, by whom, and where it stands -->
+        <header class="detail-head">
+            <span class="flow-icon" [style.--flow-color]="selectedInstance.eruptFlowConfig?.color || null">
+                <i [class]="selectedInstance.eruptFlowConfig?.icon || 'fa fa-dot-circle-o'"></i>
+            </span>
+            <h1>@if (isChange(selectedInstance.action)) {{{ ('table.flow_pending.' + selectedInstance.action.toLowerCase()) | translate }} · }{{ selectedInstance.eruptFlowConfig?.name }}</h1>
+            @if (selectedInstance.parent) {
+                <nz-tag nzColor="orange">{{ 'SUB_FLOW' | translate }}</nz-tag>
+            }
+            <nz-tag [nzColor]="getStatusColor(selectedInstance.status)">{{ selectedInstance.status | translate }}</nz-tag>
+            <span class="head-no" nz-tooltip [nzTooltipTitle]="'flow.label.no' | translate"
+                  (click)="copyToClipboard(selectedInstance.no)">
+                {{ selectedInstance.no }}<span nz-icon nzType="copy" nzTheme="outline"></span>
+            </span>
+            <span class="head-space"></span>
+            <button nz-button nzType="text" class="tool" nz-tooltip [nzTooltipTitle]="'flow.action.view_flow_diagram' | translate" (click)="viewFlow()">
+                <span nz-icon nzType="apartment" nzTheme="outline"></span>
+            </button>
+            <button nz-button nzType="text" class="tool" nz-tooltip [nzTooltipTitle]="'flow.label.link' | translate" (click)="copyLink()">
+                <span nz-icon nzType="link" nzTheme="outline"></span>
+            </button>
+            <button nz-button nzType="text" class="tool" nz-tooltip [nzTooltipTitle]="'global.refresh' | translate" (click)="loadInstanceDetail(selectedInstance)">
+                <span nz-icon nzType="reload" nzTheme="outline"></span>
+            </button>
+            @if (instanceDetail && instanceDetail.eruptFlowConfig.setting.printSetting !== PrintSetting.CLOSE) {
+                <button nz-button nzType="text" class="tool" nz-tooltip [nzTooltipTitle]="'global.print' | translate" (click)="print()">
+                    <span nz-icon nzType="printer" nzTheme="outline"></span>
                 </button>
-                <button nz-button nzType="text" nzSize="default" nz-tooltip [nzTooltipTitle]="'global.refresh' | translate" (click)="loadInstanceDetail(selectedInstance)">
-                    <span nz-icon nzType="reload" nzTheme="outline"></span>
-                </button>
-                @if (instanceDetail) {
-                    @if (instanceDetail.eruptFlowConfig.setting.printSetting == null || instanceDetail.eruptFlowConfig.setting.printSetting !== PrintSetting.CLOSE) {
-                        <button nz-button nzType="text" nzSize="default" nz-tooltip [nzTooltipTitle]="'global.print' | translate" (click)="print()">
-                            <span nz-icon nzType="printer" nzTheme="outline"></span>
-                        </button>
-                    }
-                }
-            </div>
-        </div>
-        @if (selectedInstance) {
-            <div class="detail-content">
-                <div class="detail-hero">
-                    <div class="content-header">
-                        <h1 class="content-title">@if (isChange(selectedInstance?.action)) {{{ ('table.flow_pending.' + selectedInstance.action.toLowerCase()) | translate }} · }{{ selectedInstance?.eruptFlowConfig?.name }}</h1>
-                        <nz-tag [nzColor]="getStatusColor(selectedInstance?.status)">
-                            {{ selectedInstance?.status | translate }}
-                        </nz-tag>
-                        <button nz-button nzType="default" nzSize="default" (click)="viewFlow()" style="margin-left: auto">
-                            <span nz-icon nzType="apartment" nzTheme="outline"></span>
-                            {{ 'flow.action.view_flow_diagram' | translate }}
-                        </button>
-                    </div>
-                    <div class="submitter-info-large">
-                        <nz-avatar [nzText]="selectedInstance?.initiatorUser?.name?.substring(0,1)"
-                                   [ngStyle]="{backgroundColor: getAvatarColor(selectedInstance?.initiatorUser?.name?.substring(0,1))}"
-                                   [nzSrc]="selectedInstance?.initiatorUser?.avatar | avatar"
-                                   nzSize="small"></nz-avatar>
-                        <div class="submitter-details">
-                            <span class="submitter-name-large">{{ selectedInstance?.initiatorUser?.name }}</span>
-                            <span class="submit-time">{{ 'flow.label.submitted_at' | translate }} {{ selectedInstance?.createTime | local }}</span>
+            }
+        </header>
+
+        <div class="detail-body">
+            <!-- The request as a sheet: its facts, what approving does to the table, the form -->
+            <main class="detail-main">
+                    <dl class="sheet-facts">
+                        <div class="fact">
+                            <dt>{{ 'flow.node.start_label' | translate }}</dt>
+                            <dd>
+                                <ng-container *ngTemplateOutlet="avatar; context: {$implicit: selectedInstance.initiatorUser, size: 18}"></ng-container>
+                                {{ selectedInstance.initiatorUser?.name }}
+                            </dd>
                         </div>
-                    </div>
-                    <!-- what approving does to the table, and whether the table took it -->
-                    @if (selectedInstance?.commitError) {
-                        <nz-alert class="change-alert" nzType="error" nzShowIcon
+                        <div class="fact">
+                            <dt>{{ 'table.flow_pending.submitted_at' | translate }}</dt>
+                            <dd>{{ selectedInstance.createTime | date:'yyyy-MM-dd HH:mm' }}</dd>
+                        </div>
+                        @if (nodeInfo?.name && selectedInstance.status === InstanceStatus.PENDING) {
+                            <div class="fact">
+                                <dt>{{ 'flow.table.node' | translate }}</dt>
+                                <dd>{{ nodeInfo.name }}</dd>
+                            </div>
+                        }
+                    </dl>
+                    @if (selectedInstance.commitError) {
+                        <nz-alert class="sheet-alert" nzType="error" nzShowIcon
                                   [nzMessage]="'flow.commit_failed' | translate"
                                   [nzDescription]="selectedInstance.commitError"></nz-alert>
-                    } @else if (selectedInstance?.status === InstanceStatus.PENDING) {
-                        @if (selectedInstance?.action === FlowAction.DELETE) {
-                            <nz-alert class="change-alert" nzType="warning" nzShowIcon
+                    } @else if (selectedInstance.status === InstanceStatus.PENDING) {
+                        @if (selectedInstance.action === FlowAction.DELETE) {
+                            <nz-alert class="sheet-alert" nzType="warning" nzShowIcon
                                       [nzMessage]="'flow.change.delete_hint' | translate"></nz-alert>
-                        } @else if (selectedInstance?.action === FlowAction.EDIT) {
-                            <nz-alert class="change-alert" nzType="info" nzShowIcon
+                        } @else if (selectedInstance.action === FlowAction.EDIT) {
+                            <nz-alert class="sheet-alert" nzType="info" nzShowIcon
                                       [nzMessage]="'flow.change.edit_hint' | translate" [nzAction]="viewChange"></nz-alert>
                             <ng-template #viewChange>
                                 <button nz-button nzType="link" nzSize="small" (click)="showRequestedChange()">
@@ -65,318 +71,217 @@
                             </ng-template>
                         }
                     }
-                </div>
-                <!-- Tab navigation -->
-                <nz-tabs
-                    class="detail-tabs"
-                    (nzSelectedIndexChange)="onTabChange($event)"
-                    [nzSelectedIndex]="activeTabIndex"
-                >
-                    <nz-tab [nzTitle]="'flow.tab.approval_info' | translate">
-                        <div class="tab-content">
-                            @if (eruptBuild) {
-                                <div class="section">
-                                    @if (!dataDeleted) {
-                                        @if (activeTabIndex === 0) {
-                                            <erupt-flow-form [eruptBuild]="eruptBuild" [readonly]="ApprovalView.TODO !== approvalView" [initValue]="false"
-                                                             [mode]="Scene.EDIT"
-                                                             [formAccesses]="nodeInfo?.prop?.formAccesses || {}" [loadingEruptData]="loadingEruptData"
-                                                             [defaultFormAccess]="nodeInfo?.type==NodeType.START ? FormAccessEnum.DEFAULT : FormAccessEnum.READONLY"></erupt-flow-form>
-                                        }
-                                    }
-                                    @if (dataDeleted) {
-                                        <div class="data-deleted">
-                                            <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
-                                            {{ 'flow.empty.data_deleted' | translate }}
-                                        </div>
-                                    }
+                    <div class="sheet-form">
+                        @if (eruptBuild) {
+                            @if (dataDeleted) {
+                                <div class="data-deleted">
+                                    <span nz-icon nzType="exclamation-circle" nzTheme="outline"></span>
+                                    {{ 'flow.empty.data_deleted' | translate }}
                                 </div>
+                            } @else {
+                                <erupt-flow-form [eruptBuild]="eruptBuild" [readonly]="ApprovalView.TODO !== approvalView" [initValue]="false"
+                                                 [mode]="Scene.EDIT"
+                                                 [formAccesses]="nodeInfo?.prop?.formAccesses || {}" [loadingEruptData]="loadingEruptData"
+                                                 [defaultFormAccess]="nodeInfo?.type==NodeType.START ? FormAccessEnum.DEFAULT : FormAccessEnum.READONLY"></erupt-flow-form>
                             }
-                        </div>
-                    </nz-tab>
-                    <nz-tab [nzTitle]="'flow.tab.approval_records' | translate">
-                        <div class="tab-content">
-                            <div class="section">
-                                @if (instanceTasks.length > 0) {
-                                    <div>
-                                        <nz-table
-                                            #recordsTable
-                                            [nzData]="instanceTasks"
-                                            [nzShowPagination]="false"
-                                            [nzSize]="'small'"
-                                            class="records-table"
-                                        >
-                                            <thead>
-                                            <tr>
-                                                <th>{{ 'flow.table.node' | translate }}</th>
-                                                <th>{{ 'flow.node.approver_label' | translate }}</th>
-                                                <th>{{ 'flow.table.task_type' | translate }}</th>
-                                                <th>{{ 'flow.table.task_status' | translate }}</th>
-                                                <th>{{ 'flow.table.opinion' | translate }}</th>
-                                                <th>{{ 'flow.table.create_time' | translate }}</th>
-                                                <th>{{ 'flow.table.time' | translate }}</th>
-                                            </tr>
-                                            </thead>
-                                            <tbody>
-                                                @for (task of instanceTasks; track task.id) {
-                                                    <tr>
-                                                        @if (task.nodeId || task.nodeId === null) {
-                                                            <td [rowSpan]="task.nodeRowspan || 1">
-                                                                {{ task.nodeName || task.nodeId }}
-                                                            </td>
-                                                        }
-                                                        <td>
-                                                            <div class="approval-info">
-                                                                @if (task.assigneeUser?.id) {
-                                                                    <nz-avatar [nzText]="task?.assigneeUser?.name?.substring(0,1)"
-                                                                               [ngStyle]="{backgroundColor: getAvatarColor(task?.assigneeUser?.name?.substring(0,1))}"
-                                                                               [nzSrc]="task?.assigneeUser?.avatar | avatar"
-                                                                               nzSize="small" class="mr-sm"></nz-avatar>
-                                                                }
-                                                                <span class="approval-name">{{ task.assigneeUser?.name || '-' }}</span>
-                                                                @if (task.parentTask) {
-                                                                    <div>&nbsp;←&nbsp;</div>
-                                                                    @if (task.parentTask.assigneeUser?.id) {
-                                                                        <nz-avatar [nzText]="task.parentTask.assigneeUser?.name?.substring(0,1)"
-                                                                                   [ngStyle]="{backgroundColor: getAvatarColor(task.parentTask.assigneeUser?.name?.substring(0,1))}"
-                                                                                   [nzSrc]="task.parentTask.assigneeUser?.avatar | avatar"
-                                                                                   nzSize="small" class="mr-sm"></nz-avatar>
-                                                                    }
-                                                                    <span class="approval-name">{{ task.parentTask.assigneeUser?.name || '-' }}</span>
-                                                                }
-                                                            </div>
-                                                        </td>
-                                                        <td>{{ (task.taskType || '-')  | translate }}</td>
-                                                        <td>
-                                                            <nz-tag [nzColor]="getStatusColor(task.taskStatus)">
-                                                                {{ task.taskStatus | translate }}
-                                                            </nz-tag>
-                                                        </td>
-                                                        <td>
-                                                            <div>{{ task.comment || '-' }}</div>
-                                                            @if (task.signature) {
-                                                                <div>
-                                                                    <img nz-image [nzSrc]="task.signature" style="cursor: pointer;margin-top: 4px;width:100px;border:1px solid #f0f0f0" alt="signature">
-                                                                </div>
-                                                            }
-                                                        </td>
-                                                        <td>
-                                                            <div class="time-info">
-                                                                <div>{{ task.createTime | date:'yyyy-MM-dd HH:mm:ss' }}</div>
-                                                            </div>
-                                                        </td>
-                                                        <td>
-                                                            <div class="time-info">
-                                                                <div>{{ task.completedAt | date:'yyyy-MM-dd HH:mm:ss' }}</div>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
+                        } @else {
+                            <nz-skeleton [nzActive]="true" [nzParagraph]="{rows: 6}"></nz-skeleton>
+                        }
+                    </div>
+            </main>
+
+            <!-- The side rail: how the approval went, what was said, what was changed -->
+            <nz-tabs class="detail-rail" nzSize="small" (nzSelectedIndexChange)="onTabChange($event)" [nzSelectedIndex]="activeTabIndex">
+                <nz-tab [nzTitle]="'flow.tab.approval_records' | translate">
+                    <div class="rail-body">
+                        @if (taskGroups.length > 0) {
+                            <ol class="timeline">
+                                @for (group of taskGroups; track $index) {
+                                    <li class="step" [attr.data-tone]="getStatusColor(group.status)">
+                                        @if (group.nodeName) {
+                                            <div class="step-node">{{ group.nodeName }}</div>
+                                        }
+                                        @for (task of group.tasks; track task.id) {
+                                            <div class="task">
+                                                <div class="task-line">
+                                                    <ng-container *ngTemplateOutlet="person; context: {$implicit: task.assigneeUser}"></ng-container>
+                                                    @if (task.parentTask) {
+                                                        <span class="task-from">←</span>
+                                                        <ng-container *ngTemplateOutlet="person; context: {$implicit: task.parentTask.assigneeUser}"></ng-container>
+                                                    }
+                                                    <nz-tag class="task-status" [nzColor]="getStatusColor(task.taskStatus)">{{ task.taskStatus | translate }}</nz-tag>
+                                                </div>
+                                                @if (task.taskType) {
+                                                    <div class="task-type">{{ task.taskType | translate }}</div>
                                                 }
-                                            </tbody>
-                                        </nz-table>
-                                    </div>
-                                } @else {
-                                    <nz-empty
-                                        nzNotFoundImage="simple"
-                                        [nzNotFoundContent]="'flow.empty.no_records' | translate"
-                                    ></nz-empty>
-                                }
-                            </div>
-                        </div>
-                    </nz-tab>
-                    <nz-tab [nzTitle]="'flow.tab.comment_list' | translate">
-                        <div class="tab-content">
-                            <div class="section">
-                                <!-- Add comment -->
-                                <div class="comment-form">
-                                    <nz-input-group [nzSuffix]="commentSuffix">
-                                        <input nz-input [placeholder]="'flow.placeholder.comment' | translate"
-                                               [(ngModel)]="newComment" (keyup.enter)="submitComment()"
-                                        />
-                                    </nz-input-group>
-                                    <ng-template #commentSuffix>
-                                        <button
-                                            nz-button
-                                            nzType="primary"
-                                            nzSize="default"
-                                            [disabled]="!newComment.trim() || isSubmittingComment"
-                                            (click)="submitComment()"
-                                        >
-                                            <span nz-icon nzType="send" nzTheme="outline"></span>
-                                            {{ isSubmittingComment ? ('flow.button.submitting' | translate) : ('flow.button.send' | translate) }}
-                                        </button>
-                                    </ng-template>
-                                </div>
-                                <!-- Comment list -->
-                                @if (comments.length > 0) {
-                                    <div class="comments-list">
-                                        @for (comment of comments; track comment) {
-                                            <div class="comment-item">
-                                                <div class="comment-header">
-                                                    <div class="comment-user">
-                                                        <nz-avatar [nzText]="comment.createUser?.name?.substring(0,1)"
-                                                                   [ngStyle]="{backgroundColor: getAvatarColor(comment.createUser?.name?.substring(0,1))}"
-                                                                   [nzSrc]="comment.createUser?.avatar | avatar"
-                                                                   nzSize="small"></nz-avatar>
-                                                        <span class="comment-username">{{ comment.createUser?.name || '-' }}</span>
-                                                    </div>
-                                                    <span class="comment-time">{{ comment.createTime | date:'yyyy-MM-dd HH:mm:ss' }}</span>
-                                                </div>
-                                                <div class="comment-content">
-                                                    {{ comment.comment }}
-                                                </div>
+                                                @if (task.comment) {
+                                                    <div class="task-comment">{{ task.comment }}</div>
+                                                }
+                                                @if (task.signature) {
+                                                    <img class="task-signature" nz-image [nzSrc]="task.signature" alt="signature">
+                                                }
+                                                @if (task.completedAt || task.createTime; as time) {
+                                                    <div class="task-times">{{ time | date:'yyyy-MM-dd HH:mm:ss' }}</div>
+                                                }
                                             </div>
                                         }
-                                    </div>
-                                } @else {
-                                    <nz-empty
-                                        nzNotFoundImage="simple"
-                                        [nzNotFoundContent]="'flow.empty.no_comments' | translate"
-                                    ></nz-empty>
+                                    </li>
                                 }
-                            </div>
+                            </ol>
+                        } @else {
+                            <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="'flow.empty.no_records' | translate"></nz-empty>
+                        }
+                    </div>
+                </nz-tab>
+
+                <nz-tab [nzTitle]="'flow.tab.comment_list' | translate">
+                    <div class="rail-body">
+                        <div class="composer">
+                            <input nz-input [placeholder]="'flow.placeholder.comment' | translate"
+                                   [(ngModel)]="newComment" (keyup.enter)="submitComment()"/>
+                            <button nz-button nzType="primary" nz-tooltip [nzTooltipTitle]="'flow.button.send' | translate"
+                                    [disabled]="!newComment.trim() || isSubmittingComment" [nzLoading]="isSubmittingComment"
+                                    (click)="submitComment()">
+                                <span nz-icon nzType="send" nzTheme="outline"></span>
+                            </button>
                         </div>
-                    </nz-tab>
-                    <nz-tab [nzTitle]="'flow.tab.data_change' | translate">
-                        <div class="tab-content">
-                            <div class="section">
-                                <div>
-                                    <nz-table
-                                        [nzShowPagination]="false"
-                                        [nzSize]="'small'"
-                                        class="records-table"
-                                        [nzData]="dataHistories"
-                                    >
-                                        <thead>
-                                        <tr>
-                                            <th>{{ 'flow.table.operator' | translate }}</th>
-                                            <th>{{ 'flow.table.operate_time' | translate }}</th>
-                                            <th>{{ 'flow.table.change_content' | translate }}</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                            @for (history of dataHistories; track history) {
-                                                <tr>
-                                                    <td>
-                                                        <div class="approval-info">
-                                                            @if (history.createUser?.id) {
-                                                                <nz-avatar [nzText]="history.createUser?.name?.substring(0,1)"
-                                                                           [ngStyle]="{backgroundColor: getAvatarColor(history.createUser?.name?.substring(0,1))}"
-                                                                           [nzSrc]="history.createUser?.avatar | avatar"
-                                                                           nzSize="small" class="mr-sm"></nz-avatar>
-                                                            }
-                                                            <span class="approval-name">{{ history.createUser?.name || '-' }}</span>
-                                                        </div>
-                                                    </td>
-                                                    <td>
-                                                        {{ history.createTime }}
-                                                    </td>
-                                                    <td>
-                                                        <button nz-button nzSize="default" (click)="showDiff(history)">{{ 'flow.button.view_detail' | translate }}</button>
-                                                    </td>
-                                                </tr>
-                                            }
-                                        </tbody>
-                                    </nz-table>
+                        @for (comment of comments; track comment) {
+                            <div class="entry">
+                                <ng-container *ngTemplateOutlet="avatar; context: {$implicit: comment.createUser, size: 24}"></ng-container>
+                                <div class="entry-body">
+                                    <div class="entry-head">
+                                        <span class="entry-name">{{ comment.createUser?.name || '-' }}</span>
+                                        <span class="entry-time">{{ comment.createTime | date:'MM-dd HH:mm' }}</span>
+                                    </div>
+                                    <div class="entry-text">{{ comment.comment }}</div>
                                 </div>
                             </div>
-                        </div>
-                    </nz-tab>
-                </nz-tabs>
-            </div>
-        }
-        <!-- Action buttons fixed at the bottom right -->
+                        } @empty {
+                            <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="'flow.empty.no_comments' | translate"></nz-empty>
+                        }
+                    </div>
+                </nz-tab>
+
+                <nz-tab [nzTitle]="'flow.tab.data_change' | translate">
+                    <div class="rail-body">
+                        @for (history of dataHistories; track history) {
+                            <div class="entry">
+                                <ng-container *ngTemplateOutlet="avatar; context: {$implicit: history.createUser, size: 24}"></ng-container>
+                                <div class="entry-body">
+                                    <div class="entry-head">
+                                        <span class="entry-name">{{ history.createUser?.name || '-' }}</span>
+                                        <span class="entry-time">{{ history.createTime }}</span>
+                                    </div>
+                                    <a class="entry-link" (click)="showDiff(history)">{{ 'flow.button.view_detail' | translate }}</a>
+                                </div>
+                            </div>
+                        } @empty {
+                            <nz-empty nzNotFoundImage="simple"></nz-empty>
+                        }
+                    </div>
+                </nz-tab>
+            </nz-tabs>
+        </div>
+
+        <!-- What I may do with it; the bar is not drawn when that is nothing -->
         @if (!dataDeleted) {
-            <div class="fixed-bottom-actions">
-                <div class="action-buttons">
-                    @if (instanceDetail) {
-                        @if (instanceDetail.status == InstanceStatus.PENDING) {
-                            @if (ApprovalView.TODO === approvalView && instanceDetail.taskId) {
-                                @if (nodeInfo?.type == NodeType.START) {
-                                    <button nz-button nzSize="default" nzType="primary" class="action-button" (click)="resubmit()">
-                                        <span nz-icon nzType="check" nzTheme="outline"></span>
-                                        @if (!instanceDetail?.eruptModelId) {
-                                            {{ 'flow.action.submit' | translate }}
-                                        } @else {
-                                            {{ 'flow.action.resubmit' | translate }}
-                                        }
-                                    </button>
+            <footer class="detail-actions">
+                @if (instanceDetail && instanceDetail.status == InstanceStatus.PENDING) {
+                    @if (ApprovalView.TODO === approvalView && instanceDetail.taskId) {
+                        @if (nodeInfo?.type == NodeType.START) {
+                            <button nz-button nzSize="small" nzType="primary" (click)="resubmit()">
+                                <span nz-icon nzType="check" nzTheme="outline"></span>
+                                @if (!instanceDetail?.eruptModelId) {
+                                    {{ 'flow.action.submit' | translate }}
+                                } @else {
+                                    {{ 'flow.action.resubmit' | translate }}
                                 }
-                                @if (nodeInfo?.type == NodeType.ASSIGNEE) {
-                                    <button nz-button nzSize="default" nzType="primary" class="action-button" (click)="handle()">
-                                        <span nz-icon nzType="check" nzTheme="outline"></span>
-                                        {{ 'flow.action.handle' | translate }}
-                                    </button>
-                                } @else if (nodeInfo?.type == NodeType.APPROVAL) {
-                                    <button nz-button nzSize="default" nzType="primary" (click)="approve()" class="action-button">
-                                        <span nz-icon nzType="check" nzTheme="outline"></span>
-                                        {{ 'flow.action.approve' | translate }}
-                                    </button>
-                                    <button nz-button nzSize="default" nzDanger (click)="reject()" class="action-button">
-                                        <span nz-icon nzType="close" nzTheme="outline"></span>
-                                        {{ 'flow.action.reject' | translate }}
-                                    </button>
-                                    @if (nodeInfo?.prop?.allowCc) {
-                                        <button nz-button nzSize="default" (click)="cc()" class="action-button">
-                                            <span nz-icon nzType="send" nzTheme="outline"></span>
-                                            {{ 'flow.action.cc' | translate }}
-                                        </button>
-                                    }
-                                    @if (nodeInfo?.prop?.allowTransfer) {
-                                        <button nz-button nzSize="default" (click)="transfer()" class="action-button">
-                                            <span nz-icon nzType="swap" nzTheme="outline"></span>
-                                            {{ 'flow.action.transfer' | translate }}
-                                        </button>
-                                    }
-                                    @if (nodeInfo?.prop?.allowAddSign) {
-                                        <button nz-button nzSize="default" (click)="addSigner()" class="action-button">
-                                            <span nz-icon nzType="user-add" nzTheme="outline"></span>
-                                            {{ 'flow.action.add_sign' | translate }}
-                                        </button>
-                                    }
-                                    @if (nodeInfo?.prop?.allowReturn) {
-                                        <button nz-button nzSize="default" (click)="return()" class="action-button">
-                                            <span nz-icon nzType="rollback" nzTheme="outline"></span>
-                                            {{ 'flow.action.return' | translate }}
-                                        </button>
-                                    }
-                                    @if (Object.keys(nodeInfo?.prop?.formAccesses || {}).length) {
-                                        <button nz-button nzSize="default" (click)="modify()" class="action-button">
-                                            <span nz-icon nzType="edit" nzTheme="outline"></span>
-                                            {{ 'flow.action.modify' | translate }}
-                                        </button>
-                                    }
-                                }
+                            </button>
+                        }
+                        @if (nodeInfo?.type == NodeType.ASSIGNEE) {
+                            <button nz-button nzSize="small" nzType="primary" (click)="handle()">
+                                <span nz-icon nzType="check" nzTheme="outline"></span>
+                                {{ 'flow.action.handle' | translate }}
+                            </button>
+                        } @else if (nodeInfo?.type == NodeType.APPROVAL) {
+                            <button nz-button nzSize="small" nzType="primary" (click)="approve()">
+                                <span nz-icon nzType="check" nzTheme="outline"></span>
+                                {{ 'flow.action.approve' | translate }}
+                            </button>
+                            <button nz-button nzSize="small" nzDanger (click)="reject()">
+                                <span nz-icon nzType="close" nzTheme="outline"></span>
+                                {{ 'flow.action.reject' | translate }}
+                            </button>
+                            <span class="actions-gap"></span>
+                            @if (nodeInfo?.prop?.allowCc) {
+                                <button nz-button nzSize="small" (click)="cc()">
+                                    <span nz-icon nzType="send" nzTheme="outline"></span>
+                                    {{ 'flow.action.cc' | translate }}
+                                </button>
                             }
-                            @if (ApprovalView.CREATED === approvalView) {
-                                @if (!selectedInstance.finishTime) {
-                                    <button nz-button nzSize="default" (click)="urge()" class="action-button"
-                                    >
-                                        <span nz-icon nzType="bell" nzTheme="outline"></span>
-                                        {{ 'flow.action.urge' | translate }}
-                                    </button>
-                                }
-                                @if (!selectedInstance.finishTime) {
-                                    <button nz-button nzSize="default" (click)="withdraw()" class="action-button"
-                                    >
-                                        <span nz-icon nzType="undo" nzTheme="outline"></span>
-                                        {{ 'flow.action.withdraw' | translate }}
-                                    </button>
-                                }
+                            @if (nodeInfo?.prop?.allowTransfer) {
+                                <button nz-button nzSize="small" (click)="transfer()">
+                                    <span nz-icon nzType="swap" nzTheme="outline"></span>
+                                    {{ 'flow.action.transfer' | translate }}
+                                </button>
+                            }
+                            @if (nodeInfo?.prop?.allowAddSign) {
+                                <button nz-button nzSize="small" (click)="addSigner()">
+                                    <span nz-icon nzType="user-add" nzTheme="outline"></span>
+                                    {{ 'flow.action.add_sign' | translate }}
+                                </button>
+                            }
+                            @if (nodeInfo?.prop?.allowReturn) {
+                                <button nz-button nzSize="small" (click)="return()">
+                                    <span nz-icon nzType="rollback" nzTheme="outline"></span>
+                                    {{ 'flow.action.return' | translate }}
+                                </button>
+                            }
+                            @if (Object.keys(nodeInfo?.prop?.formAccesses || {}).length) {
+                                <button nz-button nzSize="small" (click)="modify()">
+                                    <span nz-icon nzType="edit" nzTheme="outline"></span>
+                                    {{ 'flow.action.modify' | translate }}
+                                </button>
                             }
                         }
                     }
-                </div>
-            </div>
+                    @if (ApprovalView.CREATED === approvalView && !selectedInstance.finishTime) {
+                        <button nz-button nzSize="small" (click)="urge()">
+                            <span nz-icon nzType="bell" nzTheme="outline"></span>
+                            {{ 'flow.action.urge' | translate }}
+                        </button>
+                        <button nz-button nzSize="small" (click)="withdraw()">
+                            <span nz-icon nzType="undo" nzTheme="outline"></span>
+                            {{ 'flow.action.withdraw' | translate }}
+                        </button>
+                    }
+                }
+            </footer>
         }
     </div>
 } @else {
-    <div class="detail-section empty-detail">
-        <nz-empty nzNotFoundImage="simple"></nz-empty>
+    <div class="detail-empty">
+        <span nz-icon nzType="inbox" nzTheme="outline"></span>
+        <p>{{ 'flow.empty.select_instance' | translate }}</p>
     </div>
 }
 
-<!-- Empty state template -->
+<!-- A person: the avatar and the name -->
+<ng-template #person let-user>
+    <span class="person">
+        @if (user?.id) {
+            <ng-container *ngTemplateOutlet="avatar; context: {$implicit: user, size: 18}"></ng-container>
+        }
+        {{ user?.name || '-' }}
+    </span>
+</ng-template>
+
+<ng-template #avatar let-user let-size="size">
+    <nz-avatar [nzText]="user?.name?.substring(0, 1)"
+               [ngStyle]="{backgroundColor: getAvatarColor(user?.name?.substring(0, 1) || '')}"
+               [nzSrc]="user?.avatar | avatar"
+               [nzSize]="size"></nz-avatar>
+</ng-template>
 
 <!-- Approve modal -->
 <nz-modal
@@ -439,6 +344,11 @@
               class="reason-textarea"
           ></textarea>
             </nz-input-group>
+            <div class="phrases">
+                @for (phrase of reasons.list(); track phrase) {
+                    <a class="phrase" (click)="reason = phrase">{{ phrase }}</a>
+                }
+            </div>
         </div>
     </div>
 </nz-modal>
@@ -466,6 +376,11 @@
               class="reason-textarea"
           ></textarea>
             </nz-input-group>
+            <div class="phrases">
+                @for (phrase of reasons.list(); track phrase) {
+                    <a class="phrase" (click)="reason = phrase">{{ phrase }}</a>
+                }
+            </div>
         </div>
     </div>
 </nz-modal>

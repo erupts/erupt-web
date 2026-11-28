@@ -1,0 +1,76 @@
+// What the approval page and the approval detail share: the theme tokens they are drawn with and the marks
+// both show. Imported by reference, so each component compiles only what it uses.
+
+@line: var(--ant-border-color-split);
+@surface: var(--erupt-bg-container, #fff);
+@ink: var(--erupt-text, #262626);
+@ink-2: var(--erupt-text-secondary, #595959);
+@ink-3: var(--erupt-text-tertiary, #8c8c8c);
+@hover: var(--erupt-fill-tertiary, #f5f5f5);
+@accent: var(--ant-primary-color, #1890ff);
+@accent-tint: var(--ant-primary-1, #e6f7ff);
+
+// The height of the strip on top of a pane: the app's own (the page header, a drawer's header)
+@head: 44px;
+
+// A quiet icon button of a strip, as the app's other panes have them
+.tool() {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 6px;
+    color: @ink-3;
+    font-size: 14px;
+
+    &:hover {
+        background: var(--erupt-fill-secondary, rgba(0, 0, 0, 0.06));
+        color: @ink;
+    }
+
+    &.on {
+        background: @accent-tint;
+        color: @accent;
+    }
+}
+
+.ellipsis() {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// A flow's icon on a tint of the flow's own color (--flow-color, set inline; the theme color without one)
+.flow-icon(@size: 32px, @radius: 8px, @glyph: 14px) {
+    --tint: var(--flow-color, @{accent});
+    flex: none;
+    width: @size;
+    height: @size;
+    display: grid;
+    place-items: center;
+    border-radius: @radius;
+    background: ~"color-mix(in srgb, var(--tint) 13%, transparent)";
+    color: var(--tint);
+    font-size: @glyph;
+}
+
+// The color of a status, by the name nz-tag knows it under (getStatusColor), as --tone
+.tone() {
+    --tone: @{ink-3};
+
+    &[data-tone="processing"] {
+        --tone: @{accent};
+    }
+
+    &[data-tone="success"] {
+        --tone: var(--ant-success-color, #52c41a);
+    }
+
+    &[data-tone="error"] {
+        --tone: var(--ant-error-color, #ff4d4f);
+    }
+
+    &[data-tone="warning"] {
+        --tone: var(--ant-warning-color, #faad14);
+    }
+}

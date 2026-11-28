@@ -39,6 +39,8 @@ export interface FlowInstance {
     taskId?: number
     taskNodeInfo?: NodeRule
     taskType?: TaskType
+    /** when the task reached me; older servers do not send it */
+    taskCreateTime?: string
     source?: InstanceSource
 }
 
