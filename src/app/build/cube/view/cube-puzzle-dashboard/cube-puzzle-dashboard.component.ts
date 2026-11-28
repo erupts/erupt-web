@@ -20,6 +20,7 @@ import {
     DashboardPublishHistory,
     DashboardTheme,
     FilterDSL,
+    isFigure,
     isWidget,
     parseRelativeDefault,
     ReportDSL,
@@ -720,6 +721,8 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         this.dsl.reports.push(widget);
         this.selectLayer(widget);
     }
+
+    protected readonly isFigure = isFigure;
 
     isWidget(report: ReportDSL): boolean {
         return isWidget(report);

@@ -1,7 +1,17 @@
 import {AfterViewInit, Component, inject, Input, OnInit, ViewChild} from '@angular/core';
 import {NZ_MODAL_DATA} from 'ng-zorro-antd/modal';
 import {BaseField, CubeMeta, CubeMetaDimension} from "../../model/cube.model";
-import {CubeKey, Dashboard, DashboardDSL, FilterDSL, ReportDSL, ReportType} from "../../model/dashboard.model";
+import {
+    CubeKey,
+    Dashboard,
+    DashboardDSL,
+    FilterDSL,
+    isFigure,
+    isMeasureOnly,
+    isSingleMeasure,
+    ReportDSL,
+    ReportType
+} from "../../model/dashboard.model";
 import {CubeOperator, CubeOperatorLogin, Direction} from "../../model/cube-query.model";
 import {CubePuzzleReport} from "../cube-puzzle-report/cube-puzzle-report";
 import {CubeApiService} from "../../service/cube-api.service";
@@ -81,7 +91,7 @@ export class CubePuzzleReportConfig implements OnInit, AfterViewInit {
                 if (!this.report.cube[CubeKey.valuesField]) {
                     this.report.cube[CubeKey.valuesField] = [];
                 }
-            } else if (this.report.type === ReportType.KPI) {
+            } else if (isMeasureOnly(this.report.type)) {
                 if (!this.report.cube[CubeKey.yField]) {
                     this.report.cube[CubeKey.yField] = [];
                 }
@@ -271,7 +281,11 @@ export class CubePuzzleReportConfig implements OnInit, AfterViewInit {
             this.report.ui['matchBy'] = this.report.ui['matchBy'] || 'name';
             this.loadMaps();
         }
-        if (this.report.type === ReportType.KPI || this.report.type === ReportType.PROGRESS || this.report.type === ReportType.RING_PROGRESS || this.report.type === ReportType.GAUGE) {
+        if (this.report.type === ReportType.KPI_GROUP) {
+            // a group keeps the measures it had, as a list
+            this.report.cube = {[CubeKey.yField]: [].concat(this.report.cube[CubeKey.yField] || [])};
+            this.puzzleReport.refresh();
+        } else if (isSingleMeasure(this.report.type)) {
             let yField: string | string[];
             if (Array.isArray(this.report.cube[CubeKey.yField])) {
                 yField = this.report.cube[CubeKey.yField]?.[0];
@@ -336,11 +350,21 @@ export class CubePuzzleReportConfig implements OnInit, AfterViewInit {
         return this.report.filterGroups?.length > 0;
     }
 
+    /** Whether the comparison is on while its date filter holds no range, so there is no period to compare with */
+    get compareIdle(): boolean {
+        const compare = this.report.compare;
+        if (!compare?.enabled || !compare.filterField) return false;
+        const range = this.dsl?.filters?.find(f => f.field === compare.filterField)?.value;
+        return !(Array.isArray(range) && range[0] && range[1]);
+    }
+
     get compareDateFilters(): FilterDSL[] {
         return (this.dsl?.filters || []).filter(f => f.operator === CubeOperator.BETWEEN && !f.hidden);
     }
 
     protected readonly CubeKey = CubeKey;
+    protected readonly isFigure = isFigure;
+    protected readonly isSingleMeasure = isSingleMeasure;
     protected readonly ReportType = ReportType;
     protected readonly CubeOperator = CubeOperator;
     protected readonly CubeOperatorLogin = CubeOperatorLogin;

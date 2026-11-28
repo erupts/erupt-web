@@ -497,7 +497,7 @@
                           [nzTooltipTitle]="report.description"></span>
                     </button>
                 }
-                @if (report.type != ReportType.KPI && report.type != ReportType.PIVOT_TABLE && report.type != ReportType.TEXT) {
+                @if (!isFigure(report.type) && report.type != ReportType.RANKING && report.type != ReportType.PIVOT_TABLE && report.type != ReportType.TEXT) {
                     <button nz-button nzType="text" nzSize="small" (click)="download(report)"
                             [title]="'global.download' | translate">
                         <span nz-icon nzType="download"></span>

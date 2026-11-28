@@ -141,6 +141,14 @@ actions) and differ in what places it:
 - a KPI is written by `report.ui.format` (`NumberFormat` in `model/number-format.ts`, with a spec): thousands
   separator, unit, decimals, prefix, suffix; without one the raw value is shown as before. The property panel
   edits it;
+- `ReportType.KPI`, `FLIP` and `KPI_GROUP` are the figures (`isFigure()`): one `.figure` per measure in the report
+  template, sharing the number format, the font size / color and the comparison (`trend(field)` against
+  `compareRow`). A group's `yField` is a list. The flip counter is CSS only: a cell per digit holds the ten digits
+  in a strip moved by `--digit`, and `@starting-style` rolls a new counter up from zero; its characters are
+  rendered last first (`row-reverse`) so a figure that grows a digit keeps its cells;
+- `ReportType.RANKING` (dimension + measure) is written in HTML too: sorted by the measure unless the report
+  has sorts, limited to `ui.top` (10), bars tinted by `ui.color` or the screen's accent, `ui.autoScroll` as a
+  table. `ReportType.LIQUID` is G2Plot's `Liquid`, fed like a progress (the measure is a percentage);
 - on a data screen a KPI rolls to each new figure (`rollKpi()`, frames from `rollFrame()` in `number-format.ts`),
   from zero on first load. The frames run outside Angular and write the text node `{{ kpiText }}` renders into,
   never `textContent`, which would replace the node Angular keeps writing. Other dashboards show the figure at

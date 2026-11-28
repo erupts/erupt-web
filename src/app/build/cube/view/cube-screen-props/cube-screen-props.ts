@@ -1,6 +1,6 @@
 import {Component, EventEmitter, Input, Output} from '@angular/core';
 import {I18NService} from '@core';
-import {isWidget, ReportDSL, ReportScreenStyle, ReportType, ScreenPanel} from "../../model/dashboard.model";
+import {isFigure, isWidget, ReportDSL, ReportScreenStyle, ReportType, ScreenPanel} from "../../model/dashboard.model";
 import {NUMBER_UNITS, NumberFormat, NumberUnit} from "../../model/number-format";
 import {PropField, PropKind, widgetDef} from "../../model/screen-widget";
 import {AlignKind, Axis} from "../../model/screen.util";
@@ -38,11 +38,12 @@ export class CubeScreenProps {
 
     readonly units = Object.values(NumberUnit).map(value => ({value, label: NUMBER_UNITS[value].mark}));
 
+    /** Whether the report writes figures, which a number format shapes */
     get kpi(): boolean {
-        return this.report?.type === ReportType.KPI;
+        return isFigure(this.report?.type) || this.report?.type === ReportType.RANKING;
     }
 
-    /** How the figure of a KPI is written; created on first use, a report need not carry one */
+    /** How the figures of a report are written; created on first use, a report need not carry one */
     get format(): NumberFormat {
         this.report.ui ??= {};
         return this.report.ui['format'] ??= {};

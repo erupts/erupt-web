@@ -98,9 +98,13 @@
                                                            [nzLabel]="'cube.report.config.chart.progress' | translate"></nz-option>
                                                 <nz-option [nzValue]="ReportType.RING_PROGRESS"
                                                            [nzLabel]="'cube.report.config.chart.ring_progress' | translate"></nz-option>
+                                                <nz-option [nzValue]="ReportType.LIQUID" [nzLabel]="'cube.report.config.chart.liquid' | translate"></nz-option>
                                             </nz-option-group>
                                             <nz-option-group [nzLabel]="'cube.report.config.other_charts' | translate">
                                                 <nz-option [nzValue]="ReportType.KPI" nzLabel="KPI"></nz-option>
+                                                <nz-option [nzValue]="ReportType.KPI_GROUP" [nzLabel]="'cube.report.config.chart.kpi_group' | translate"></nz-option>
+                                                <nz-option [nzValue]="ReportType.FLIP" [nzLabel]="'cube.report.config.chart.flip' | translate"></nz-option>
+                                                <nz-option [nzValue]="ReportType.RANKING" [nzLabel]="'cube.report.config.chart.ranking' | translate"></nz-option>
                                                 <nz-option [nzValue]="ReportType.PIVOT_TABLE" [nzLabel]="'cube.report.config.chart.pivot_table' | translate"></nz-option>
                                                 <nz-option [nzValue]="ReportType.TABLE" [nzLabel]="'cube.report.config.chart.table' | translate"></nz-option>
                                                 <nz-option [nzValue]="ReportType.TEXT" [nzLabel]="'cube.report.config.chart.text' | translate"></nz-option>
@@ -136,7 +140,20 @@
                                             </nz-select>
                                         </nz-form-control>
                                     </nz-form-item>
-                                } @else if (report.type === ReportType.KPI || report.type === ReportType.PROGRESS || report.type === ReportType.GAUGE || report.type === ReportType.RING_PROGRESS) {
+                                } @else if (report.type === ReportType.KPI_GROUP) {
+                                    <nz-form-item>
+                                        <nz-form-label>{{ 'cube.report.config.measure' | translate }}</nz-form-label>
+                                        <nz-form-control>
+                                            <nz-select [(ngModel)]="report.cube[CubeKey.yField]" name="yField"
+                                                       nzMode="multiple"
+                                                       (ngModelChange)="changeField()" nzShowSearch>
+                                                @for (mea of activeMeta?.measures; track mea.code) {
+                                                    <nz-option [nzValue]="mea.code" [nzLabel]="mea.title"></nz-option>
+                                                }
+                                            </nz-select>
+                                        </nz-form-control>
+                                    </nz-form-item>
+                                } @else if (isSingleMeasure(report.type)) {
                                     <nz-form-item>
                                         <nz-form-label>{{ 'cube.report.config.measure' | translate }}</nz-form-label>
                                         <nz-form-control>
@@ -476,7 +493,7 @@
                     </nz-tab>
                     <nz-tab [nzTitle]="'cube.report.config.custom' | translate">
                         <form nz-form nzLayout="vertical">
-                            @if (report.type === ReportType.KPI) {
+                            @if (isFigure(report.type)) {
                                 <nz-form-item>
                                     <nz-form-control>
                                         <nz-form-label>{{ 'cube.report.config.font_size' | translate }}</nz-form-label>
@@ -488,16 +505,51 @@
                                             <div style="display: flex;align-items: center">{{ 'cube.report.config.text_color' | translate }}&nbsp;
                                                 <nz-color-picker [(ngModel)]="report.ui['color']"
                                                                  name="color"></nz-color-picker>
+                                                @if (report.ui['color']) {
+                                                    <i nz-icon nzType="close" nzTheme="outline" style="color: #f00;cursor: pointer;margin-left: 6px" (click)="report.ui['color'] = null"></i>
+                                                }
                                             </div>
                                             <div style="display: flex;align-items: center">{{ 'cube.dashboard.config.bg_color' | translate }}&nbsp;
                                                 <nz-color-picker [(ngModel)]="report.ui['background']"
                                                                  name="background"></nz-color-picker>
+                                                @if (report.ui['background']) {
+                                                    <i nz-icon nzType="close" nzTheme="outline" style="color: #f00;cursor: pointer;margin-left: 6px" (click)="report.ui['background'] = null"></i>
+                                                }
                                             </div>
                                         </div>
                                     </nz-form-control>
                                 </nz-form-item>
                             }
-                            @if (report.type === ReportType.TABLE) {
+                            @if (report.type === ReportType.RANKING) {
+                                <nz-form-item>
+                                    <nz-form-label>{{ 'cube.report.config.top' | translate }}</nz-form-label>
+                                    <nz-form-control>
+                                        <nz-input-number [(ngModel)]="report.ui['top']" name="top" [nzMin]="1" [nzMax]="500"
+                                                         [nzPrecision]="0" nzPlaceHolder="10"
+                                                         (ngModelChange)="changeCube()"></nz-input-number>
+                                    </nz-form-control>
+                                </nz-form-item>
+                                <nz-form-item>
+                                    <nz-form-label>{{ 'cube.report.config.font_size' | translate }}</nz-form-label>
+                                    <nz-form-control>
+                                        <nz-slider [nzMin]="12" [nzMax]="60" [nzStep]="1" name="rankFontSize"
+                                                   [(ngModel)]="report.ui['fontSize']"></nz-slider>
+                                    </nz-form-control>
+                                </nz-form-item>
+                            }
+                            @if (report.type === ReportType.RANKING || report.type === ReportType.LIQUID) {
+                                <nz-form-item>
+                                    <nz-form-label>{{ 'cube.widget.color' | translate }}</nz-form-label>
+                                    <nz-form-control>
+                                        <nz-color-picker [(ngModel)]="report.ui['color']" name="tint"
+                                                         (ngModelChange)="renderChart()"></nz-color-picker>
+                                        @if (report.ui['color']) {
+                                            <i nz-icon nzType="close" nzTheme="outline" style="color: #f00;cursor: pointer;margin-left: 6px" (click)="report.ui['color'] = null; renderChart()"></i>
+                                        }
+                                    </nz-form-control>
+                                </nz-form-item>
+                            }
+                            @if (report.type === ReportType.TABLE || report.type === ReportType.RANKING) {
                                 <nz-form-item>
                                     <nz-form-label>{{ 'cube.report.config.auto_scroll' | translate }}</nz-form-label>
                                     <nz-form-control [nzExtra]="'cube.report.config.auto_scroll_hint' | translate">
@@ -679,7 +731,7 @@
                                     </nz-form-control>
                                 </nz-form-item>
                             }
-                            @if (supportSeriesField(report.type) || report.type === ReportType.KPI) {
+                            @if (supportSeriesField(report.type) || isFigure(report.type)) {
                                 <nz-divider></nz-divider>
                                 <nz-form-item>
                                     <nz-form-label>{{ 'cube.report.config.compare.title' | translate }}</nz-form-label>
@@ -703,7 +755,7 @@
                                     </nz-form-item>
                                     <nz-form-item>
                                         <nz-form-label>{{ 'cube.report.config.compare.filter_field' | translate }}</nz-form-label>
-                                        <nz-form-control>
+                                        <nz-form-control [nzExtra]="compareIdle ? ('cube.report.config.compare.idle' | translate) : null">
                                             <nz-select [(ngModel)]="report.compare.filterField" name="compareFilterField"
                                                        (ngModelChange)="changeCube()" nzAllowClear
                                                        [nzPlaceHolder]="'cube.report.config.compare.filter_placeholder' | translate">
