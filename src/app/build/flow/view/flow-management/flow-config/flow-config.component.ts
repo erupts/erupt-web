@@ -5,6 +5,8 @@ import {IconColorConfig} from '@flow/components/icon-color-picker/icon-color-pic
 import {FlowApiService} from "@flow/service/flow-api.service";
 import {FlowAction, FlowConfig, FlowGroup, FlowModel, FlowPermission, FlowPersist, PrintSetting} from "@flow/model/flow.model";
 import {NzModalService} from "ng-zorro-antd/modal";
+import {NzDrawerService} from "ng-zorro-antd/drawer";
+import {FlowSimulateComponent} from "@flow/view/flow-management/flow-simulate/flow-simulate.component";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {EditType, FormSize} from "../../../../erupt/model/erupt.enum";
 import {EruptBuildModel} from "../../../../erupt/model/erupt-build.model";
@@ -77,6 +79,7 @@ export class FlowConfigComponent implements OnInit, AfterViewInit {
     @Output() closeConfig = new EventEmitter();
 
     constructor(private flowApiService: FlowApiService, private modal: NzModalService,
+                private drawerService: NzDrawerService,
                 private dataHandlerService: DataHandlerService,
                 private msg: NzMessageService,
                 private dataService: DataService,
@@ -261,6 +264,23 @@ export class FlowConfigComponent implements OnInit, AfterViewInit {
         if (this.flowConfig.rule) {
             this.clipboard.copy(JSON.stringify(this.flowConfig.rule, null, 2), this.i18n.fanyi('flow.success.copied'));
         }
+    }
+
+    // dry-run the rule as it stands on the canvas, published or not
+    simulate() {
+        this.drawerService.create({
+            nzTitle: this.i18n.fanyi('flow.simulate.title'),
+            nzContent: FlowSimulateComponent,
+            nzContentParams: {
+                erupt: this.flowConfig.erupt,
+                rule: this.flowConfig.rule,
+                eruptBuild: this.eruptBuild
+            },
+            nzBodyStyle: {padding: '0'},
+            nzPlacement: 'bottom',
+            nzHeight: '92%',
+            nzFooter: null
+        });
     }
 
     async shot() {

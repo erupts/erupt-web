@@ -14,7 +14,10 @@
       <erupt-flow-form [eruptBuild]="flexErupt" [initValue]="false" [readonly]="false"/>
     }
   </div>
-  <div>
-    {{ modelValue?.name }}
+  <div class="node-summary">
+    <div class="title">{{ kind || modelValue?.name }}</div>
+    @if (facts.length) {
+      <div class="facts">{{ facts.join(' · ') }}</div>
+    }
   </div>
 </erupt-node>

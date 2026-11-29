@@ -1,7 +1,28 @@
 // Drive the join-gateway icon color from the shared --node-line-color token
 // so it flips together with connector lines under the brutalist theme.
-svg.icon path {
-    fill: var(--node-line-color, var(--erupt-border, #d9d9d9));
+// where the branches of a gateway meet: a round chip on the line, drawn like the cards around it
+.join {
+    // centered on the line the branches come back together on, as the gateway's diamond is on the one they leave by
+    position: relative;
+    z-index: 2;
+    margin-top: -15px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--erupt-border-secondary, #ebedf0);
+    border-radius: 50%;
+    background: var(--erupt-bg-container, #fff);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.05);
+
+    // the diamond of the gateway it closes, without a sign of its own
+    i {
+        width: 10px;
+        height: 10px;
+        border-radius: 2px;
+        background: var(--node-line-color, var(--erupt-text-tertiary, #8c8c8c));
+        transform: rotate(45deg);
+    }
 }
 
 :host-context(.brutalist-theme) {

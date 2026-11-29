@@ -9,6 +9,9 @@ import {FlowApiService} from "@flow/service/flow-api.service";
 import {FlowConfig} from "@flow/model/flow.model";
 import {ReviewMode, SamePersonApprovalStrategy, SubNode, SubTurnRule} from "@flow/model/flow-approval.model";
 import {I18NService} from "@core";
+import {reviewerLabels} from "@flow/util/node-summary";
+import {UpmsDataService} from "@flow/service/upms-data.service";
+import {UpmsData} from "../../../erupt/model/upms.model";
 
 @Component({
     standalone: false,
@@ -39,8 +42,15 @@ export class SubNodeComponent extends ANode implements OnInit {
     subEruptBuild: EruptBuildModel;
 
     constructor(private flowApi?: FlowApiService,
-                private i18n?: I18NService) {
+                private i18n?: I18NService,
+                private upmsDataService?: UpmsDataService) {
         super();
+    }
+
+    // who launches the sub-flow
+    get reviewers(): string[] {
+        return reviewerLabels(this.subNode?.lunchMode ? [this.subNode.lunchMode] : [], this.upmsDataService?.upmsData ?? new UpmsData(),
+            key => this.i18n.fanyi(key), this.flowRule);
     }
 
     getSubFlowName() {

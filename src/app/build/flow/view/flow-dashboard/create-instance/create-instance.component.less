@@ -1,6 +1,28 @@
+// The form scrolls, the actions stay: the drawer's body is split in two rather than measured against the
+// window, so the strip of buttons keeps the same space on every side whatever the drawer's header takes
 :host {
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
+
+    .launch-body {
+        display: block;
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    .launch-form {
+        padding: 16px;
+    }
+
+    // Only that the buttons sit on the right. The space around them and the rule above are the drawer footer's
+    // own (.ant-drawer-footer), and neighbouring buttons already keep 8px apart app-wide: a gap here doubles it
+    .launch-foot {
+        display: flex;
+        justify-content: flex-end;
+    }
 
     @media (max-width: 768px) {
         // Stack the self-select approver label above its select on narrow drawers.

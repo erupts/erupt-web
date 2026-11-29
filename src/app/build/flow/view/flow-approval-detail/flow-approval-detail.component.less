@@ -79,6 +79,28 @@
     .tool();
 }
 
+// The diagram is where one sees how far the request got and what is still ahead: a button with its name,
+// in the accent color, where the other tools are bare icons
+.view-flow {
+    flex: none;
+    margin-right: 4px;
+    padding: 0 10px;
+    border-color: ~"color-mix(in srgb, @{accent} 45%, transparent)";
+    background: @accent-tint;
+    color: @accent;
+
+    &:hover,
+    &:focus {
+        border-color: @accent;
+        background: @accent-tint;
+        color: @accent;
+    }
+
+    ::ng-deep > .anticon + span {
+        margin-inline-start: 5px;
+    }
+}
+
 // ── Body ─────────────────────────────────────────────────────
 .detail-body {
     flex: 1;
@@ -120,6 +142,22 @@
         margin: 0;
         line-height: 22px;
         .ellipsis();
+    }
+}
+
+.node-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: @accent;
+
+    &:hover {
+        text-decoration: underline;
+    }
+
+    .anticon {
+        font-size: 12px;
     }
 }
 
@@ -344,11 +382,12 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    // as tall as the strip on top, the buttons centered in it; wrapped rows keep the same air above and below
+    // the measures of a drawer's footer (ng-zorro: 10px 16px around, 8px between buttons), as the launch
+    // drawer's strip has them; wrapped rows keep the same air above and below
+    gap: 8px;
     min-height: @head;
     box-sizing: border-box;
-    padding: 8px 16px;
+    padding: 10px 16px;
     border-top: 1px solid @line;
 
     // small buttons with room around the label, the icon close to it

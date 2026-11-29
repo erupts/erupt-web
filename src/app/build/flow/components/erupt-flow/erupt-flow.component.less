@@ -4,6 +4,13 @@
     overflow: auto;
     position: relative;
 
+    // The grid belongs to the scroller, not to what scrolls inside it: it stays put behind the flow and
+    // never runs out however far the canvas is scrolled or zoomed
+    &.grid-bg {
+        background-image: radial-gradient(var(--erupt-fill, rgba(0, 0, 0, 0.1)) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
     &.fullscreen {
         position: fixed;
         top: 0;
@@ -11,7 +18,8 @@
         width: 100vw;
         height: 100vh;
         z-index: 1000;
-        background: var(--erupt-bg-layout, #f0f2f5);
+        // the color only: the shorthand would take the grid away
+        background-color: var(--erupt-bg-layout, #f0f2f5);
     }
 
     .operation {
@@ -20,6 +28,60 @@
         left: 20px;
         z-index: 99;
         transition: all .3s ease;
+
+        // What the ring around a node means, one swatch per turn in the ring's own color (styles/flow.less)
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: fit-content;
+            margin-bottom: 8px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            background: color-mix(in srgb, var(--erupt-bg-elevated, #fff) 90%, transparent);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            color: var(--erupt-text-secondary, #595959);
+            font-size: 12px;
+            line-height: 16px;
+
+            .legend-item {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                white-space: nowrap;
+
+                &::before {
+                    content: "";
+                    flex: none;
+                    width: 10px;
+                    height: 10px;
+                    border-radius: 3px;
+                    background: var(--turn, #8c8c8c);
+                }
+
+                &[data-turn="NEXT"] {
+                    --turn: #52c41a;
+                }
+
+                &[data-turn="WAIT"],
+                &[data-turn="WAIT_API_TRIGGER"] {
+                    --turn: #faad14;
+                }
+
+                &[data-turn="ERROR"] {
+                    --turn: #ff4d4f;
+                }
+
+                &[data-turn="REENTRY"] {
+                    --turn: #722ed1;
+                }
+
+                &[data-turn="END"] {
+                    --turn: #8c8c8c;
+                }
+            }
+        }
 
         .operation-zoom {
             display: flex;
@@ -59,11 +121,6 @@
         position: relative;
         width: 100%;
         height: 100%;
-
-        &.grid-bg {
-            background-image: radial-gradient(var(--erupt-fill, rgba(0, 0, 0, 0.1)) 1px, transparent 1px);
-            background-size: 20px 20px;
-        }
 
         &:active {
             cursor: grabbing;

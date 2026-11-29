@@ -76,6 +76,19 @@ export class EruptFlowComponent implements OnInit, AfterViewInit {
 
     ngAfterViewInit(): void {
         this.initCanvasDrag();
+        // A flow wider than its pane would open on its left edge, away from the start node. Once the nodes are
+        // laid out, and again after a drawer the canvas sits in has slid open, show its middle
+        setTimeout(() => this.centerX(), 0);
+        setTimeout(() => this.centerX(), 350);
+    }
+
+    // Scroll sideways to the middle of the flow, where its trunk runs; nothing to do when it fits
+    private centerX(): void {
+        const scrollContainer = this.getScrollableContainer();
+        if (scrollContainer) {
+            const maxScrollLeft = scrollContainer.scrollWidth - scrollContainer.clientWidth;
+            scrollContainer.scrollLeft = maxScrollLeft > 0 ? maxScrollLeft / 2 : 0;
+        }
     }
 
     ngOnInit() {
@@ -324,8 +337,7 @@ export class EruptFlowComponent implements OnInit, AfterViewInit {
 
             // Reset scroll position and center
             setTimeout(() => {
-                const maxScrollLeft = scrollContainer.scrollWidth - scrollContainer.clientWidth;
-                scrollContainer.scrollLeft = maxScrollLeft > 0 ? maxScrollLeft / 2 : 0;
+                this.centerX();
                 scrollContainer.scrollTop = 0;
             }, 0);
         } else {

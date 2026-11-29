@@ -50,6 +50,7 @@ import {FlowApprovalDetailComponent} from '@flow/view/flow-approval-detail/flow-
 import {FlowPrintPreviewComponent} from '@flow/view/flow-approval-detail/print-preview/print-preview.component';
 import {AssigneeNodeComponent} from "@flow/node/assignee/assignee-node.component";
 import {UpmsSelectViewComponent} from "@flow/components/upms-select-view/upms-select-view.component";
+import {FlowSimulateComponent} from "@flow/view/flow-management/flow-simulate/flow-simulate.component";
 
 @NgModule({
     declarations: [
@@ -79,7 +80,8 @@ import {UpmsSelectViewComponent} from "@flow/components/upms-select-view/upms-se
         UpmsSelectViewComponent,
         SubNodeComponent,
         FlowApprovalDetailComponent,
-        FlowPrintPreviewComponent
+        FlowPrintPreviewComponent,
+        FlowSimulateComponent
     ],
     providers: [
         FlowApiService,

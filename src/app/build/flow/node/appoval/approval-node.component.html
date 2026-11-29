@@ -9,7 +9,16 @@
     (saveProp)="onSaveProp()"
     [progress]="progress"
     (delete)="onDelete()">
-    {{ approveNode.reviewUserModes[0].mode || name() | translate }}
+    <div class="node-summary">
+        <div class="chips">
+            @for (label of reviewers; track $index) {
+                <span>{{ label }}</span>
+            }
+        </div>
+        @if (facts.length) {
+            <div class="facts">{{ facts.join(' · ') }}</div>
+        }
+    </div>
     <div config>
         <nz-segmented [nzOptions]="approvalTabOptions" [(ngModel)]="selectTab" style="margin-bottom: 12px">
 

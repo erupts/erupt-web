@@ -29,6 +29,14 @@ All endpoints are under `RestPath.erupt` (`/erupt-api`). Frontend services in `s
 
 The flow graph is a tree of typed nodes; the canvas in `components/erupt-flow` walks that tree, and each `node/<type>` component owns its own rendering and config panel.
 
+## Simulation
+
+`view/flow-management/flow-simulate` dry-runs the rule on the designer's canvas, published or not
+(`POST /flow/simulate`; the backend writes nothing). The designer opens it from step 3 as a bottom drawer with
+three panes: the initiator and the form (its own `erupt-flow-form`, so typed values never touch the designer's
+build), a read-only `erupt-flow` that takes the result as `progress` (the same input an instance's progress
+uses), and the steps with who each node goes to.
+
 ## Approval page
 
 `view/flow-approval` and `view/flow-approval-detail` are drawn in the app's own manner, the one the AI chat and

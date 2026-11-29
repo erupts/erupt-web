@@ -74,34 +74,84 @@
     }
 }
 
+// How far an instance (or a dry run) got on each node: a thin ring in the turn's color with a halo of it,
+// set off from the card so the card's own border stays as drawn. The canvas legend uses the same colors.
 .flow {
+    .NEXT,
+    .WAIT,
+    .WAIT_API_TRIGGER,
+    .ERROR,
+    .REENTRY,
+    .END {
+        outline: 2px solid var(--turn);
+        outline-offset: 2px;
+        box-shadow: 0 0 0 7px ~"color-mix(in srgb, var(--turn) 16%, transparent)" !important;
+    }
+
     .NEXT {
-        border: 2px solid #fff;
-        outline: 5px solid #52c41a;
+        --turn: #52c41a;
     }
 
-    .WAIT {
-        border: 2px solid #fff;
-        outline: 5px solid #faad14;
-    }
-
+    .WAIT,
     .WAIT_API_TRIGGER {
-        border: 2px solid #fff;
-        outline: 5px solid #faad14;
+        --turn: #faad14;
     }
 
     .ERROR {
-        border: 2px solid #fff;
-        outline: 5px solid #ff4d4f;
+        --turn: #ff4d4f;
     }
 
     .REENTRY {
-        border: 2px solid #fff;
-        outline: 5px solid #722ed1;
+        --turn: #722ed1;
     }
 
     .END {
-        border: 2px solid #fff;
-        outline: 5px solid #8c8c8c;
+        --turn: #8c8c8c;
+    }
+}
+
+// What a node card says in its body (who it goes to, how it is decided). The markup is written by each node's
+// own component and projected into the card, so the styles live here rather than in any one of them.
+.flow .node-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+
+    .title {
+        color: var(--erupt-text, #262626);
+        font-weight: 500;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+
+        &:empty {
+            display: none;
+        }
+
+        span {
+            max-width: 100%;
+            padding: 1px 8px;
+            border-radius: 10px;
+            background: var(--erupt-fill-tertiary, #f5f6f6);
+            color: var(--erupt-text, #262626);
+            font-size: 12px;
+            line-height: 18px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .facts {
+        color: var(--erupt-text-tertiary, #8c8c8c);
+        font-size: 12px;
+        line-height: 16px;
     }
 }

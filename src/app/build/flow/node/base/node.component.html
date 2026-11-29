@@ -6,9 +6,8 @@
     <div
       class="p-node-body"
       [ngClass]="progress?.[model.id]"
-      [style.background]="headerColor"
-      [style.--shadowColor]="headerColor">
-      <div class="p-node-header" [style.background-color]="headerColor">
+      [style.--node-color]="headerColor">
+      <div class="p-node-header">
         <div>
           @if (enableEdit) {
             <input

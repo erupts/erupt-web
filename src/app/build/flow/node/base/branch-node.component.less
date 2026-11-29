@@ -1,8 +1,8 @@
-@node-width: 200px;
-@node-line-len: 80px;
+@node-width: 220px;
+@node-line-len: 64px;
 // Backed by a CSS custom property so the color can be themed at runtime
 // (see the `:host-context(.brutalist-theme)` override at the bottom).
-@node-line-color: var(--node-line-color, var(--erupt-border, #d9d9d9));
+@node-line-color: var(--node-line-color, var(--erupt-border, #cfd4dc));
 @error-color: #FF4D4F;
 
 .p-node {
@@ -17,26 +17,42 @@
         color: #FF4D4F;
     }
 
+    // A condition is lighter than a task: no header band, its name in the gateway's color, the priority as a tag
     .p-node-body {
         cursor: pointer;
-        background: var(--erupt-bg-container, #fff);
-        overflow: hidden;
-        border-radius: 5px;
         display: flex;
-        align-items: center;
+        align-items: stretch;
         justify-content: space-between;
-        box-shadow: 0 0 5px 0 var(--erupt-fill, #d8d8d8);
+        overflow: hidden;
+        border: 1px solid var(--erupt-border-secondary, #ebedf0);
+        border-radius: 10px;
+        background: var(--erupt-bg-container, #fff);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.05);
+        transition: border-color .2s, box-shadow .2s;
 
+        // the handles that move a branch left or right
         .p-node-move {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             width: 15px;
+            color: var(--erupt-text-tertiary, #8c8c8c);
+            font-size: 11px;
+            transition: background .2s;
 
             &:hover {
-                background: var(--erupt-fill-tertiary, #F5F6F6);
+                background: var(--erupt-fill-tertiary, #f5f6f6);
             }
         }
 
+        & > div:nth-child(2) {
+            min-width: 0;
+        }
+
         &:hover {
-            box-shadow: 0 0 5px 0 var(--shadowColor);
+            border-color: var(--shadowColor);
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 8px 20px ~"color-mix(in srgb, var(--shadowColor) 20%, transparent)";
 
             .node-action {
                 display: inline !important;
@@ -47,33 +63,39 @@
             }
         }
 
-        & > div:first-child, & > div:last-child {
-            height: 100%;
-
-            &:hover {
-                background: @node-line-color;
-            }
-        }
-
         .p-node-header {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            height: 25px;
+            height: 30px;
+            padding-top: 4px;
             font-size: 13px;
+            font-weight: 500;
 
             .node-action {
-                color: var(--erupt-text-secondary, #767676);
+                color: var(--erupt-text-tertiary, #8c8c8c);
                 display: none;
 
                 & > * {
                     margin: 2px;
+                    transition: color .2s;
+
+                    &:hover {
+                        color: #ff4d4f;
+                    }
                 }
             }
 
             .node-desc {
                 position: absolute;
-                right: 8px;
+                right: 0;
+                padding: 0 6px;
+                border-radius: 8px;
+                background: var(--erupt-fill-tertiary, #f5f6f6);
+                font-size: 11px;
+                font-weight: 400;
+                line-height: 18px;
             }
 
             .row-text {
@@ -99,10 +121,13 @@
 
             input {
                 width: calc(@node-width - 85px);
+                height: 22px;
+                padding: 0 6px;
                 border: 1px solid @node-line-color;
-                border-radius: 5px;
+                border-radius: 4px;
                 background: var(--erupt-bg-container, #fff);
                 color: var(--erupt-text, #000);
+                font-size: 13px;
 
                 &:focus {
                     outline: none;
@@ -111,13 +136,14 @@
         }
 
         .p-node-content {
-            padding: 5px;
-            min-height: 50px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 15px;
-            color: var(--erupt-text-secondary, #656363);
+            min-height: 40px;
+            padding: 2px 3px 8px;
+            color: var(--erupt-text-secondary, #595959);
+            font-size: 13px;
+            line-height: 1.5;
 
             & > div {
                 word-wrap: break-word;
@@ -149,7 +175,7 @@
             transform: translateX(-50%);
             width: 0;
             border-style: solid;
-            border-width: 8px 6px 4px;
+            border-width: 7px 5px 0;
             border-color: @node-line-color transparent transparent;
         }
     }

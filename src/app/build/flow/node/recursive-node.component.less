@@ -1,8 +1,9 @@
-@node-width: 200px;
+@node-width: 220px;
 @node-line-width: 2px;
 // Backed by a CSS custom property so the color can be themed at runtime.
-@node-line-color: var(--node-line-color, var(--erupt-border, #c9c9c9));
-@main-bgc: var(--erupt-bg-layout, #f5f5f5);
+@node-line-color: var(--node-line-color, var(--erupt-border, #cfd4dc));
+// the stretch of line between a gateway's top connector and the first card of each column
+@branch-lead: 44px;
 
 // Recursive node styles
 .p-gateway {
@@ -12,17 +13,89 @@
     position: relative;
     width: 100%;
 
-    .p-gateway-add {
-        z-index: 2;
-        top: -16px;
+    // The gateway sits on the trunk where the line splits: a diamond in the color of its kind, the sign inside
+    // telling the kinds apart (× one branch, + all of them, ○ any that match). While
+    // designing, the diamond opens the gateway's settings: its name and one more branch
+    .p-gateway-head {
+        --gateway-color: #59b9a4;
         position: absolute;
+        top: -18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+
+        &[data-type="GATEWAY_PARALLEL"] {
+            --gateway-color: #718dff;
+
+            i:after {
+                content: '+';
+            }
+        }
+
+        &[data-type="GATEWAY_INCLUSIVE"] {
+            --gateway-color: #ff9800;
+
+            i:after {
+                content: '○';
+                font-size: 11px;
+            }
+        }
+
+        & > i {
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border: 2px solid var(--gateway-color);
+            border-radius: 6px;
+            background: var(--erupt-bg-container, #fff);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.08);
+            transform: rotate(45deg);
+
+            &:after {
+                content: '×';
+                color: var(--gateway-color);
+                font-size: 17px;
+                font-style: normal;
+                font-weight: 700;
+                line-height: 1;
+                transform: rotate(-45deg);
+            }
+        }
+    }
+
+    .p-gateway-head > i.editable {
+        cursor: pointer;
+        transition: box-shadow .2s;
+
+        &:hover {
+            box-shadow: 0 0 0 4px ~"color-mix(in srgb, var(--gateway-color) 22%, transparent)";
+        }
+    }
+
+    .p-gateway-add {
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        transform: translateY(-50%);
+        margin-left: 6px;
+        color: var(--erupt-text-secondary, #595959);
+        font-size: 12px;
+
+        &:hover {
+            border-color: var(--gateway-color);
+            color: var(--gateway-color);
+        }
     }
 
     .p-branch {
         display: flex;
         position: relative;
         justify-content: center;
-        background: @main-bgc;
         width: 100%;
 
         .p-branch-item {
@@ -49,26 +122,37 @@
 
             & > div {
                 z-index: 1; // Prevent connector lines from rendering on top
-                margin-top: 40px;
+                margin-top: @branch-lead;
                 display: flex;
                 flex-direction: column;
                 align-items: center;
 
-                & > .p-node:last-child {
-                    ::ng-deep(.p-node-add) {
-                        // Remove arrow on the last node of a branch to avoid visual clutter
-                        &:after {
-                            display: none !important;
-                        }
-                    }
+                // A column shorter than its neighbours runs on as a line down to the bottom connector. It starts
+                // under the column's last node (over that node's bottom margin), so no line ever passes behind a
+                // nested gateway and nothing has to be painted over the canvas to hide one
+                &:after {
+                    content: '';
+                    flex: 1 1 0;
+                    // at least the margin it starts over, so the tallest column reaches the connector too
+                    min-height: 8px;
+                    width: @node-line-width;
+                    margin-top: -8px;
+                    background: @node-line-color;
+                }
+
+                // No arrowhead under a column's last node: the line runs on into the bottom connector, and a
+                // head halfway down it would point at nothing. A nested gateway keeps the heads inside it
+                & > :last-child:not(:has(.p-gateway)) ::ng-deep .p-node-add:after {
+                    display: none !important;
                 }
             }
 
+            // from the top connector down to the column's first card
             &:before {
                 content: '';
                 position: absolute;
                 background: @node-line-color;
-                height: 100%;
+                height: @branch-lead;
                 width: @node-line-width;
             }
         }
@@ -93,4 +177,28 @@
 // Brutalist skin: connector borders/backgrounds recolor via --node-line-color.
 :host-context(.brutalist-theme) {
     --node-line-color: #0a0a0a;
+}
+
+// The gateway's settings open in a popover, which is rendered outside this component
+::ng-deep .p-gateway-edit {
+    display: flex;
+    flex-direction: column;
+    width: 280px;
+
+    & > label {
+        margin: 8px 0 4px;
+        color: var(--erupt-text-secondary, #595959);
+        font-size: 12px;
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    & > p {
+        margin: 8px 0 12px;
+        color: var(--erupt-text-tertiary, #8c8c8c);
+        font-size: 12px;
+        line-height: 1.5;
+    }
 }
