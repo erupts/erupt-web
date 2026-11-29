@@ -1,371 +1,462 @@
+// The detail of one approval, in the app's own manner: a 44px strip that says what it is, then the form with
+// its facts on white, a side rail (records as a timeline, comments, data changes) and the strip of actions.
+// Panes are divided by hairlines; nothing is a card. It measures its own width: a narrow host stacks the rail.
+
+@import (reference) "../../style/approval.less";
+
 :host {
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    overflow: auto;
+    min-height: 0;
+    overflow: hidden;
+    container-type: inline-size;
+}
 
-    .approval-detail {
-        background: var(--erupt-bg-container, #fff);
-        display: flex;
-        flex-direction: column;
-        height: 100%;
+.approval-detail {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: @surface;
+    color: @ink;
+    font-size: 13px;
+}
 
-        .detail-header {
-            height: 44px; // align with sidebar-header / list-header
-            box-sizing: border-box;
-            padding: 0 16px;
-            border-bottom: 1px solid var(--ant-border-color-split);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-shrink: 0; // prevent header from shrinking
+// ── Strip: icon, title, status, number; the tools at the far end ──
+.detail-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: @head;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid @line;
 
-            .header-left {
-                .item-id {
-                    font-size: 14px;
-                    color: var(--erupt-text-secondary, #666);
-                }
-            }
-
-            .header-right {
-                display: flex;
-                gap: 8px;
-            }
-        }
-
-        .detail-content {
-            flex: 1;
-            overflow-y: auto; // only the content area is scrollable
-            // leave space for the fixed bottom buttons
-            padding: 14px 14px 58px;
-            background: var(--erupt-bg-layout, #f5f7fa); // gray canvas; inner blocks become white cards
-
-            // Header "hero" card grouping the title, status and submitter info
-            .detail-hero {
-                background: var(--erupt-bg-container, #fff);
-                border: 1px solid var(--ant-border-color-split);
-                border-radius: 6px;
-                padding: 14px 16px;
-                margin-bottom: 12px;
-            }
-
-            .change-alert {
-                margin-top: 10px;
-            }
-
-            .content-header {
-                display: flex;
-                align-items: center;
-                gap: 10px;
-                margin-bottom: 10px;
-                padding-bottom: 10px;
-                border-bottom: 1px solid var(--ant-border-color-split);
-
-                .content-title {
-                    margin: 0;
-                    min-width: 0;
-                    flex: 0 1 auto;
-                    font-size: 18px;
-                    font-weight: 600;
-                    color: var(--erupt-text, #262626);
-                    line-height: 1.4;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
-                    white-space: nowrap;
-                }
-            }
-
-            .submitter-info-large {
-                display: flex;
-                align-items: center;
-                gap: 8px;
-
-                .avatar-large {
-                    width: 48px;
-                    height: 48px;
-                    border-radius: 50%;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    color: white;
-                    font-size: 18px;
-                    font-weight: 600;
-                }
-
-                .submitter-details {
-                    display: flex;
-                    align-items: baseline;
-                    gap: 10px;
-                    min-width: 0;
-
-                    .submitter-name-large {
-                        font-size: 13px;
-                        font-weight: 600;
-                        color: var(--erupt-text, #262626);
-                    }
-
-                    .submitter-dept {
-                        font-size: 13px;
-                        color: var(--erupt-text-tertiary, #8c8c8c);
-                    }
-
-                    .submit-time {
-                        font-size: 12px;
-                        color: var(--erupt-text-tertiary, #8c8c8c);
-                    }
-                }
-            }
-
-            .data-deleted {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 6px;
-                margin: 100px 0;
-                color: var(--ant-error-color, #ff4d4f);
-            }
-
-            .detail-tabs {
-                background: var(--erupt-bg-container, #fff);
-                border: 1px solid var(--ant-border-color-split);
-                border-radius: 6px;
-                padding: 8px 16px 16px;
-
-                ::ng-deep .ant-tabs-nav {
-                    margin-bottom: 16px;
-                }
-
-                .tab-content {
-                    .section {
-
-                        .section-title {
-                            font-size: 16px;
-                            font-weight: 600;
-                            color: var(--erupt-text, #333);
-                            margin-bottom: 16px;
-                            padding-bottom: 8px;
-                            border-bottom: 1px solid var(--ant-border-color-split);
-                        }
-
-                        .detail-descriptions {
-                            ::ng-deep .ant-descriptions-item-label {
-                                font-weight: 500;
-                                color: var(--erupt-text-secondary, #666);
-                            }
-                        }
-
-                        .expense-table {
-                            margin-bottom: 16px;
-
-                            ::ng-deep .ant-table-thead > tr > th {
-                                background-color: var(--erupt-bg-spotlight, #fafafa);
-                                font-weight: 600;
-                                color: var(--erupt-text, #333);
-                            }
-                        }
-
-                        .expense-summary {
-                            background-color: var(--erupt-bg-spotlight, #fafafa);
-                            padding: 16px;
-                            border-radius: 6px;
-
-                            .summary-descriptions {
-                                ::ng-deep .ant-descriptions-item-label {
-                                    font-weight: 500;
-                                    color: var(--erupt-text-secondary, #666);
-                                }
-                            }
-                        }
-
-                        .records-table {
-                            ::ng-deep .ant-table-thead > tr > th {
-                                background-color: var(--erupt-bg-spotlight, #fafafa);
-                                font-weight: 600;
-                                color: var(--erupt-text, #333);
-                            }
-
-                            .approval-info {
-                                display: flex;
-                                align-items: center;
-                                gap: 4px;
-
-                                .avatar-small {
-                                    width: 20px;
-                                    height: 20px;
-                                    border-radius: 50%;
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                    color: white;
-                                    font-size: 10px;
-                                    font-weight: 500;
-                                }
-
-                                .approval-name {
-                                    font-size: 13px;
-                                    color: var(--erupt-text, #333);
-                                }
-                            }
-
-                            .time-info {
-                                .time-detail {
-                                    font-size: 12px;
-                                    color: var(--erupt-text-tertiary, #999);
-                                    margin-top: 2px;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // action buttons fixed at the bottom
-        .fixed-bottom-actions {
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            right: 0;
-            background: var(--erupt-bg-container, white);
-            border-top: 1px solid var(--ant-border-color-split);
-            display: flex;
-            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
-            z-index: 10;
-            flex-shrink: 0;
-            padding: 0 16px;
-
-            .action-buttons {
-                display: flex;
-                gap: 8px;
-                flex-wrap: wrap;
-
-                .action-button {
-                    margin: 8px 0;
-                }
-            }
-        }
-
-        // comment form styles
-        .comment-form {
-            margin-bottom: 0;
-
-            ::ng-deep .ant-input-group-wrapper {
-                width: 100%;
-            }
-
-            ::ng-deep .ant-input {
-                border-radius: 6px 0 0 6px;
-            }
-
-            ::ng-deep .ant-btn {
-                border-radius: 0 6px 6px 0;
-                height: 32px;
-            }
-        }
-
-        // comment list styles
-        .comments-list {
-            .comment-item {
-                &:hover {
-                    background-color: var(--erupt-fill-secondary, #f0f0f0);
-                }
-
-                transition: background-color 0.3s ease;
-                padding: 16px;
-                border-bottom: 1px solid var(--ant-border-color-split);
-
-                &:last-child {
-                    border-bottom: none;
-                    margin-bottom: 0;
-                }
-
-                .comment-header {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    margin-bottom: 8px;
-
-                    .comment-user {
-                        display: flex;
-                        align-items: center;
-                        gap: 8px;
-
-                        .avatar-small {
-                            width: 24px;
-                            height: 24px;
-                            border-radius: 50%;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            color: white;
-                            font-size: 12px;
-                            font-weight: 500;
-                        }
-
-                        .comment-username {
-                            font-weight: 500;
-                            color: var(--erupt-text, #333);
-                        }
-                    }
-
-                    .comment-time {
-                        font-size: 12px;
-                        color: var(--erupt-text-tertiary, #999);
-                    }
-                }
-
-                .comment-content {
-                    color: var(--erupt-text, #333);
-                    line-height: 1.5;
-                    padding-left: 32px; // 24px avatar + 8px gap
-                }
-            }
-        }
+    h1 {
+        min-width: 0;
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 22px;
+        color: @ink;
+        .ellipsis();
     }
 
-    .empty-detail {
+    nz-tag {
+        flex: none;
+        margin: 0;
+    }
+}
+
+.flow-icon {
+    .flow-icon(22px, 6px, 11px);
+}
+
+// the number; a click copies it
+.head-no {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 4px;
+    color: @ink-3;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: color 0.15s;
+
+    &:hover {
+        color: @accent;
+    }
+}
+
+.head-space {
+    flex: 1;
+}
+
+.tool {
+    .tool();
+}
+
+// ── Body ─────────────────────────────────────────────────────
+.detail-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.detail-main {
+    flex: 1;
+    min-width: 0;
+    overflow-y: auto;
+}
+
+// who asked, when, and where it stands: names over values on a faint band
+.sheet-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 40px;
+    margin: 0;
+    padding: 10px 16px;
+    border-bottom: 1px solid @line;
+    background: var(--erupt-bg-spotlight, #fafafa);
+}
+
+.fact {
+    min-width: 0;
+
+    dt {
+        color: @ink-3;
+        font-size: 12px;
+        font-weight: normal;
+        line-height: 18px;
+    }
+
+    dd {
         display: flex;
         align-items: center;
-        justify-content: center;
-        height: 100%;
-        background: var(--erupt-bg-container, #fff);
+        gap: 6px;
+        margin: 0;
+        line-height: 22px;
+        .ellipsis();
     }
+}
 
-    // ── Mobile (phones) ──────────────────────────────────────────
-    @media (max-width: 768px) {
-        .approval-detail {
-            .detail-header {
-                padding: 0 12px;
+.sheet-alert {
+    display: block;
+    margin: 12px 16px 0;
+}
+
+.sheet-form {
+    max-width: 880px;
+    padding: 16px;
+}
+
+.data-deleted {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 80px 0;
+    color: var(--ant-error-color, #ff4d4f);
+}
+
+// ── Side rail ────────────────────────────────────────────────
+.detail-rail {
+    flex: none;
+    width: 300px;
+    min-height: 0;
+    border-left: 1px solid @line;
+
+    ::ng-deep {
+        > .ant-tabs-nav {
+            margin: 0;
+            padding: 0 14px;
+
+            .ant-tabs-tab {
+                padding: 9px 0;
+                font-size: 13px;
             }
 
-            .detail-content {
-                padding: 12px 12px 70px;
-
-                .content-header .content-title {
-                    font-size: 16px;
-                }
+            // three titles side by side in the rail's width
+            .ant-tabs-nav-list > .ant-tabs-tab + .ant-tabs-tab {
+                margin-left: 18px;
             }
+        }
 
-            .detail-tabs {
-                padding: 4px 10px 12px;
-
-                // Let wide approval/data tables scroll horizontally instead of overflowing
-                .records-table,
-                .expense-table {
-                    overflow-x: auto;
-                    -webkit-overflow-scrolling: touch;
-                }
-            }
-
-            .fixed-bottom-actions {
-                padding: 0 12px;
-
-                .action-buttons .action-button {
-                    margin: 6px 0;
-                }
-            }
+        > .ant-tabs-content-holder {
+            overflow-y: auto;
         }
     }
 }
 
+.rail-body {
+    padding: 14px;
+}
+
+// ── Records: a step per node on a rail, its tasks under it ────────
+.timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.step {
+    .tone();
+    position: relative;
+    padding: 0 0 16px 20px;
+
+    // the step's mark, in the tone of where the node stands
+    &::before {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 6px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--tone);
+        box-shadow: 0 0 0 3px ~"color-mix(in srgb, var(--tone) 16%, transparent)";
+    }
+
+    // the rail down to the next step
+    &::after {
+        content: '';
+        position: absolute;
+        left: 5.5px;
+        top: 22px;
+        bottom: 0;
+        width: 1px;
+        background: @line;
+    }
+
+    &:last-child {
+        padding-bottom: 0;
+
+        &::after {
+            display: none;
+        }
+    }
+}
+
+.step-node {
+    font-weight: 500;
+    line-height: 20px;
+}
+
+.task {
+    margin-top: 6px;
+}
+
+.task-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+}
+
+.person {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: @ink-2;
+}
+
+.task-from, .task-type, .task-times {
+    color: @ink-3;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.task-times {
+    font-variant-numeric: tabular-nums;
+}
+
+.task-status {
+    margin: 0 0 0 auto;
+}
+
+.task-comment {
+    margin: 4px 0;
+    padding: 6px 8px;
+    border-radius: 6px;
+    background: var(--erupt-fill-tertiary, #f5f5f5);
+    color: @ink-2;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.task-signature {
+    display: block;
+    width: 100px;
+    margin: 4px 0;
+    border: 1px solid @line;
+    border-radius: 4px;
+    background: #fff; // a signature is ink on paper, in the dark theme too
+    cursor: pointer;
+}
+
+// ── Comments and data changes: one entry a line ─────────────────
+.composer {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 4px;
+
+    input {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.entry {
+    display: flex;
+    gap: 8px;
+    padding: 10px 0;
+
+    & + .entry {
+        border-top: 1px solid @line;
+    }
+
+    nz-avatar {
+        flex: none;
+    }
+}
+
+.entry-body {
+    flex: 1;
+    min-width: 0;
+}
+
+.entry-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+}
+
+.entry-name {
+    font-weight: 500;
+}
+
+.entry-time {
+    color: @ink-3;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+.entry-link {
+    font-size: 12px;
+}
+
+.entry-text {
+    margin-top: 2px;
+    color: @ink-2;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+// ── Actions ──────────────────────────────────────────────────
+.detail-actions {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    // as tall as the strip on top, the buttons centered in it; wrapped rows keep the same air above and below
+    min-height: @head;
+    box-sizing: border-box;
+    padding: 8px 16px;
+    border-top: 1px solid @line;
+
+    // small buttons with room around the label, the icon close to it
+    // the gap alone spaces them: the app's own margin between neighbouring buttons would add to it
+    button {
+        margin: 0;
+        padding: 0 10px;
+
+        // the label is a span ng-zorro wraps the text in
+        ::ng-deep > .anticon + span {
+            margin-inline-start: 5px;
+        }
+    }
+
+    // nothing I may do: no strip
+    &:not(:has(button)) {
+        display: none;
+    }
+}
+
+// sets the decision apart from what else can be done with the task
+.actions-gap {
+    width: 1px;
+    height: 12px;
+    margin: 0 4px;
+    background: @line;
+
+    &:last-child {
+        display: none;
+    }
+}
+
+// ── Nothing chosen ───────────────────────────────────────────
+.detail-empty {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: @ink-3;
+    font-size: 12px;
+
+    [nz-icon] {
+        font-size: 28px;
+        opacity: 0.5;
+    }
+
+    p {
+        margin: 0;
+    }
+}
+
+// ── Narrow hosts (a phone, a slim drawer): the rail goes under the form, one scroll ──
+@container (max-width: 760px) {
+    .detail-body {
+        display: block;
+        overflow-y: auto;
+    }
+
+    .detail-main {
+        overflow: visible;
+    }
+
+    .detail-rail {
+        width: auto;
+        border-left: 0;
+        border-top: 1px solid @line;
+
+        ::ng-deep > .ant-tabs-content-holder {
+            overflow: visible;
+        }
+    }
+}
+
+// a phone: the number gives its room to the title
+@container (max-width: 480px) {
+    .head-no {
+        display: none;
+    }
+}
+
+
+// the opinions written lately, under the field they fill (in a dialog, so reached through the overlay)
+::ng-deep .ant-modal .phrases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+
+    .phrase {
+        max-width: 100%;
+        padding: 1px 8px;
+        border-radius: 10px;
+        background: var(--erupt-fill-tertiary, #f5f5f5);
+        color: var(--erupt-text-secondary, #595959);
+        font-size: 12px;
+        line-height: 20px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:hover {
+            background: var(--ant-primary-1, #e6f7ff);
+            color: var(--ant-primary-color, #1890ff);
+        }
+    }
+}
 
 // modal styles
 ::ng-deep .ant-modal {
@@ -457,5 +548,3 @@
         }
     }
 }
-
-

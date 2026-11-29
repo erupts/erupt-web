@@ -26,7 +26,15 @@ import {NzMessageService} from "ng-zorro-antd/message";
 import {FlowInstanceApiService} from "@flow/service/flow-instance-api.service";
 import {EruptUser} from "../../../cube/model/dashboard.model";
 import {forkJoin} from "rxjs";
-import {isChange, getAvatarColor, getStatusColor} from "@flow/util/flow.util";
+import {
+    assignedNodes,
+    getAvatarColor,
+    getStatusColor,
+    groupTasks,
+    isChange,
+    ReasonMemory,
+    TaskGroup
+} from "@flow/util/flow.util";
 import {ActivatedRoute} from "@angular/router";
 import {FlowAction, FormAccessEnum, PrintSetting} from "@flow/model/flow.model";
 import {Scene} from "../../../erupt/model/erupt.enum";
@@ -44,6 +52,7 @@ export class FlowApprovalDetailComponent implements OnInit {
 
     private clipboard = inject(ClipboardService);
 
+    /** The tab of the side rail: records, comments, data changes */
     activeTabIndex: number = 0;
 
     dataHistories: FlowInstanceDataHistory[] = [];
@@ -52,6 +61,9 @@ export class FlowApprovalDetailComponent implements OnInit {
     instanceDetail: FlowInstance = null;
 
     instanceTasks: FlowInstanceTask[] = [];
+
+    /** The tasks as the steps of the timeline, one per node */
+    taskGroups: TaskGroup[] = [];
 
     nodeInfo: NodeRule | null = null;
 
@@ -75,6 +87,9 @@ export class FlowApprovalDetailComponent implements OnInit {
     handleModalVisible: boolean = false;
 
     reason: string;
+
+    /** The opinions written lately, offered again under the next one */
+    readonly reasons = new ReasonMemory(localStorage);
     approveSignature: string = null;
     ccUsers: number[] = [];
     transferUser: number | null = null;
@@ -178,8 +193,10 @@ export class FlowApprovalDetailComponent implements OnInit {
                 this.instanceDetail.taskType = this.selectedInstance.taskType;
                 this.instanceDetail.taskNodeInfo = this.selectedInstance.taskNodeInfo;
                 this.nodeInfo = this.selectedInstance.taskNodeInfo;
+                this.loadForm();
                 this.onTabChange(this.activeTabIndex)
-                this.findAssignedNodes(this.instanceDetail.rule, this.nodeInfo?.id);
+                this.assignedNodes = assignedNodes(this.instanceDetail.rule, this.nodeInfo?.id)
+                    .map(node => ({id: node.id, name: node.name, userIds: []}));
             }
         });
     }
@@ -222,38 +239,6 @@ export class FlowApprovalDetailComponent implements OnInit {
         })
     }
 
-    private findAssignedNodes(rules: NodeRule[], currentNodeId: string) {
-        if (!rules) return;
-        this.assignedNodes = [];
-        for (let rule of rules) {
-            if ([NodeType.APPROVAL, NodeType.ASSIGNEE, NodeType.CC].includes(rule.type) && rule.prop?.reviewUserModes) {
-                for (let mode of rule.prop.reviewUserModes) {
-                    if (mode.mode === ReviewMode.NODE_ASSIGNED && mode.modeValue === currentNodeId) {
-                        this.assignedNodes.push({
-                            id: rule.id,
-                            name: rule.name,
-                            userIds: []
-                        });
-                        break;
-                    }
-                }
-            }
-            if (rule.type == NodeType.SUB) {
-                let prop = <SubNode>rule.prop
-                if (prop.lunchMode?.mode === ReviewMode.NODE_ASSIGNED && prop.lunchMode?.modeValue === currentNodeId) {
-                    this.assignedNodes.push({
-                        id: rule.id,
-                        name: rule.name,
-                        userIds: []
-                    });
-                }
-            }
-            if (rule.branches) {
-                this.findAssignedNodes(rule.branches, currentNodeId);
-            }
-        }
-    }
-
     // Reject approval
     reject() {
         this.reason = null;
@@ -293,6 +278,7 @@ export class FlowApprovalDetailComponent implements OnInit {
 
         this.flowInstanceApiService.agree(this.instanceDetail.taskId, this.reason, this.approveSignature, data, nodeAssignments).subscribe(res => {
             this.approveModalVisible = false;
+            this.reasons.remember(this.reason);
             this.reason = null;
             this.message.success(this.i18n.fanyi('flow.success.approve'));
             this.onReloadFlows();
@@ -308,6 +294,7 @@ export class FlowApprovalDetailComponent implements OnInit {
         }
         this.flowInstanceApiService.refuse(this.instanceDetail.taskId, this.reason).subscribe(res => {
             this.rejectModalVisible = false;
+            this.reasons.remember(this.reason);
             this.reason = null;
             this.message.success(this.i18n.fanyi('flow.success.reject'));
             this.onReloadFlows();
@@ -534,65 +521,40 @@ export class FlowApprovalDetailComponent implements OnInit {
         })
     }
 
+    // The form of the instance with its data; rebuilt whenever the instance is (re)loaded
+    private loadForm() {
+        this.flowApiService.eruptFlowBuild(this.instanceDetail.erupt).subscribe(res => {
+            this.eruptBuild = null;
+            this.loadingEruptData = true;
+            this.flowInstanceApiService.eruptData(this.selectedInstance.id).subscribe(eruptDataRes => {
+                this.dataHandlerService.initErupt(res.data)
+                this.dataDeleted = !eruptDataRes.success;
+                if (eruptDataRes.success) {
+                    this.dataHandlerService.objectToEruptValue(eruptDataRes.data, res.data);
+                }
+                this.eruptBuild = res.data;
+                setTimeout(() => {
+                    this.loadingEruptData = false;
+                }, 100)
+                this.cdr.detectChanges();
+            })
+        })
+    }
+
+    /** Loads what a tab of the side rail shows */
     onTabChange(index: number) {
         this.activeTabIndex = index;
-        if (this.selectedInstance) {
-            if (this.activeTabIndex === 0) {
-                this.flowApiService.eruptFlowBuild(this.instanceDetail.erupt).subscribe({
-                    next: res => {
-                        this.eruptBuild = null;
-                        this.loadingEruptData = true;
-                        this.flowInstanceApiService.eruptData(this.selectedInstance.id).subscribe({
-                            next: eruptDataRes => {
-                                this.dataHandlerService.initErupt(res.data)
-                                if (eruptDataRes.success) {
-                                    this.dataHandlerService.objectToEruptValue(eruptDataRes.data, res.data);
-                                    this.dataDeleted = false;
-                                } else {
-                                    this.dataDeleted = true;
-                                }
-                                this.eruptBuild = res.data;
-                                setTimeout(() => {
-                                    this.loadingEruptData = false;
-                                }, 100)
-                                this.cdr.detectChanges();
-                            }
-                        })
-                    }
-                })
-
-            } else if (this.activeTabIndex === 1) {
-                // Load task list
-                this.flowInstanceApiService.tasks(this.selectedInstance.id).subscribe({
-                    next: (data) => {
-                        const arr = data.data || [];
-                        for (let i = 0; i < arr.length;) {
-                            if (!arr[i].nodeId) {
-                                i++;
-                                continue;
-                            }
-                            let span = 1;
-                            while (i + span < arr.length && arr[i + span].nodeId === arr[i].nodeId) {
-                                span++;
-                            }
-                            if (span > 1) {
-                                arr[i].nodeRowspan = span;
-                                for (let j = 1; j < span; j++) arr[i + j].nodeId = '';
-                            }
-                            i += span;
-                        }
-                        this.instanceTasks = arr;
-                    }
-                });
-            } else if (this.activeTabIndex === 2) {
-                this.flowInstanceApiService.commentList(this.selectedInstance.id).subscribe({
-                    next: (data) => {
-                        this.comments = data.data || [];
-                    }
-                });
-            } else if (this.activeTabIndex === 3) {
-                this.getDataHistories(this.selectedInstance.id);
-            }
+        if (!this.selectedInstance) return;
+        const id = this.selectedInstance.id;
+        if (index === 0) {
+            this.flowInstanceApiService.tasks(id).subscribe(data => {
+                this.instanceTasks = data.data || [];
+                this.taskGroups = groupTasks(this.instanceTasks);
+            });
+        } else if (index === 1) {
+            this.flowInstanceApiService.commentList(id).subscribe(data => this.comments = data.data || []);
+        } else if (index === 2) {
+            this.getDataHistories(id);
         }
     }
 

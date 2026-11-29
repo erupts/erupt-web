@@ -1131,6 +1131,15 @@ flow.modal.transfer_approval_title,转交审批,轉交審批,Transfer Approval,T
 flow.modal.add_sign_approval_title,加签审批,加簽審批,Countersign Approval,Approbation de signature,承認加署,승인 서명 추가,Подписание одобрения,Aprobación de firma,Unterzeichnungs-Genehmigung,Aprovação de assinatura,Persetujuan Tanda Tangan,توقيع الموافقة
 flow.modal.return_approval_title,退回审批,退回審批,Return Approval,Retour d'approbation,承認差し戻し,승인 반려,Возврат одобрения,Devolución de aprobación,Rückgabe-Genehmigung,Devolução de aprovação,Pengembalian Persetujuan,إرجاع الموافقة
 flow.empty.no_comments,暂无评论内容,暫無評論內容,No comments,Aucun commentaire,コメントなし,댓글 없음,Нет комментариев,Sin comentarios,Keine Kommentare,Sem comentários,Tidak ada komentar,لا توجد تعليقات
+flow.empty.select_instance,选择一条审批查看详情,選擇一條審批查看詳情,Select an approval to see its details,Sélectionnez une approbation pour voir ses détails,承認を選択すると詳細が表示されます,승인을 선택하면 상세 내용이 표시됩니다,Выберите согласование для просмотра деталей,Seleccione una aprobación para ver sus detalles,Wählen Sie eine Genehmigung für die Details,Selecione uma aprovação para ver os detalhes,Pilih persetujuan untuk melihat detailnya,اختر موافقة لعرض تفاصيلها
+flow.search.placeholder,搜索编号、发起人、内容,搜尋編號、發起人、內容,Search number / initiator / content,Rechercher numéro / initiateur / contenu,番号・起票者・内容を検索,번호 · 기안자 · 내용 검색,Поиск: номер / инициатор / содержание,Buscar número / iniciador / contenido,Nummer / Initiator / Inhalt suchen,Pesquisar número / iniciador / conteúdo,Cari nomor / pemohon / isi,بحث: الرقم / المُنشئ / المحتوى
+flow.batch.title,批量审批,批量審批,Batch approval,Approbation par lot,一括承認,일괄 승인,Пакетное согласование,Aprobación por lotes,Stapelgenehmigung,Aprovação em lote,Persetujuan massal,موافقة مجمّعة
+flow.batch.selected,已选,已選,Selected,Sélectionnés,選択済み,선택됨,Выбрано,Seleccionados,Ausgewählt,Selecionados,Dipilih,المحدد
+flow.batch.single,此项需单独处理,此項需單獨處理,This one needs to be handled on its own,Celui-ci doit être traité séparément,この項目は個別に処理が必要です,이 항목은 개별 처리가 필요합니다,Этот пункт нужно обработать отдельно,Este debe tratarse por separado,Dieser Eintrag muss einzeln bearbeitet werden,Este item deve ser tratado separadamente,Item ini harus ditangani tersendiri,يجب معالجة هذا العنصر على حدة
+flow.batch.done,已处理,已處理,Handled,Traités,処理済み,처리됨,Обработано,Procesados,Bearbeitet,Processados,Diproses,تمت المعالجة
+flow.wait.day,天,天, d, j,日,일, д, d, T, d, hr, ي
+flow.wait.hour,小时,小時, h, h,時間,시간, ч, h, Std, h, j, س
+flow.wait.minute,分钟,分鐘, min, min,分,분, мин, min, Min, min, mnt, د
 flow.action.modify,修改,修改,Modify,Modifier,修正,수정,Изменить,Modificar,Ändern,Modificar,Ubah,تعديل
 flow.action.add_branch,添加分支,添加分支,Add Branch,Ajouter une branche,分岐追加,분기 추가,Добавить ветку,Añadir rama,Zweig hinzufügen,Adicionar ramo,Tambah Cabang,إضافة فرع
 flow.dashboard.available_flows,可用流程,可用流程,Available Flows,Flux disponibles,利用可能なフロー,사용 가능한 흐름,Доступные потоки,Flujos disponibles,Verfügbare Flows,Fluxos disponíveis,Alur Tersedia,التدفقات المتاحة

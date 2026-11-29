@@ -25,6 +25,7 @@ import {FlowRoutingModule} from "./flow-routing.module";
 import {RecursiveNodeComponent} from "@flow/node/recursive-node.component";
 import {FlowManagementComponent} from './view/flow-management/flow-management.component';
 import {SharedModule} from "@shared/shared.module";
+import {NzResizableModule} from "ng-zorro-antd/resizable";
 import {FlowApiService} from "@flow/service/flow-api.service";
 import {FlowConfigComponent} from '@flow/view/flow-management/flow-config/flow-config.component';
 import {IconColorPickerComponent} from '@flow/components/icon-color-picker/icon-color-picker.component';
@@ -89,6 +90,7 @@ import {UpmsSelectViewComponent} from "@flow/components/upms-select-view/upms-se
     imports: [
         NzSegmentedModule,
         SharedModule,
+        NzResizableModule,
         FlowRoutingModule,
         CommonModule,
         FormsModule,
