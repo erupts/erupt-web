@@ -175,6 +175,9 @@
                     }
                     @case (PropKind.COLOR) {
                         <input class="props-color" type="color" [(ngModel)]="report.ui[field.key]"/>
+                        @if (report.ui[field.key]) {
+                            <i nz-icon nzType="close" nzTheme="outline" style="color: #f00;cursor: pointer;margin-left: 6px" (click)="report.ui[field.key] = null"></i>
+                        }
                     }
                     @case (PropKind.SWITCH) {
                         <nz-switch nzSize="small" [(ngModel)]="report.ui[field.key]"></nz-switch>

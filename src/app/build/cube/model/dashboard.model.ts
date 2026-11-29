@@ -256,6 +256,11 @@ export enum ReportType {
     KPI = 'KPI',
     TEXT = 'TEXT',
 
+    FLIP = 'FLIP',            // a KPI whose digits roll, one cell each
+    KPI_GROUP = 'KPI_GROUP',  // several measures side by side, each a KPI
+    RANKING = 'RANKING',      // the values of a dimension in the order of a measure, a bar under each
+    LIQUID = 'LIQUID',        // a percentage as the level of a liquid
+
     // Widgets of a data screen: they show no data and are drawn by cube-screen-widget
     LABEL = 'LABEL',
     IMAGE = 'IMAGE',
@@ -274,6 +279,27 @@ const WIDGET_TYPES = new Set([
 /** Whether a report is a widget of a data screen (decoration or static content) rather than a chart over a cube */
 export function isWidget(report: Pick<ReportDSL, 'type'> | null | undefined): boolean {
     return WIDGET_TYPES.has(report?.type);
+}
+
+const FIGURE_TYPES = new Set([ReportType.KPI, ReportType.FLIP, ReportType.KPI_GROUP]);
+
+/** Whether a report writes measures as figures: a KPI and its relatives, which share the number format and the comparison */
+export function isFigure(type: ReportType | null | undefined): boolean {
+    return FIGURE_TYPES.has(type);
+}
+
+const SINGLE_MEASURE_TYPES = new Set([
+    ReportType.KPI, ReportType.FLIP, ReportType.PROGRESS, ReportType.RING_PROGRESS, ReportType.GAUGE, ReportType.LIQUID,
+]);
+
+/** Whether a report shows one measure and nothing else */
+export function isSingleMeasure(type: ReportType | null | undefined): boolean {
+    return SINGLE_MEASURE_TYPES.has(type);
+}
+
+/** Whether a report is fed by measures alone: it takes no dimension, so its query answers with one row */
+export function isMeasureOnly(type: ReportType | null | undefined): boolean {
+    return isSingleMeasure(type) || type === ReportType.KPI_GROUP;
 }
 
 /** What a report keeps under `ui.screen`: how it looks as an object on a data screen */

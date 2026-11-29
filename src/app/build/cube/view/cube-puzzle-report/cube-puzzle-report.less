@@ -15,6 +15,160 @@
     &.kpi-trend-down { color: #ff4d4f; }
 }
 
+// A KPI, a flip counter and a KPI group: figures in a row, one per measure
+.figures {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.figure {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.figures-group .figure {
+    flex: 1 1 0;
+
+    & + .figure {
+        border-left: 1px solid ~"color-mix(in srgb, currentColor 14%, transparent)";
+    }
+}
+
+.figure-title {
+    max-width: 100%;
+    padding: 0 8px;
+    font-size: 13px;
+    opacity: 0.65;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+// The flip counter: a cell per digit holding the ten digits in a strip, which slides to the one shown
+@flip-cell: 1.4em;
+
+.flip {
+    display: flex;
+    flex-direction: row-reverse;  // the characters come last first
+    align-items: center;
+    gap: 0.08em;
+    font-variant-numeric: tabular-nums;
+}
+
+.flip-cell {
+    position: relative;
+    width: 0.86em;
+    height: @flip-cell;
+    overflow: hidden;
+    border-radius: 0.12em;
+    background: ~"color-mix(in srgb, currentColor 9%, transparent)";
+    box-shadow: inset 0 0 0 1px ~"color-mix(in srgb, currentColor 20%, transparent)";
+
+    // the seam of a split-flap card
+    &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: ~"color-mix(in srgb, currentColor 16%, transparent)";
+    }
+}
+
+.flip-strip {
+    display: flex;
+    flex-direction: column;
+    transform: translateY(calc(var(--digit) * -10%));
+    transition: transform 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+    > span {
+        height: @flip-cell;
+        line-height: @flip-cell;
+        letter-spacing: 0;
+        text-align: center;
+    }
+}
+
+// a counter that has just appeared rolls up from zero
+@starting-style {
+    .flip-strip {
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flip-strip {
+        transition: none;
+    }
+}
+
+// The ranking: place, name and value on a line, the bar under them
+@rank-color: var(--rank-color, var(--screen-accent, #1890ff));
+
+.ranking {
+    height: 100%;
+    padding: 6px 14px;
+    box-sizing: border-box;
+    overflow-y: auto;
+    scrollbar-width: none;
+}
+
+.rank-row {
+    display: grid;
+    grid-template-columns: 1.8em 1fr auto;
+    align-items: center;
+    gap: 0.35em 0.6em;
+    padding: 0.5em 0;
+    cursor: pointer;
+}
+
+.rank-no {
+    text-align: center;
+    font-size: 0.92em;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.5;
+
+    &.rank-top {
+        opacity: 1;
+        font-weight: 600;
+        color: @rank-color;
+    }
+}
+
+.rank-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rank-value {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+
+.rank-bar {
+    grid-column: 1 / -1;
+    height: 0.3em;
+    border-radius: 0.15em;
+    overflow: hidden;
+    background: ~"color-mix(in srgb, currentColor 10%, transparent)";
+
+    i {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, ~"color-mix(in srgb, @{rank-color} 30%, transparent)", @rank-color);
+        transition: width 0.6s ease;
+    }
+}
+
 .required-unfilled-placeholder {
     height: 100%;
     display: flex;

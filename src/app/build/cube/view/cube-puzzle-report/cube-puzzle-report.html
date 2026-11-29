@@ -16,26 +16,67 @@
                  style="height: 100%; overflow: auto; padding: 12px; box-sizing: border-box;"></div>
         }
         <div #chartContainer
-             [hidden]="report.type === ReportType.TABLE || report.type === ReportType.KPI || report.type === ReportType.PIVOT_TABLE || report.type === ReportType.TEXT"
+             [hidden]="!canvas"
              style="height: 100%;width: 100%;overflow: hidden;box-sizing: border-box;padding: 12px">
         </div>
         <div [hidden]="report.type !== ReportType.PIVOT_TABLE" #pivotContainer
              style="height: 100%;width: 100%;overflow: hidden;box-sizing: border-box;padding: 0">
         </div>
-        @if (report.type === ReportType.KPI) {
-            <div style="height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; gap: 6px;">
+        @if (figure) {
+            <div class="figures" [class.figures-group]="report.type === ReportType.KPI_GROUP">
                 @if (chartData && chartData.length > 0) {
-                    <span #kpiValue [style.font-size]="(report.ui['fontSize'] || 22) + 'px'"
-                          class="kpi-value"
-                          [style.color]="report.ui['color']">
-                        {{ kpiText }}
-                    </span>
-                    @if (kpiCompareValue !== null) {
-                        <div class="kpi-compare" [class.kpi-trend-up]="getKpiDelta() >= 0" [class.kpi-trend-down]="getKpiDelta() < 0">
-                            {{ getKpiDelta() >= 0 ? '↑' : '↓' }}&nbsp;{{ getKpiPct() | number:'1.1-1' }}%
-                            <span class="kpi-compare-vs">vs {{ report.compare?.compareLabel || (report.compare?.type === 'MOM' ? ('cube.report.compare.mom_period' | translate) : ('cube.report.compare.yoy_period' | translate)) }}</span>
+                    @for (field of figureFields; track field) {
+                        <div class="figure">
+                            @if (report.type === ReportType.KPI_GROUP) {
+                                <span class="figure-title">{{ getFieldTitle(field) }}</span>
+                            }
+                            @if (report.type === ReportType.FLIP) {
+                                <span class="kpi-value flip" [style.font-size]="(report.ui['fontSize'] || 40) + 'px'"
+                                      [style.color]="report.ui['color']">
+                                    @for (char of flipChars(field); track $index) {
+                                        @if (isDigit(char)) {
+                                            <span class="flip-cell">
+                                                <span class="flip-strip" [style.--digit]="char">
+                                                    @for (digit of digits; track digit) {
+                                                        <span>{{ digit }}</span>
+                                                    }
+                                                </span>
+                                            </span>
+                                        } @else {
+                                            <span class="flip-mark">{{ char }}</span>
+                                        }
+                                    }
+                                </span>
+                            } @else {
+                                <span #kpiValue [style.font-size]="(report.ui['fontSize'] || 22) + 'px'"
+                                      class="kpi-value"
+                                      [style.color]="report.ui['color']">
+                                    {{ figureText(field) }}
+                                </span>
+                            }
+                            @let pct = trend(field);
+                            @if (pct !== null) {
+                                <div class="kpi-compare" [class.kpi-trend-up]="pct >= 0" [class.kpi-trend-down]="pct < 0">
+                                    {{ pct >= 0 ? '↑' : '↓' }}&nbsp;{{ pct | number:'1.1-1' }}%
+                                    <span class="kpi-compare-vs">vs {{ report.compare?.compareLabel || (report.compare?.type === 'MOM' ? ('cube.report.compare.mom_period' | translate) : ('cube.report.compare.yoy_period' | translate)) }}</span>
+                                </div>
+                            }
                         </div>
                     }
+                }
+            </div>
+        }
+        @if (report.type === ReportType.RANKING) {
+            <div #rankingList class="ranking" [style.--rank-color]="rankColor"
+                 [style.font-size]="(report.ui['fontSize'] || 13) + 'px'"
+                 (mouseenter)="tableHovered = true" (mouseleave)="tableHovered = false">
+                @for (row of ranking; track $index) {
+                    <div class="rank-row" (click)="linkRank(row.name)">
+                        <span class="rank-no" [class.rank-top]="$index < 3">{{ $index + 1 }}</span>
+                        <span class="rank-name" [title]="row.name">{{ row.name }}</span>
+                        <span class="rank-value">{{ format(row.value) }}</span>
+                        <span class="rank-bar"><i [style.width.%]="row.percent"></i></span>
+                    </div>
                 }
             </div>
         }
