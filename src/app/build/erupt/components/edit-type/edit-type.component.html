@@ -1,5 +1,5 @@
 <div nz-row [nzGutter]="16">
-    @if (formSteps) {
+    @if (formSteps && !headless) {
         <div style="width: 100%; padding: 8px 8px 24px">
             <nz-steps [nzCurrent]="currentStep" nzSize="small" (nzIndexChange)="stepJumpTo($event)">
                 @for (step of steps; track step.fieldName) {
@@ -10,7 +10,7 @@
         </div>
     }
     <form nz-form [nzLayout]="layout" se-container style="width: 100%" class="erupt-form">
-        @for (field of eruptModel.eruptFieldModels; track field) {
+        @for (field of (headless ? [] : eruptModel.eruptFieldModels); track field) {
             @if (field.eruptFieldJson.edit && field.eruptFieldJson.edit.show && field.eruptFieldJson.edit.title && stepVisible(field) && !isDivideCollapsed(field) && !isGroupCollapsed(field) && !divideGroupedFieldSet.has(field.fieldName)) {
                 @switch (field.eruptFieldJson.edit.type) {
                     @case (editType.DIVIDE) {
@@ -90,7 +90,7 @@
             }
         }
 
-        @if (formSteps) {
+        @if (formSteps && !headless) {
             <div nz-col [nzSpan]="24" style="text-align: right; margin-top: 8px">
                 @if (currentStep > 0) {
                     <button nz-button type="button" (click)="prevStep()" style="margin-right: 8px">
@@ -746,7 +746,7 @@
         </ng-template>
     </form>
 
-    @if (tabErupts.length && (!formSteps || currentStep === steps.length - 1)) {
+    @if (tabErupts.length && !headless && (!formSteps || currentStep === steps.length - 1)) {
         <nz-tabs class="erupt-tab-panel">
             @for (item of tabErupts; track item) {
                 @if (eruptModel.eruptFieldModelMap.get(item.key).eruptFieldJson.edit.show) {

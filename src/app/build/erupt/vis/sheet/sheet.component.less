@@ -1,0 +1,62 @@
+:host {
+    display: block;
+    padding: 12px;
+    // framed like the other views of the page
+    border: 1px solid var(--ant-border-color-split);
+    background: var(--erupt-bg-container, #fff);
+}
+
+.sheet-add {
+    margin-top: 8px;
+}
+
+// the marks sit on rows the shared grid draws
+:host ::ng-deep {
+    // a draft: typed in, not created yet
+    tr.sheet-draft > td.row-grid-index {
+        box-shadow: inset 2px 0 0 var(--ant-warning-color, #faad14);
+
+        .row-grid-number {
+            color: var(--ant-warning-color, #faad14);
+        }
+    }
+
+    // an existing record with changes not saved yet
+    tr.sheet-dirty > td.row-grid-index {
+        box-shadow: inset 2px 0 0 var(--ant-primary-color);
+
+        .row-grid-number {
+            color: var(--ant-primary-color);
+            font-weight: 600;
+        }
+    }
+
+}
+
+// The buttons of a row, laid out as the table lays out its own: links, a divider between two.
+.sheet-ops {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+
+    .sheet-btn {
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+
+        // ant's vertical divider, drawn by the button so a hidden button leaves none behind
+        + .sheet-btn::before {
+            content: "";
+            height: 0.9em;
+            margin: 0 8px;
+            border-left: 1px solid var(--ant-border-color-split);
+        }
+    }
+
+    // nothing to do with it right now (no change to save, a rule of the model)
+    .sheet-btn-off {
+        color: var(--erupt-text-quaternary, rgba(0, 0, 0, 0.25));
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+}

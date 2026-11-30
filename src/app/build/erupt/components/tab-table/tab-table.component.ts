@@ -14,6 +14,7 @@ import {I18NService} from "@core";
 import {STChange, STColumn, STColumnButton, STComponent} from "@delon/abc/st";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
+import {gridFields} from "../../util/sub-row.util";
 
 
 @Component({
@@ -57,6 +58,14 @@ export class TabTableComponent implements OnInit, OnChanges {
         }
     }
 
+    // rows are typed straight into the table (TabGridComponent) unless the sub model holds a
+    // field only a whole form can draw, which keeps the modal per row
+    get grid(): boolean {
+        return !this.onlyRead && this.mode == "add" && this.gridCapable;
+    }
+
+    private gridCapable: boolean;
+
     column: STColumn[];
 
     tableWidth: string;
@@ -79,6 +88,7 @@ export class TabTableComponent implements OnInit, OnChanges {
     }
 
     ngOnInit() {
+        this.gridCapable = !!gridFields(this.tabErupt.eruptBuildModel.eruptModel);
         this.stConfig.stPage.front = true;
         let tabEdit = this.tabErupt.eruptFieldModel.eruptFieldJson.edit;
         if (tabEdit.$value) {

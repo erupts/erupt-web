@@ -9,6 +9,8 @@ import {scopeGuard} from "./view/scope-gate/scope.guard";
 
 const routes: Routes = [
     {path: "table/:name", component: TableViewComponent, canActivate: [scopeGuard]},
+    // the table page with the sheet as its one view
+    {path: "sheet/:name", component: TableViewComponent, canActivate: [scopeGuard], data: {sheet: true}},
     {path: "tree/:name", component: TreeComponent, canActivate: [scopeGuard]},
     {path: "form/:name", component: FormViewComponent, canActivate: [scopeGuard]},
     // stands in for a model page whose scope has no pick yet; never kept as a reuse tab

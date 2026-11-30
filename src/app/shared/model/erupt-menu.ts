@@ -91,6 +91,8 @@ export function menuModeFlags(mode: MenuMode): Record<string, boolean> {
 
 export enum MenuTypeEnum {
     table = "table",
+    // a model opened straight as an editable sheet (VisType.SHEET), without declaring the view
+    sheet = "sheet",
     tree = "tree",
     fill = "fill",
     router = "router",

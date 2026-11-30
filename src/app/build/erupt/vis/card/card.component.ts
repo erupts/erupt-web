@@ -51,6 +51,11 @@ export class CardComponent implements OnInit, OnChanges {
         }
     }
 
+    clearSelection() {
+        this.selectedKeys.clear();
+        this.onSelectionChange.emit([]);
+    }
+
     private get primaryKeyCol(): string {
         return this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol;
     }

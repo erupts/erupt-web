@@ -1,5 +1,5 @@
-import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges} from '@angular/core';
-import {STChange, STColumn} from "@delon/abc/st";
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChildren} from '@angular/core';
+import {STChange, STColumn, STComponent} from "@delon/abc/st";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {Vis} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
@@ -160,6 +160,13 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
     }
 
     private static readonly MOUNT_PER_FRAME = 2;
+
+    @ViewChildren(STComponent) tables: QueryList<STComponent>;
+
+    // every group table reports its emptied selection through `change`
+    clearSelection() {
+        this.tables?.forEach(table => table.clearCheck());
+    }
 
     ngOnDestroy() {
         if (this.mountHandle) clearTimeout(this.mountHandle);

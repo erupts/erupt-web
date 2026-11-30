@@ -1,0 +1,169 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+// every rule of the grid in the app's line color: the compiled ant table keeps a fixed, paler one
+.ant-table-container, table, th, td {
+    border-color: var(--ant-border-color-split) !important;
+}
+
+.row-grid-scroll {
+    overflow-x: auto;
+
+    table {
+        width: 100%;
+        table-layout: fixed;
+    }
+}
+
+.row-grid-check {
+    text-align: center;
+    padding: 4px 0 !important;
+}
+
+.row-grid-index {
+    text-align: center;
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+}
+
+.row-grid-operation {
+    text-align: center;
+    white-space: nowrap;
+    // stays in reach however far the columns scroll
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background: var(--erupt-bg-container, #fff);
+
+    ::ng-deep button {
+        padding: 0 5px;
+    }
+}
+
+th.row-grid-operation {
+    background: var(--erupt-bg-spotlight, #fafafa);
+}
+
+.row-grid-required {
+    color: var(--ant-error-color, #ff4d4f);
+    margin-right: 2px;
+}
+
+.row-grid-desc {
+    margin-left: 4px;
+    color: var(--erupt-text-tertiary, #8c8c8c);
+}
+
+tr.row-grid-active > td.row-grid-index {
+    color: var(--ant-primary-color);
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 var(--ant-primary-color);
+}
+
+// A cell holds the control alone: the column header is its label, so the form-item chrome the
+// field renderer brings along (grid column, label, margins) is flattened
+td.row-grid-cell {
+    padding: 4px !important;
+    vertical-align: middle;
+
+    ::ng-deep {
+        > .ant-col {
+            display: block;
+            flex: none;
+            width: 100%;
+            max-width: 100%;
+            padding: 0 !important;
+        }
+
+        se.se__item {
+            display: block;
+            width: 100% !important;
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .ant-form-item-label {
+            display: none !important;
+        }
+
+        // the extras a form field carries around its input have no room in a cell
+        .field-char-count, erupt-ai-assist {
+            display: none;
+        }
+
+        // a textarea is one line of plain text here: no counter, no assistant, no growing
+        .erupt-textarea-tray {
+            display: none;
+        }
+
+        .erupt-textarea-shell textarea {
+            height: 32px !important;
+            min-height: 32px !important;
+            padding-bottom: 4px;
+            resize: none;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .ant-input-group-addon:has(.anticon-copy) {
+            display: none;
+
+            + * {
+                border-start-start-radius: var(--ant-border-radius, 6px) !important;
+                border-end-start-radius: var(--ant-border-radius, 6px) !important;
+            }
+        }
+
+        .se__control {
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .ant-form-item {
+            margin-bottom: 0;
+        }
+
+        .erupt-input, .ant-select, .ant-picker, .ant-input-number, nz-input-wrapper {
+            width: 100%;
+        }
+    }
+}
+
+// a column that shows a value the row's dialog edits
+td.row-grid-view {
+    padding: 4px 8px !important;
+    cursor: pointer;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    .row-grid-thumb {
+        width: 28px;
+        height: 28px;
+        margin-right: 4px;
+        border-radius: 4px;
+        object-fit: cover;
+        vertical-align: middle;
+    }
+
+    .row-grid-file + .row-grid-file {
+        margin-left: 8px;
+    }
+
+    .row-grid-blank {
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.25));
+    }
+}
+
+// a row whose controls are not mounted yet: as tall as a row with them, so the table does not
+// jump when they arrive
+td.row-grid-pending {
+    height: 41px;
+    padding: 4px 15px !important;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+}

@@ -12,6 +12,7 @@ import {isNotNull} from "@shared/util/erupt.util";
 import {NzUploadFile} from "ng-zorro-antd/upload";
 import {NzTreeNodeOptions} from "ng-zorro-antd/core/tree";
 import {I18NService} from "@core";
+import {SubRow} from "../util/sub-row.util";
 
 // Collection types a TAGS field may be bound to besides an array (String[] reports as "String[]")
 const PLURAL_TYPES = ['List', 'Set', 'Collection', 'ArrayList', 'LinkedList', 'HashSet', 'LinkedHashSet', 'TreeSet'];
@@ -520,8 +521,17 @@ export class DataHandlerService {
                         }
                         break;
                     case EditType.TAB_TABLE_ADD:
-                        if (edit.$value) {
-                            if (typeof edit.$value === "object") {
+                    case EditType.MULTI_FORM:
+                        // rows under edit live in $tempValue, each with a build model of its own;
+                        // $value is the row list loaded at init
+                        if (edit.$tempValue) {
+                            if (!eruptBuildModel.tabErupts) {
+                                return;
+                            }
+                            let pkCol = eruptBuildModel.tabErupts[field.fieldName].eruptModel.eruptJson.primaryKeyCol;
+                            eruptData[field.fieldName] = (<SubRow[]>edit.$tempValue).map(row => this.subRowToObject(row, pkCol));
+                        } else if (edit.$value) {
+                            if (edit.type == EditType.TAB_TABLE_ADD && typeof edit.$value === "object") {
                                 if (!eruptBuildModel.tabErupts) {
                                     return;
                                 }
@@ -532,23 +542,6 @@ export class DataHandlerService {
                             } else {
                                 eruptData[field.fieldName] = edit.$value;
                             }
-                        }
-                        break;
-                    case EditType.MULTI_FORM:
-                        if (edit.$tempValue) {
-                            if (!eruptBuildModel.tabErupts) {
-                                return;
-                            }
-                            let pkCol = eruptBuildModel.tabErupts[field.fieldName].eruptModel.eruptJson.primaryKeyCol;
-                            eruptData[field.fieldName] = (<any[]>edit.$tempValue).map(block => {
-                                let obj = this.eruptValueToObject(block.build);
-                                if (obj[pkCol] == null) {
-                                    obj[pkCol] = block.pk;
-                                }
-                                return obj;
-                            });
-                        } else if (edit.$value) {
-                            eruptData[field.fieldName] = edit.$value;
                         }
                         break;
                     case EditType.ATTACHMENT:
@@ -767,12 +760,12 @@ export class DataHandlerService {
                 case EditType.HTML_EDITOR:
                     edit.$value = object[field.fieldName] || '';
                     break;
-                case EditType.TAB_TABLE_ADD:
                 case EditType.TAB_TABLE_REFER:
                     edit.$value = object[field.fieldName] || [];
-                    // edit.$value.forEach(val => this.objectToEruptValue(val, eruptBuild.tabErupts[field.fieldName]))
                     break;
+                case EditType.TAB_TABLE_ADD:
                 case EditType.MULTI_FORM:
+                    // the rows under edit are rebuilt from the new list
                     edit.$value = object[field.fieldName] || [];
                     edit.$tempValue = null;
                     break;
@@ -789,6 +782,16 @@ export class DataHandlerService {
         }
     }
 
+
+    // What a row under edit submits. A row still equal to what it was loaded as goes out as the
+    // stored row itself, so the conversion round trip alone never reads as a change.
+    subRowToObject(row: SubRow, pkCol: string): any {
+        const obj = this.eruptValueToObject(row.build);
+        if (obj[pkCol] == null) {
+            obj[pkCol] = row.pk;
+        }
+        return row.origin && JSON.stringify(obj) === row.base ? row.origin : obj;
+    }
 
     loadEruptDefaultValue(eruptBuildModel: EruptBuildModel) {
         this.emptyEruptValue(eruptBuildModel);

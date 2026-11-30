@@ -1,3 +1,7 @@
+@if (grid) {
+  <erupt-tab-grid [eruptBuildModel]="eruptBuildModel" [tabErupt]="tabErupt"
+                  [eruptParentName]="eruptParentName"></erupt-tab-grid>
+} @else {
 <div>
   @if (!onlyRead) {
     <div class="tab-bar">
@@ -24,3 +28,4 @@
     }
   </nz-spin>
 </div>
+}

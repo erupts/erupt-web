@@ -295,6 +295,11 @@ export class GanttComponent implements OnChanges, OnInit {
         this.onSelectionChange.emit(selectedRows);
     }
 
+    clearSelection() {
+        this.selectedItemIds.clear();
+        this.emitSelectionChange();
+    }
+
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['data']) {
             this.loadLinks();

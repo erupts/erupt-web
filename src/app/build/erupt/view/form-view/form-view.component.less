@@ -13,11 +13,24 @@
     min-height: 0;
 }
 
+// A bar of the page like the table's bottom bar: as tall as the sidebar's utility bar (.fold,
+// 38px with its top border), which it lines up with.
 .form-view-footer {
     display: flex;
     align-items: center;
-    padding: 8px 16px;
+    gap: 8px;
+    height: 38px;
+    box-sizing: border-box;
+    // flush with the form's own 16px gutter
+    padding: 0 16px;
+
+    // the gap spaces the buttons; the global 8px between sibling buttons would double it
+    > button {
+        margin: 0;
+    }
     background: var(--erupt-bg-container, #fff);
     border-top: 1px solid var(--ant-border-color-split);
-    box-shadow: 0 -2px 8px rgba(0, 0, 0, .06);
+    flex-shrink: 0;
+    overflow-x: auto;
+    white-space: nowrap;
 }

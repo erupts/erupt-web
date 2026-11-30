@@ -1,0 +1,140 @@
+import {EruptBuildModel} from "../model/erupt-build.model";
+import {EruptModel} from "../model/erupt.model";
+import {EruptFieldModel} from "../model/erupt-field.model";
+import {EditType} from "../model/erupt.enum";
+
+/**
+ * One editable row of a one-to-many field (MULTI_FORM block, TAB_TABLE_ADD grid row). Every row
+ * owns a build model, so its editors, linkage rules and reference pickers never share state with
+ * another row.
+ */
+export interface SubRow {
+    build: EruptBuildModel;
+    pk: any;
+    // the stored row this one was built from, and what the row serialized to right after loading:
+    // an untouched row is submitted as the stored row itself, so loading alone never makes a form dirty
+    origin?: any;
+    base?: string;
+}
+
+// Edit types the grid edits in a cell: single-line controls that fit a column
+export const GRID_CELL_TYPES: EditType[] = [
+    EditType.INPUT, EditType.NUMBER, EditType.CHOICE, EditType.BOOLEAN, EditType.DATE,
+    EditType.REFERENCE_TABLE, EditType.REFERENCE_TREE, EditType.AUTO_COMPLETE,
+    EditType.MULTI_CHOICE, EditType.TAGS, EditType.PASSWORD, EditType.COLOR, EditType.ICON,
+    EditType.RATE, EditType.SLIDER,
+    // a cell shows a textarea as one line of text; the row's dialog keeps the full editor
+    EditType.TEXTAREA
+];
+
+// Edit types the grid shows in a column without editing them there: the value is worth seeing next
+// to the rest of the row, the control is too large for a cell, so the row's dialog edits it
+export const GRID_VIEW_TYPES: EditType[] = [EditType.ATTACHMENT];
+
+// Layout-only types: nothing to edit, so the grid leaves them out
+const GRID_LAYOUT_TYPES: EditType[] = [
+    EditType.DIVIDE, EditType.GROUP, EditType.CALLOUT, EditType.EMPTY, EditType.HIDDEN
+];
+
+// Types the field renderer of the edit form does not draw on its own (they need the form around
+// them): a sub model holding one keeps the modal form
+const GRID_UNSUPPORTED_TYPES: EditType[] = [
+    EditType.TAB_TABLE_ADD, EditType.TAB_TABLE_REFER, EditType.TAB_TREE, EditType.COMBINE, EditType.TPL
+];
+
+export interface GridFields {
+    // the columns, in field order: edited in the cell, or only shown there (GRID_VIEW_TYPES)
+    cells: EruptFieldModel[];
+    // too large for a cell: edited in the row's dialog, which shows the whole form
+    rest: EruptFieldModel[];
+}
+
+/**
+ * Splits the fields of a model into the ones a grid row edits in place and the ones left to the
+ * row's dialog. A field only a whole form can draw makes the model unfit for a grid whose dialog
+ * is drawn from the same fields (null); with `strict` off it is left to the dialog like the rest,
+ * for a grid whose rows open the full edit form.
+ */
+export function gridFields(model: EruptModel, strict: boolean = true): GridFields | null {
+    const fields: GridFields = {cells: [], rest: []};
+    for (const field of model.eruptFieldModels) {
+        const edit = field.eruptFieldJson.edit;
+        if (!edit || !edit.title || GRID_LAYOUT_TYPES.includes(edit.type)) {
+            continue;
+        }
+        if (GRID_UNSUPPORTED_TYPES.includes(edit.type)) {
+            if (strict) {
+                return null;
+            }
+            fields.rest.push(field);
+            continue;
+        }
+        // a field hidden for good takes no column; one a dynamic rule may show keeps its place
+        if (!edit.show && !edit.dynamic) {
+            continue;
+        }
+        (GRID_CELL_TYPES.includes(edit.type) || GRID_VIEW_TYPES.includes(edit.type) ? fields.cells : fields.rest).push(field);
+    }
+    return fields;
+}
+
+// Snapshot of a build model to clone rows from. Runtime state ($value, $valueSubject, ...) is
+// dropped: a row starts empty, and the subjects an edit form hangs on a field cannot be serialized.
+export function buildTemplate(build: EruptBuildModel): string {
+    return JSON.stringify(build, (key, value) => key.startsWith("$") ? undefined : value);
+}
+
+export function cloneBuild(template: string): EruptBuildModel {
+    const build: EruptBuildModel = JSON.parse(template);
+    rebuild(build);
+    return build;
+}
+
+// restore the Map instances lost in the JSON round trip
+function rebuild(build: EruptBuildModel) {
+    rebuildModel(build.eruptModel);
+    for (const key in build.tabErupts || {}) {
+        rebuild(build.tabErupts[key]);
+    }
+    for (const key in build.combineErupts || {}) {
+        rebuildModel(build.combineErupts[key]);
+    }
+    for (const key in build.referenceErupts || {}) {
+        rebuildModel(build.referenceErupts[key]);
+    }
+}
+
+function rebuildModel(eruptModel: EruptModel) {
+    eruptModel.eruptFieldModelMap = new Map();
+    for (const field of eruptModel.eruptFieldModels) {
+        eruptModel.eruptFieldModelMap.set(field.fieldName, field);
+        if (field.componentValue) {
+            field.choiceMap = new Map();
+            field.choiceLabelMap = new Map();
+            for (const vl of field.componentValue) {
+                field.choiceMap.set(vl.value, vl);
+                field.choiceLabelMap.set(vl.label, vl);
+            }
+        }
+    }
+}
+
+// a copied row must become a brand-new entity, including its one-to-many children
+export function stripPk(data: any, build: EruptBuildModel) {
+    if (!data) {
+        return;
+    }
+    delete data[build.eruptModel.eruptJson.primaryKeyCol];
+    for (const key in build.tabErupts || {}) {
+        const field = build.eruptModel.eruptFieldModelMap.get(key);
+        // TAB_TABLE_REFER rows only reference existing entities, their pk must survive
+        if (field && field.eruptFieldJson.edit.type == EditType.TAB_TABLE_REFER) {
+            continue;
+        }
+        if (Array.isArray(data[key])) {
+            for (const row of data[key]) {
+                stripPk(row, build.tabErupts[key]);
+            }
+        }
+    }
+}
