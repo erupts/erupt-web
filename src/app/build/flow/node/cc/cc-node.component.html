@@ -9,7 +9,13 @@
     (saveProp)="onSaveProp()"
     [progress]="progress"
     (delete)="onDelete()">
-    {{ ccNode.reviewUserModes[0].mode || name() | translate }}
+    <div class="node-summary">
+        <div class="chips">
+            @for (label of reviewers; track $index) {
+                <span>{{ label }}</span>
+            }
+        </div>
+    </div>
     <div config>
         <nz-segmented [nzOptions]="ccTabOptions" [(ngModel)]="selectTab" style="margin-bottom: 12px">
 

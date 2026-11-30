@@ -1,11 +1,9 @@
-<div class="flow" [class.fullscreen]="isFullscreen">
+<div class="flow" [class.fullscreen]="isFullscreen" [class.grid-bg]="showGrid">
     <div class="operation">
         @if (progress) {
-            <div style="zoom: .6">
+            <div class="legend">
                 @for (ft of FlowTurn | enumToArray; track ft) {
-                    <div [ngClass]="ft" style="padding: 6px;margin-bottom: 16px">
-                        {{ ft | translate }}
-                    </div>
+                    <div class="legend-item" [attr.data-turn]="ft">{{ ft | translate }}</div>
                 }
             </div>
         }
@@ -29,7 +27,7 @@
             </button>
         </div>
     </div>
-    <div #canvasContainer class="canvas-container" [class.grid-bg]="showGrid" style="width: 100%;height: 100%;position: relative;">
+    <div #canvasContainer class="canvas-container" style="width: 100%;height: 100%;position: relative;">
         <div class="process" id="flow-canvas">
             @for (node of modelValue; track node; let i = $index) {
                 <app-recursive-node

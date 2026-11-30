@@ -9,7 +9,14 @@
     [progress]="progress"
     (saveProp)="onSaveProp()"
     (delete)="onDelete()">
-    {{ (getSubFlowName() || 'SUB_FLOW') |translate }}
+    <div class="node-summary">
+        <div class="title">{{ (getSubFlowName() || 'SUB_FLOW') | translate }}</div>
+        <div class="chips">
+            @for (label of reviewers; track $index) {
+                <span>{{ label }}</span>
+            }
+        </div>
+    </div>
     @if (subNode) {
         <div config>
             <nz-card [nzTitle]="'flow.sub.initiator_config' | translate" nzSize="small" style="margin-bottom: 12px">

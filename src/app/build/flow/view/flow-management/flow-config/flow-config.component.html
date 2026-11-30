@@ -40,6 +40,11 @@
         </div>
 
         <div class="header-right">
+            @if (currentStep === 3 && this.flowConfig?.rule && eruptBuild) {
+                <button nz-button (click)="simulate()">
+                    {{ 'flow.simulate.title' | translate }}
+                </button>
+            }
             @if (currentStep === 3 && this.flowConfig?.rule) {
                 <button nz-button (click)="shot()" [nzLoading]="shotLoading">
                     {{ 'flow.config.export_flow' | translate }}

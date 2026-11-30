@@ -9,6 +9,7 @@ import {FlexNodeModel} from "@flow/model/flex-node.model";
 import {NodeRule} from "@flow/model/node.model";
 import {EruptUser} from "../../cube/model/dashboard.model";
 import {KV} from "../../erupt/model/util.model";
+import {FlowSimulation} from "@flow/model/flow-instance.model";
 
 @Injectable()
 export class FlowApiService {
@@ -102,6 +103,11 @@ export class FlowApiService {
 
     ruleCheck(rule: NodeRule[]): Observable<R<NodeRule[]>> {
         return this._http.post<R<NodeRule[]>>(RestPath.erupt + "/flow/rule-check", rule);
+    }
+
+    // dry-run a rule, saved or not: nothing is written
+    simulate(command: { erupt: string, rule: NodeRule[], data: any, initiator?: number }): Observable<R<FlowSimulation>> {
+        return this._http.post<R<FlowSimulation>>(RestPath.erupt + "/flow/simulate", command);
     }
 
     selfSelectNodes(flowId: number) {

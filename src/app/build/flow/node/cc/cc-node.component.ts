@@ -7,6 +7,9 @@ import {FlexNodeModel} from "@flow/model/flex-node.model";
 import {CcNode, ReviewMode} from "@flow/model/flow-approval.model";
 import {FlowTurn} from "@flow/model/flow-instance.model";
 import {I18NService} from "@core";
+import {reviewerLabels} from "@flow/util/node-summary";
+import {UpmsDataService} from "@flow/service/upms-data.service";
+import {UpmsData} from "../../../erupt/model/upms.model";
 
 @Component({
     standalone: false,
@@ -81,8 +84,14 @@ export class CcNodeComponent extends ANode implements OnInit {
         return "#5994F3";
     }
 
-    constructor(private i18n?: I18NService) {
+    constructor(private i18n?: I18NService, private upmsDataService?: UpmsDataService) {
         super();
+    }
+
+    // who the card names
+    get reviewers(): string[] {
+        return reviewerLabels(this.ccNode.reviewUserModes, this.upmsDataService?.upmsData ?? new UpmsData(),
+            key => this.i18n.fanyi(key), this.flowRule);
     }
 
     get ccTabOptions() {

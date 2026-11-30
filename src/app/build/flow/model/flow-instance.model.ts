@@ -18,6 +18,23 @@ export enum FlowTurn {
     END = "END"
 }
 
+// What a dry run of a rule reports (POST /flow/simulate): the nodes it would reach, in order
+export interface FlowSimulation {
+    // FINISH: reaches the end; TERMINATED: a node fails; PENDING: stops at a gateway no branch of which matches
+    status: "FINISH" | "TERMINATED" | "PENDING";
+    steps: FlowSimulationStep[];
+}
+
+export interface FlowSimulationStep {
+    id: string;
+    name: string;
+    type: string;
+    turn: FlowTurn;
+    // who the node goes to
+    users: { id: number, name: string }[];
+    message?: string;
+}
+
 export interface FlowInstance {
     id: number;
     no: string;
