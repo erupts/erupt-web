@@ -244,16 +244,6 @@ export class GatewayNodeComponent extends ANode implements OnInit {
         }
     }
 
-    getHeaderIcon(): string {
-        if (this.gatewayType === GatewayType.EXCLUSIVE) {
-            return "share";
-        } else if (this.gatewayType === GatewayType.PARALLEL) {
-            return "apartment";
-        } else {
-            return "fork"; // Inclusive node uses the fork icon
-        }
-    }
-
     getDescription(): string {
         if (this.gatewayType === GatewayType.EXCLUSIVE) {
             return I18NService.instance?.fanyi('flow.gateway.priority_prefix') + ' ' + (this.index + 1);

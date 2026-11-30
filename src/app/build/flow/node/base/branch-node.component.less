@@ -17,110 +17,76 @@
         color: #FF4D4F;
     }
 
-    // A condition is lighter than a task: no header band, its name in the gateway's color, the priority as a tag
+    // A condition is a lighter card than a task: its header is a tint of the gateway's color (--shadowColor,
+    // set inline) with the name in that color, where a task has a solid band. The default branch is gray.
     .p-node-body {
+        --branch-color: var(--shadowColor);
         cursor: pointer;
-        display: flex;
-        align-items: stretch;
-        justify-content: space-between;
         overflow: hidden;
         border: 1px solid var(--erupt-border-secondary, #ebedf0);
-        border-radius: 10px;
+        border-radius: 6px;
         background: var(--erupt-bg-container, #fff);
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.05);
         transition: border-color .2s, box-shadow .2s;
 
-        // the handles that move a branch left or right
-        .p-node-move {
-            flex: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 15px;
-            color: var(--erupt-text-tertiary, #8c8c8c);
-            font-size: 11px;
-            transition: background .2s;
-
-            &:hover {
-                background: var(--erupt-fill-tertiary, #f5f6f6);
-            }
-        }
-
-        & > div:nth-child(2) {
-            min-width: 0;
-        }
-
-        &:hover {
-            border-color: var(--shadowColor);
-            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 8px 20px ~"color-mix(in srgb, var(--shadowColor) 20%, transparent)";
-
-            .node-action {
-                display: inline !important;
-            }
-
-            .node-desc {
-                display: none;
-            }
+        &.p-node-default {
+            --branch-color: var(--erupt-text-tertiary, #8c8c8c);
         }
 
         .p-node-header {
-            position: relative;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            gap: 6px;
             height: 30px;
-            padding-top: 4px;
+            padding: 0 10px;
+            background: ~"color-mix(in srgb, var(--branch-color) 12%, var(--erupt-bg-container, #fff))";
+            color: var(--branch-color);
             font-size: 13px;
             font-weight: 500;
 
-            .node-action {
-                color: var(--erupt-text-tertiary, #8c8c8c);
-                display: none;
-
-                & > * {
-                    margin: 2px;
-                    transition: color .2s;
-
-                    &:hover {
-                        color: #ff4d4f;
-                    }
-                }
+            .p-node-icon {
+                flex: none;
+                font-size: 14px;
             }
 
-            .node-desc {
-                position: absolute;
-                right: 0;
-                padding: 0 6px;
-                border-radius: 8px;
-                background: var(--erupt-fill-tertiary, #f5f6f6);
-                font-size: 11px;
-                font-weight: 400;
-                line-height: 18px;
+            .p-node-name {
+                flex: 1;
+                min-width: 0;
             }
 
             .row-text {
+                // Keep the title on one line; long names are truncated with an ellipsis
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+
                 &:hover {
                     text-decoration: underline;
                 }
             }
 
-            & > div {
-                display: flex;
-                align-items: center;
-                min-width: 0;
+            // the priority of the branch, or how its gateway takes it
+            .node-desc {
+                flex: none;
+                color: var(--erupt-text-tertiary, #8c8c8c);
+                font-size: 12px;
+                font-weight: 400;
+            }
 
-                & > div {
-                    margin-left: 3px;
-                    width: calc(@node-width - 85px);
-                    // Keep the title on one line; long names are truncated with an ellipsis
-                    white-space: nowrap;
-                    overflow: hidden;
-                    text-overflow: ellipsis;
+            // the delete mark takes the place of the description with the pointer over the card
+            .node-action {
+                flex: none;
+                display: none;
+                color: var(--erupt-text-tertiary, #8c8c8c);
+                transition: color .2s;
+
+                &:hover {
+                    color: #ff4d4f;
                 }
             }
 
             input {
-                width: calc(@node-width - 85px);
+                width: 100%;
                 height: 22px;
                 padding: 0 6px;
                 border: 1px solid @node-line-color;
@@ -135,21 +101,70 @@
             }
         }
 
-        .p-node-content {
+        .p-node-row {
+            position: relative;
             display: flex;
-            justify-content: space-between;
+            align-items: stretch;
+        }
+
+        // the handles that move a branch left or right: over the edges of the card, shown with the pointer over it
+        .p-node-move {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            display: flex;
             align-items: center;
+            justify-content: center;
+            width: 16px;
+            color: var(--erupt-text-tertiary, #8c8c8c);
+            font-size: 11px;
+            opacity: 0;
+            transition: opacity .2s, background .2s;
+
+            &:first-child {
+                left: 0;
+            }
+
+            &:last-child {
+                right: 0;
+            }
+
+            &:hover {
+                background: var(--erupt-fill-tertiary, #f5f6f6);
+                color: var(--branch-color);
+            }
+        }
+
+        .p-node-content {
+            flex: 1;
+            min-width: 0;
             min-height: 40px;
-            padding: 2px 3px 8px;
+            padding: 9px 12px 10px;
             color: var(--erupt-text-secondary, #595959);
             font-size: 13px;
             line-height: 1.5;
 
-            & > div {
+            & > * {
                 word-wrap: break-word;
             }
         }
 
+        &:hover {
+            border-color: var(--branch-color);
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 8px 20px ~"color-mix(in srgb, var(--branch-color) 20%, transparent)";
+
+            .p-node-header .node-action {
+                display: inline;
+            }
+
+            .p-node-header:has(.node-action) .node-desc {
+                display: none;
+            }
+
+            .p-node-move {
+                opacity: 1;
+            }
+        }
     }
 
     .p-node-add {
