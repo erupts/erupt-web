@@ -1,0 +1,108 @@
+<div class="ant-table ant-table-small ant-table-bordered">
+    <div class="ant-table-container">
+        <div class="ant-table-content row-grid-scroll">
+            <table [style.min-width.px]="tableWidth + 48 + operationWidth + (selectable ? 40 : 0)">
+                <colgroup>
+                    @if (selectable) {
+                        <col style="width: 40px">
+                    }
+                    <col style="width: 48px">
+                    <!-- the last field takes whatever room is left, so the number and operation
+                         columns stay exactly as wide as they are set -->
+                    @for (f of fields.cells; track f.fieldName) {
+                        <col [style.width.px]="$last ? null : width(f)">
+                    }
+                    <col [style.width.px]="operationWidth">
+                </colgroup>
+                <thead class="ant-table-thead">
+                <tr>
+                    @if (selectable) {
+                        <th class="ant-table-cell row-grid-check">
+                            <label nz-checkbox [ngModel]="allChecked" [nzIndeterminate]="someChecked"
+                                   (ngModelChange)="checkAll($event)"></label>
+                        </th>
+                    }
+                    <th class="ant-table-cell row-grid-index">#</th>
+                    @for (f of fields.cells; track f.fieldName) {
+                        <th class="ant-table-cell">
+                            @if (f.eruptFieldJson.edit.notNull) {
+                                <span class="row-grid-required">*</span>
+                            }
+                            {{ f.eruptFieldJson.edit.title }}
+                            @if (f.eruptFieldJson.edit.desc) {
+                                <i nz-icon nzType="question-circle" nzTheme="outline" nz-tooltip
+                                   class="row-grid-desc" [nzTooltipTitle]="f.eruptFieldJson.edit.desc"></i>
+                            }
+                        </th>
+                    }
+                    <th class="ant-table-cell row-grid-operation">{{ 'table.operation' | translate }}</th>
+                </tr>
+                </thead>
+                <tbody class="ant-table-tbody">
+                    @for (row of rows; track row; let i = $index) {
+                        <tr class="ant-table-row" [ngClass]="rowClass(row)" [class.row-grid-active]="row === active"
+                            [eruptSeen]="row"
+                            (focusin)="active = row" (click)="active = row"
+                            (keydown.enter)="onEnter($event, i)">
+                            @if (selectable) {
+                                <td class="ant-table-cell row-grid-check" (click)="$event.stopPropagation()">
+                                    @if (rowSelectable(row)) {
+                                        <label nz-checkbox [ngModel]="isChecked(row)"
+                                               (ngModelChange)="check(row, $event)"></label>
+                                    }
+                                </td>
+                            }
+                            @if (rowReady(row)) {
+                                <td class="ant-table-cell row-grid-index">
+                                    <span class="row-grid-number">{{ offset + i + 1 }}</span>
+                                    <erupt-edit-type #rowForm [headless]="true" [eruptBuildModel]="row.build"
+                                                     [mode]="scene(row)" [readonly]="rowReadonly(row)" size="default"
+                                                     [parentEruptName]="parentEruptName"></erupt-edit-type>
+                                </td>
+                                @for (f of fields.cells; track f.fieldName) {
+                                    @if (viewOnly(f)) {
+                                        <!-- shown, not edited: a click opens whatever edits the row -->
+                                        <td class="ant-table-cell row-grid-view" (click)="rowEdit.emit(row)">
+                                            @for (file of files(row, f); track file.url) {
+                                                @if (isImage(f)) {
+                                                    <img class="row-grid-thumb" [src]="file.url" [alt]="file.name">
+                                                } @else {
+                                                    <a class="row-grid-file" [href]="file.url" target="_blank"
+                                                       [title]="file.name" (click)="$event.stopPropagation()">{{ file.name }}</a>
+                                                }
+                                            } @empty {
+                                                <span class="row-grid-blank">-</span>
+                                            }
+                                        </td>
+                                    } @else {
+                                        <td class="ant-table-cell row-grid-cell">
+                                            @if (field(row, f).eruptFieldJson.edit.show) {
+                                                <ng-container [ngTemplateOutlet]="rowForm.fieldRenderer"
+                                                              [ngTemplateOutletContext]="{$implicit: field(row, f)}"></ng-container>
+                                            }
+                                        </td>
+                                    }
+                                }
+                            } @else {
+                                <!-- not looked at yet: text only, no record read and no control mounted -->
+                                <td class="ant-table-cell row-grid-index">
+                                    <span class="row-grid-number">{{ offset + i + 1 }}</span>
+                                </td>
+                                @for (f of fields.cells; track f.fieldName) {
+                                    <td class="ant-table-cell row-grid-pending">{{ rowText(row, f) }}</td>
+                                }
+                            }
+                            <td class="ant-table-cell row-grid-operation">
+                                <!-- the buttons come with the controls: a row not looked at yet costs no more than its text -->
+                                @if (rowReady(row)) {
+                                    <ng-container [ngTemplateOutlet]="operation"
+                                                  [ngTemplateOutletContext]="{$implicit: row, index: offset + i}"></ng-container>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

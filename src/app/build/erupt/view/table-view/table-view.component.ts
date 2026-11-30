@@ -19,7 +19,11 @@ export class TableViewComponent implements OnInit, OnDestroy {
 
     public eruptName: string;
 
+    // the route of a sheet menu: the model opens as an editable sheet whatever views it declares
+    public sheet: boolean = false;
+
     ngOnInit() {
+        this.sheet = !!this.route.snapshot.data["sheet"];
         this.router$ = this.route.params.subscribe(params => {
             this.eruptName = params["name"];
         });

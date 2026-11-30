@@ -17,12 +17,44 @@
 </div>
 @if (eruptBuildModel != null) {
     <div class="form-view-footer">
-        <button nz-button nzType="primary" [nzLoading]="saving" (click)="save()">
-            {{ 'global.save' | translate }}
+        <button nz-button nzType="primary" nzSize="small" [nzLoading]="saving" (click)="save()">
+            <i nz-icon nzType="save" nzTheme="outline"></i>{{ 'global.save' | translate }}
         </button>
-        <button nz-button [disabled]="loading || saving" (click)="reset()" style="margin-left: 8px">
-            {{ 'global.reset' | translate }}
+        <button nz-button nzSize="small" [disabled]="loading || saving" (click)="reset()">
+            <i nz-icon nzType="undo" nzTheme="outline"></i>{{ 'global.reset' | translate }}
         </button>
+        <!-- the model's custom operations, drawn as the table's toolbar draws them -->
+        @for (ro of operations; track ro.code) {
+            @if (!ro.fold && operation.shown(ro, values)) {
+                <button nz-button nzSize="small" nzType="dashed" [nz-tooltip]="ro.tip"
+                        [disabled]="!operation.allowed(ro, values)" (click)="operate(ro)">
+                    @if (ro.icon) {
+                        <i class="fa" [ngClass]="ro.icon"></i>&nbsp;
+                    }
+                    <span>{{ ro.title }}</span>
+                </button>
+            }
+        }
+        @if (folded) {
+            <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="moreOperations" nzPlacement="topLeft">
+                <i nz-icon nzType="ellipsis"></i>
+            </button>
+            <nz-dropdown-menu #moreOperations="nzDropdownMenu">
+                <ul nz-menu>
+                    @for (ro of operations; track ro.code) {
+                        @if (ro.fold && operation.shown(ro, values)) {
+                            <li nz-menu-item [nz-tooltip]="ro.tip" [nzDisabled]="!operation.allowed(ro, values)"
+                                (click)="operate(ro)">
+                                @if (ro.icon) {
+                                    <i class="fa" [ngClass]="ro.icon" style="margin-right:8px"></i>
+                                }
+                                <span>{{ ro.title }}</span>
+                            </li>
+                        }
+                    }
+                </ul>
+            </nz-dropdown-menu>
+        }
         <erupt-page-desc class="page-desc--end" [desc]="eruptBuildModel.eruptModel.eruptJson.desc" [key]="eruptName"
                          [mode]="PageDescMode.ICON"></erupt-page-desc>
     </div>

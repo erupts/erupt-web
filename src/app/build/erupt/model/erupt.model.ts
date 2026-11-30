@@ -55,6 +55,8 @@ export enum VisType {
     CALENDAR = "CALENDAR",
     TIMELINE = "TIMELINE",
     MAP = "MAP",
+    // records typed into and saved cell by cell
+    SHEET = "SHEET",
     CUBE = "CUBE",
     TPL = "TPL"
 }

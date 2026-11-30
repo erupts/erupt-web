@@ -23,6 +23,8 @@ function joinPath(type: string, value: string): string {
     switch (type) {
         case MenuTypeEnum.table:
             return "/build/table/" + menuValue;
+        case MenuTypeEnum.sheet:
+            return "/build/sheet/" + menuValue;
         case MenuTypeEnum.tree:
             return "/build/tree/" + menuValue;
         case MenuTypeEnum.form:

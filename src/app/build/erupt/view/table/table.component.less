@@ -232,7 +232,10 @@
     }
 
     // ── Content area container (outside the toolbar) ────────────────────────────
+    // takes the room between the toolbar and the pager, and scrolls inside it
     .tc-inner {
+        flex: 1;
+        min-height: 0;
         overflow: auto;
         padding: 12px;
     }
@@ -264,15 +267,54 @@
     }
 
     // ── Pagination bar ────────────────────────────────────────────────
+    // A bar of the page like the toolbar, at its bottom edge: outside the scrolling content, so
+    // it is in reach however long the view is, and flush with the page instead of a framed box.
     .tc-pagination {
-        height: 39px;
+        // as tall as the sidebar's utility bar (.fold, 38px with its top border), which it lines up with
+        height: 38px;
+        box-sizing: border-box;
         display: flex;
         align-items: center;
-        justify-content: center;
-        padding: 0;
-        border: 1px solid var(--ant-border-color-split);
+        gap: 16px;
+        padding: 0 15px;
+        border-top: 1px solid var(--ant-border-color-split);
         background: var(--erupt-bg-container, #fff);
         flex-shrink: 0;
+
+        nz-pagination {
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+    }
+
+    // what the page holds right now: rows not saved yet, rows checked
+    .tc-status {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        font-size: 13px;
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+
+        .tc-status-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tc-status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--ant-primary-color);
+        }
+
+        .tc-status-off {
+            pointer-events: none;
+            opacity: 0.45;
+        }
     }
 
     // ── st table styles ───────────────────────────────────────────
@@ -429,24 +471,16 @@
             border-top: none;
         }
 
-        // When a pagination bar (or stat bar) follows the table, its top border
-        // draws the dividing line: drop the table container's bottom border and
-        // let the bar overlap the last row's cell border by 1px (the last <tr> is
-        // st's hidden expanded row, so it cannot be targeted with :last-child).
-        // With nothing below, the table keeps its own bottom edge.
-        .tc-body:has(+ .tc-pagination) st .ant-table .ant-table-container,
+        // When a stat bar follows the table, its top border draws the dividing line: drop the
+        // table container's bottom border and let the bar overlap the last row's cell border by
+        // 1px (the last <tr> is st's hidden expanded row, so it cannot be targeted with
+        // :last-child). With nothing below, the table keeps its own bottom edge.
         .tc-body:has(.erupt-stat-bar) st .ant-table .ant-table-container {
             border-bottom: none;
         }
 
-        .tc-body + .tc-pagination,
         .erupt-stat-bar {
             margin-top: -1px;
-        }
-
-        // stat bar then pagination bar: the pagination's top border is the only line between them
-        .tc-body:has(+ .tc-pagination) .erupt-stat-bar {
-            border-bottom: none;
         }
 
         st {
@@ -655,7 +689,7 @@
 }
 
 // server-side column totals, a bar under the table that fills in when its request returns
-// same frame as .tc-pagination: its own top border draws the line under the table
+// framed like the table above it: its own top border draws the line under the table
 .erupt-stat-bar {
     display: flex;
     flex-wrap: wrap;

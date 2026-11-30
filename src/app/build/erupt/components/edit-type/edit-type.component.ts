@@ -1,4 +1,16 @@
-import {Component, DoCheck, Inject, Input, KeyValueDiffers, OnDestroy, OnInit, inject} from "@angular/core";
+import {
+    Component,
+    DoCheck,
+    HostBinding,
+    Inject,
+    Input,
+    KeyValueDiffers,
+    OnDestroy,
+    OnInit,
+    TemplateRef,
+    ViewChild,
+    inject
+} from "@angular/core";
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {Edit, EruptFieldModel, FormCtrl} from "../../model/erupt-field.model";
@@ -58,6 +70,14 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     @Input() parentEruptName: string;
 
     @Input() readonly: boolean = false;
+
+    // Runs the form (linkage rules, change handlers, validation) without drawing it: the host
+    // places the fields itself by stamping fieldRenderer, e.g. one per table cell (see TabGridComponent)
+    @HostBinding("class.erupt-edit-headless")
+    @Input() headless: boolean = false;
+
+    // draws one field with its control; bound to this form whatever view it is stamped into
+    @ViewChild("fieldRenderer", {static: true}) fieldRenderer: TemplateRef<{ $implicit: EruptFieldModel }>;
 
     private dynamicByFieldModels: EruptFieldModel[];
 
@@ -492,9 +512,12 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         if (edit.type === EditType.ATTACHMENT) {
             return !edit.$viewValue || edit.$viewValue.length === 0;
         }
-        // MULTI_FORM keeps its editable blocks in $tempValue; $value is the row list loaded at init
+        // rows under edit live in $tempValue; $value is the row list loaded at init
+        if (edit.$tempValue && (edit.type === EditType.MULTI_FORM || edit.type === EditType.TAB_TABLE_ADD)) {
+            return edit.$tempValue.length === 0;
+        }
         if (edit.type === EditType.MULTI_FORM) {
-            return !edit.$tempValue || edit.$tempValue.length === 0;
+            return true;
         }
         let value = edit.$value;
         if (value === null || value === undefined || value === "") {

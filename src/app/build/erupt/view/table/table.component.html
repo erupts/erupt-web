@@ -513,6 +513,13 @@
                                         <vis-map [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                  (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
                                     }
+                                    @case (VisType.SHEET) {
+                                        <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
+                                                   [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
+                                                   (onEdit)="onEdit($event)"
+                                                   (onSelectionChange)="handleVisSelectionChange($event)"
+                                                   [vis]="vis[selectedVisIndex]"/>
+                                    }
                                     @case (VisType.CUBE) {
                                         <vis-cube [eruptBuildModel]="eruptBuildModel" [conditions]="cubeConditions"
                                                   [vis]="vis[selectedVisIndex]"/>
@@ -536,21 +543,45 @@
                                 <ng-container [ngTemplateOutlet]="eruptTable"></ng-container>
                             }
                         </div>
-                        @if (dataPage.showPagination && dataPage?.total > 0 && !fullLoadVis() && (vis.length || eruptBuildModel.eruptModel.eruptJson.visRawTable !== false)) {
-                            <div class="tc-pagination">
-                                <nz-pagination nzShowSizeChanger nzShowQuickJumper
-                                               [nzPageIndex]="dataPage.pi" [nzShowTotal]="totalTemplate"
-                                               [nzPageSize]="dataPage.ps" [nzTotal]="dataPage.total"
-                                               [nzPageSizeOptions]="dataPage.pageSizes" [nzSize]="'small'"
-                                               (nzPageSizeChange)="pageSizeChange($event)"
-                                               (nzPageIndexChange)="pageIndexChange($event)"/>
-                                <ng-template #totalTemplate>
-                                    {{ 'table.totalLeft'|translate }} {{ dataPage.total }} {{ 'table.totalRight'|translate }}
-                                </ng-template>
-                            </div>
-                        }
                     }
                 </div>
+
+                <!-- ── Bottom bar: a bar of the page like the toolbar, below the scrolling content.
+                     What the page holds right now on the left (unsaved rows, checked rows), the pager on the right. ── -->
+                @if (pagerShown() || selectedRows.length > 0 || unsaved > 0) {
+                    <div class="tc-pagination">
+                        <div class="tc-status">
+                            @if (unsaved > 0) {
+                                <span class="tc-status-item">
+                                    <i class="tc-status-dot"></i>{{ ('table.unsaved'|translate).replace('{}', unsaved + '') }}
+                                    <a [class.tc-status-off]="sheetView.savingAll" (click)="sheetView.saveAll()">
+                                        @if (sheetView.savingAll) {
+                                            <nz-icon nzType="loading" nzTheme="outline"/>
+                                        }
+                                        {{ 'table.save_all'|translate }}</a>
+                                    <a [class.tc-status-off]="sheetView.savingAll" (click)="sheetView.revertAll()">{{ 'table.reset_all'|translate }}</a>
+                                </span>
+                            }
+                            @if (selectedRows.length > 0) {
+                                <span class="tc-status-item">
+                                    {{ ('table.selected'|translate).replace('{}', selectedRows.length + '') }}
+                                    <a (click)="clearSelection()">{{ 'table.unselect'|translate }}</a>
+                                </span>
+                            }
+                        </div>
+                        @if (pagerShown()) {
+                            <nz-pagination nzShowSizeChanger nzShowQuickJumper
+                                           [nzPageIndex]="dataPage.pi" [nzShowTotal]="totalTemplate"
+                                           [nzPageSize]="dataPage.ps" [nzTotal]="dataPage.total"
+                                           [nzPageSizeOptions]="dataPage.pageSizes" [nzSize]="'small'"
+                                           (nzPageSizeChange)="pageSizeChange($event)"
+                                           (nzPageIndexChange)="pageIndexChange($event)"/>
+                            <ng-template #totalTemplate>
+                                {{ 'table.totalLeft'|translate }} {{ dataPage.total }} {{ 'table.totalRight'|translate }}
+                            </ng-template>
+                        }
+                    </div>
+                }
 
             </div>
         </div>

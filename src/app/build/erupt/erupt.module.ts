@@ -13,6 +13,10 @@ import {PrintTypeComponent} from "./components/print-type/print-type";
 import {PrintConfigBarComponent} from "./components/print-type/print-config-bar";
 import {ViewTypeComponent} from "./components/view-type/view-type.component";
 import {TabTableComponent} from "./components/tab-table/tab-table.component";
+import {TabGridComponent} from "./components/tab-grid/tab-grid.component";
+import {RowGridComponent} from "./components/row-grid/row-grid.component";
+import {SeenDirective} from "./components/row-grid/seen.directive";
+import {SheetComponent} from "./vis/sheet/sheet.component";
 import {MultiFormComponent} from "./components/multi-form/multi-form.component";
 import {TreeSelectComponent} from "./components/tree-select/tree-select.component";
 import {ExcelImportComponent} from "./components/excel-import/excel-import.component";
@@ -41,6 +45,7 @@ import {DateComponent} from './components/date/date.component';
 import {MarkdownComponent} from './components/markdown/markdown.component';
 import {AiAssistComponent} from './components/ai-assist/ai-assist.component';
 import {UiBuildService} from "./service/ui-build.service";
+import {OperationService} from "./service/operation.service";
 import {ChoiceComponent} from "./components/choice/choice.component";
 import {TagsComponent} from "./components/tags/tags.component";
 import {KeyValueComponent} from "./components/key-value/key-value.component";
@@ -114,6 +119,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
     providers: [
         DataHandlerService,
         UiBuildService,
+        OperationService,
         FormModalService
     ],
     exports: [
@@ -134,6 +140,10 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         PrintConfigBarComponent,
         TreeSelectComponent,
         TabTableComponent,
+        TabGridComponent,
+        RowGridComponent,
+        SeenDirective,
+        SheetComponent,
         MultiFormComponent,
         MapEditComponent,
         ExcelImportComponent,

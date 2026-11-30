@@ -55,6 +55,11 @@ import {WindowModel} from "@shared/model/window.model";
 import {PrintTypeComponent} from "../../components/print-type/print-type";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {FlowModelComponent} from "../../components/flow-model/flow-model.component";
+import {OperationService} from "../../service/operation.service";
+import {SheetComponent} from "../../vis/sheet/sheet.component";
+import {CardComponent} from "../../vis/card/card.component";
+import {GanttComponent} from "../../vis/gantt/gantt.component";
+import {TableGroupComponent} from "../../vis/table-group/table-group.component";
 import {eruptToPrintVars, PrintTemplate, PrintVar} from "@shared/component/print-template/print-template";
 import {printHtml, printPageCss} from "@shared/util/print.util";
 
@@ -68,6 +73,8 @@ import {printHtml, printPageCss} from "@shared/util/print.util";
 export class TableComponent implements OnInit, OnDestroy {
 
     private clipboard = inject(ClipboardService);
+
+    private operation = inject(OperationService);
 
     private cdr = inject(ChangeDetectorRef);
 
@@ -115,6 +122,15 @@ export class TableComponent implements OnInit, OnDestroy {
 
     @ViewChild(SearchComponent)
     searchComponent: SearchComponent;
+
+    // the views that hold a selection of their own
+    @ViewChild(SheetComponent) sheetView: SheetComponent;
+
+    @ViewChild(CardComponent) cardView: CardComponent;
+
+    @ViewChild(GanttComponent) ganttView: GanttComponent;
+
+    @ViewChild(TableGroupComponent) groupView: TableGroupComponent;
 
     private scopeFixed(eb: EruptBuildModel, field: string): boolean {
         if (eb.scope.bind.indexOf(field) === -1) return false;
@@ -290,6 +306,10 @@ export class TableComponent implements OnInit, OnDestroy {
     selectedSorts: { field: View, direction: SortType }[] = [];
 
     tempSelectedField: View = null;
+
+    // opened from a sheet menu: the page lays the records out as an editable sheet (VisType.SHEET)
+    // and nothing else. Set before eruptName, whose setter builds the page.
+    @Input() sheet: boolean = false;
 
     @Input() set drill(drill: DrillInput) {
         this._drill = drill;
@@ -529,7 +549,8 @@ export class TableComponent implements OnInit, OnDestroy {
         this.header = req.header;
         this.dataPage.url = req.url;
         observable.subscribe(eb => {
-                this.vis = eb.eruptModel.eruptJson.vis || [];
+                // a sheet menu shows the model as a sheet alone, in place of the views it declares
+                this.vis = this.sheet ? [<Vis>{type: VisType.SHEET}] : eb.eruptModel.eruptJson.vis || [];
                 if (this.vis.length) {
                     this.hideCondition = true;
                     this.visOptions = this.vis.map((i, index) => ({
@@ -541,6 +562,10 @@ export class TableComponent implements OnInit, OnDestroy {
                         this.visOptions.push({
                             icon: 'table'
                         })
+                    }
+                    if (this.sheet) {
+                        // the sheet is the page: no view to switch to
+                        this.visOptions = [];
                     }
                 }
                 eb.eruptModel.eruptJson.rowOperation.forEach((item) => {
@@ -993,6 +1018,8 @@ export class TableComponent implements OnInit, OnDestroy {
                 nzFooter: null,
                 nzContent: TableComponent
             });
+            // a sheet drills into a sheet: the rows under a record are typed in the same way
+            ref.getContentComponent().sheet = this.sheet;
             ref.getContentComponent().drill = {
                 code: drill.code,
                 val: id,
@@ -1172,6 +1199,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 children: children
             });
         }
+        this.rowButtons = tableOperators;
         if (tableOperators.length > 0) {
             this.operators = {buttons: tableOperators, fold: isFoldButtons, wrap: wrapCells};
             _columns.push({
@@ -1196,6 +1224,10 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // the row buttons of the operation column, kept to size it by the rows on screen
     private operators?: { buttons: STColumnButton[], fold: boolean, wrap: boolean };
+
+    // the buttons of the operation column, for a view that draws its own rows (the sheet) to offer
+    // exactly what the table does: view, edit, delete, row operations, drills, comments, flow
+    rowButtons: STColumnButton[] = [];
 
     // The most buttons a row has shown since the table opened. A button hidden by its condition on every row
     // (a custom operation's ifExpr, a row power, a flow mark) takes no room; the column only ever grows while
@@ -1324,21 +1356,7 @@ export class TableComponent implements OnInit, OnDestroy {
         const pk = record[this.pkCol];
         const doSave = async (ref: NzModalRef<EditComponent>): Promise<boolean> => {
             if (!ref.getContentComponent().beforeSaveValidate()) return false;
-            let obj = this.dataHandler.eruptValueToObject(this.eruptBuildModel);
-            const flow = await this.flow.header("EDIT");
-            if (!flow) return false;
-            let res = await this.dataService.updateEruptData(this.eruptBuildModel.eruptModel.eruptName, obj, flow).toPromise();
-            // INFO: taken over by an approval flow, whose dialog already told the user
-            if (res.status === Status.INFO) {
-                this.query();
-                return true;
-            }
-            if (res.status === Status.SUCCESS) {
-                this.msg.success(this.i18n.fanyi("global.update.success"));
-                this.query();
-                return true;
-            }
-            return false;
+            return this.updateRecord(this.dataHandler.eruptValueToObject(this.eruptBuildModel));
         };
         this.formModal.open({
             owner: this,
@@ -1589,87 +1607,11 @@ export class TableComponent implements OnInit, OnDestroy {
                 ids.push(e[eruptModel.eruptJson.primaryKeyCol]);
             });
         }
-        if (ro.type === OperationType.TPL) {
-            let url = this.dataService.getEruptOperationTpl(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids);
-            this.uiBuildService.openTpl(data, ro.title, url, ro.tpl)
-        } else if (ro.type === OperationType.ERUPT) {
-            let operationErupt: EruptModel = null;
-            if (this.eruptBuildModel.operationErupts) {
-                operationErupt = this.eruptBuildModel.operationErupts[ro.code];
-            }
-            if (operationErupt) {
-                this.dataHandler.initErupt({eruptModel: operationErupt});
-                this.dataHandler.emptyEruptValue({
-                    eruptModel: operationErupt
-                });
-                let modal: NzModalRef = this.modal.create({
-                    nzDraggable: true,
-                    nzKeyboard: false,
-                    nzTitle: ro.title,
-                    nzMaskClosable: false,
-                    nzCancelText: this.i18n.fanyi("global.close"),
-                    nzWrapClassName: "modal-lg",
-                    nzOnOk: async () => {
-                        modal.componentInstance.nzCancelDisabled = true;
-                        let eruptValue = this.dataHandler.eruptValueToObject({eruptModel: operationErupt});
-                        let res = await this.dataService.execOperatorFun(eruptModel.eruptName, ro.code, ids, eruptValue).toPromise().then(res => res);
-                        modal.componentInstance.nzCancelDisabled = false;
-                        this.selectedRows = [];
-                        if (res.status === Status.SUCCESS) {
-                            this.query();
-                            if (res.data) {
-                                this.execExpr(res.data);
-                            }
-                            return true;
-                        } else {
-                            return false;
-                        }
-                    },
-                    nzContent: EditTypeComponent
-                });
-                modal.getContentComponent().mode = Scene.ADD;
-                modal.getContentComponent().eruptBuildModel = {eruptModel: operationErupt};
-                modal.getContentComponent().parentEruptName = this.eruptBuildModel.eruptModel.eruptName;
-                this.dataService.operatorFormValue(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids).subscribe(data => {
-                    if (data) {
-                        this.dataHandler.objectToEruptValue(data, {
-                            eruptModel: operationErupt
-                        });
-                    }
-                });
-            } else {
-                // backward compatibility for older versions without callHint configuration
-                if (null == ro.callHint) {
-                    ro.callHint = this.i18n.fanyi("table.hint.operation");
-                }
-                if (ro.callHint) {
-                    this.modal.confirm({
-                        nzTitle: ro.title,
-                        nzContent: ro.callHint,
-                        nzCancelText: this.i18n.fanyi("global.close"),
-                        nzOnOk: async () => {
-                            this.selectedRows = [];
-                            let res = await this.dataService.execOperatorFun(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids, null)
-                                .toPromise().then();
-                            this.query();
-                            if (res.data) {
-                                this.execExpr(res.data);
-                            }
-                        }
-                    });
-                } else {
-                    this.selectedRows = [];
-                    let msgLoading = this.msg.loading(ro.title);
-                    this.dataService.execOperatorFun(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids, null).subscribe(res => {
-                        this.msg.remove(msgLoading.messageId);
-                        if (res.data) {
-                            this.execExpr(res.data);
-                        }
-                    });
-
-                }
-            }
-        }
+        this.operation.run(this.eruptBuildModel, ro, ids, {
+            row: data,
+            started: () => this.selectedRows = [],
+            done: () => this.query()
+        });
     }
 
     // Opens the detail panel of a record (set while building the view column); undefined when the
@@ -1719,25 +1661,7 @@ export class TableComponent implements OnInit, OnDestroy {
                         this.adding = false;
                     }, 500);
                     if (ref.getContentComponent().beforeSaveValidate()) {
-                        let header = {};
-                        if (this.linkTree) {
-                            let lt = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
-                            if (lt.dependNode && lt.value) {
-                                header["link"] = this.eruptBuildModel.eruptModel.eruptJson.linkTree.value;
-                            }
-                        }
-                        if (this._drill) {
-                            Object.assign(header, DataService.drillToHeader(this._drill));
-                        }
-                        const flow = await this.flow.header("ADD");
-                        if (!flow) return false;
-                        Object.assign(header, flow);
-                        const res = await this.dataService.addEruptData(this.eruptBuildModel.eruptModel.eruptName,
-                            this.dataHandler.eruptValueToObject(this.eruptBuildModel), header).toPromise();
-                        // INFO: taken over by an approval flow, whose dialog already told the user
-                        if (res?.status !== Status.INFO) this.msg.success(this.i18n.fanyi("global.add.success"));
-                        this.query();
-                        return true;
+                        return this.addRecord(this.dataHandler.eruptValueToObject(this.eruptBuildModel));
                     }
                 }
                 return false;
@@ -1745,14 +1669,119 @@ export class TableComponent implements OnInit, OnDestroy {
         });
     }
 
+    /**
+     * Creates a record from its values, the one way every entry point does (the add dialog, a
+     * draft row of the sheet view): under the selected tree node and the drill it was opened
+     * from, and through an approval flow when one serves adding. An arrow, so a view can be
+     * handed it as it is; resolves to whether the record went through.
+     */
+    addRecord = async (data: any): Promise<boolean> => {
+        let header = {};
+        if (this.linkTree) {
+            let lt = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
+            if (lt.dependNode && lt.value) {
+                header["link"] = this.eruptBuildModel.eruptModel.eruptJson.linkTree.value;
+            }
+        }
+        if (this._drill) {
+            Object.assign(header, DataService.drillToHeader(this._drill));
+        }
+        const flow = await this.flow.header("ADD");
+        if (!flow) return false;
+        Object.assign(header, flow);
+        const res = await this.dataService.addEruptData(this.eruptBuildModel.eruptModel.eruptName, data, header).toPromise();
+        if (res?.status === Status.ERROR) return false;
+        // INFO: taken over by an approval flow, whose dialog already told the user
+        if (res?.status !== Status.INFO) this.msg.success(this.i18n.fanyi("global.add.success"));
+        this.query();
+        return true;
+    };
+
+    // Saves a record from its values, the one way every entry point does (the edit dialog, a row
+    // of the sheet view): through an approval flow when one serves editing. An arrow, so a view
+    // can be handed it as it is; resolves to whether the change went through.
+    updateRecord = async (data: any): Promise<boolean> => {
+        const flow = await this.flow.header("EDIT");
+        if (!flow) return false;
+        const res = await this.dataService.updateEruptData(this.eruptBuildModel.eruptModel.eruptName, data, flow).toPromise();
+        // INFO: taken over by an approval flow, whose dialog already told the user
+        if (res.status === Status.INFO) {
+            this.query();
+            return true;
+        }
+        if (res.status === Status.SUCCESS) {
+            this.msg.success(this.i18n.fanyi("global.update.success"));
+            this.query();
+            return true;
+        }
+        return false;
+    };
+
     pageIndexChange(index) {
-        this.query(index, this.dataPage.ps);
+        this.turnPage(index, this.dataPage.ps, () => this.query(index, this.dataPage.ps));
     }
 
     pageSizeChange(size) {
-        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {pageSize: size});
-        this.query(1, size);
+        this.turnPage(1, size, () => {
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {pageSize: size});
+            this.query(1, size);
+        });
     }
+
+    // rows of the sheet view holding changes not saved yet
+    get unsaved(): number {
+        return this.sheetView?.unsaved.length || 0;
+    }
+
+    pagerShown(): boolean {
+        return this.dataPage.showPagination && this.dataPage?.total > 0 && !this.fullLoadVis()
+            && (this.vis.length > 0 || this.eruptBuildModel.eruptModel.eruptJson.visRawTable !== false);
+    }
+
+    // unchecks the rows in whichever view holds the selection; each view then reports its empty selection
+    clearSelection() {
+        this.st?.clearCheck();
+        this.st?.clearRadio();
+        this.sheetView?.grid.clearSelection();
+        this.cardView?.clearSelection();
+        this.ganttView?.clearSelection();
+        this.groupView?.clearSelection();
+        this.handleVisSelectionChange([]);
+    }
+
+    // Another page takes the records of this one off the screen, and with them what the sheet
+    // view has not saved (a draft stays): the user is asked first.
+    private async turnPage(pi: number, ps: number, go: () => void) {
+        if (!this.sheetView?.unsaved.some(row => row.pk != null)) {
+            return go();
+        }
+        // a new page size may report a new page index too: one question for both
+        if (this.turning) {
+            return;
+        }
+        this.turning = true;
+        const leave = await new Promise<boolean>(resolve => this.modal.confirm({
+            nzTitle: this.i18n.fanyi("form.unsaved.confirm"),
+            nzOkText: this.i18n.fanyi("form.unsaved.discard"),
+            nzOkDanger: true,
+            nzOnOk: () => resolve(true),
+            nzOnCancel: () => resolve(false)
+        }));
+        this.turning = false;
+        if (leave) {
+            return go();
+        }
+        // the pager already shows where it was sent: hand it that, then the page still in force
+        const {pi: stayPi, ps: stayPs} = this.dataPage;
+        this.dataPage.pi = pi;
+        this.dataPage.ps = ps;
+        setTimeout(() => {
+            this.dataPage.pi = stayPi;
+            this.dataPage.ps = stayPs;
+        });
+    }
+
+    private turning: boolean = false;
 
     onSearchFieldsCollapsedChange(collapsed: boolean) {
         this.searchFieldsCollapsed = collapsed;
@@ -1996,60 +2025,9 @@ export class TableComponent implements OnInit, OnDestroy {
         model.getContentComponent().drillInput = this._drill;
     }
 
-    //provides callable functions for custom expressions
+    // runs the script an operation answered with
     execExpr(expr: string) {
-        let ev = {
-            // copies text with the http fallback and tells the user; success: the message, or none
-            copy: (text: string, success?: string) => this.clipboard.copy(text, success),
-            codeModal: (lang: string, code: any) => {
-                let ref = this.modal.create({
-                    nzDraggable: true,
-                    nzKeyboard: true,
-                    nzMaskClosable: true,
-                    nzCancelText: this.i18n.fanyi("global.close"),
-                    nzWrapClassName: "modal-lg",
-                    nzContent: CodeEditorComponent,
-                    nzFooter: null,
-                    nzBodyStyle: {padding: '0'}
-                });
-                ref.getContentComponent().height = 500;
-                ref.getContentComponent().readonly = true;
-                ref.getContentComponent().language = lang;
-                // @ts-ignore
-                ref.getContentComponent().edit = {$value: code}
-            },
-            // the same editor in a drawer: a long file gets the full height and the table stays in place
-            codeDrawer: (lang: string, code: any, title?: string) => {
-                openResizableDrawer(this.drawerService, {
-                    nzContent: CodeEditorComponent,
-                    nzContentParams: {
-                        readonly: true,
-                        language: lang,
-                        download: title,
-                        // the editor sizes itself in pixels, the drawer body is the viewport minus its header
-                        height: window.innerHeight - 55,
-                        edit: {$value: code}
-                    },
-                    nzTitle: title || this.i18n.fanyi("global.code"),
-                    nzWidth: window.innerWidth <= 768 ? "100%" : 820,
-                    nzBodyStyle: {padding: "0", height: "100%"}
-                }, "code-drawer");
-            },
-            // bytes the request was already authorised for, saved without asking for them again
-            downloadFile: (name: string, base64: string, type?: string) => {
-                const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(new Blob([bytes], {type: type || 'application/octet-stream'}));
-                link.download = name;
-                link.click();
-                URL.revokeObjectURL(link.href);
-            }
-        }
-        try {
-            new Function(...Object.keys(ev), expr)(...Object.values(ev));
-        } catch (e) {
-            this.msg.error(e);
-        }
+        this.operation.execExpr(expr);
     }
 
 

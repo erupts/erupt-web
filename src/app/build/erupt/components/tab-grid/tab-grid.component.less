@@ -1,0 +1,30 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+// the row's dialog button: a dot when the row holds something in a field no cell shows
+.tab-grid-rest-filled {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        right: 1px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ant-primary-color);
+    }
+}
+
+.tab-grid-pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+.tab-grid-add {
+    margin-top: 8px;
+}

@@ -130,9 +130,9 @@ export class ScopeService {
         return this.scopes.filter(s => (s.models || [s.parent]).some(m => m.toLowerCase() === name));
     }
 
-    // scopes of the model a /build/table|tree|form/{name} page shows; other pages have none
+    // scopes of the model a /build/table|sheet|tree|form/{name} page shows; other pages have none
     of(url: string): ScopeView[] {
-        const match = /\/build\/(?:table|tree|form)\/([^/?#;]+)/.exec(url || "");
+        const match = /\/build\/(?:table|sheet|tree|form)\/([^/?#;]+)/.exec(url || "");
         return match ? this.ofErupt(decodeURIComponent(match[1])) : [];
     }
 
