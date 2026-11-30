@@ -12,7 +12,10 @@ const routes: Routes = [
     // the table page with the sheet as its one view
     {path: "sheet/:name", component: TableViewComponent, canActivate: [scopeGuard], data: {sheet: true}},
     {path: "tree/:name", component: TreeComponent, canActivate: [scopeGuard]},
-    {path: "form/:name", component: FormViewComponent, canActivate: [scopeGuard]},
+    {
+        path: "form/:name", component: FormViewComponent, canActivate: [scopeGuard],
+        canDeactivate: [(component: FormViewComponent) => component.canLeave()]
+    },
     // stands in for a model page whose scope has no pick yet; never kept as a reuse tab
     {path: "scope/:scope", component: ScopeGateComponent, data: {reuse: false}}
 ];

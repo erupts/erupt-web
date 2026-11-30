@@ -9,7 +9,8 @@ import {
     OnInit,
     TemplateRef,
     ViewChild,
-    inject
+    inject,
+    ElementRef,
 } from "@angular/core";
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
@@ -134,6 +135,8 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     private tplPushTimer: any;
 
     private tplDirty: boolean = false;
+
+    private host = inject(ElementRef);
 
     constructor(public dataService: DataService,
                 private i18n: I18NService,
@@ -491,20 +494,37 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     }
 
     private validateStep(index: number): boolean {
+        const field = this.missing().find(model => this.fieldStep(model) === index);
+        if (field) {
+            this.msg.warning(field.eruptFieldJson.edit.title + " " + this.i18n.fanyi("edit_type.step_required"));
+        }
+        return !field;
+    }
+
+    // the required fields still empty, in form order
+    missing(): EruptFieldModel[] {
         if (this.readonly) {
-            return true;
+            return [];
         }
-        for (let model of this.eruptModel.eruptFieldModels) {
-            let edit = model.eruptFieldJson.edit;
-            if (!edit || !edit.show || !edit.title || !edit.notNull || edit.type === EditType.DIVIDE) {
-                continue;
-            }
-            if (this.fieldStep(model) === index && this.isEmptyValue(model)) {
-                this.msg.warning(edit.title + " " + this.i18n.fanyi("edit_type.step_required"));
-                return false;
-            }
+        return this.eruptModel.eruptFieldModels.filter(model => {
+            const edit = model.eruptFieldJson.edit;
+            return edit && edit.show && edit.title && edit.notNull && edit.type !== EditType.DIVIDE && this.isEmptyValue(model);
+        });
+    }
+
+    // brings a field on screen: turns to its step, then scrolls to its label and focuses its control
+    locate(field: EruptFieldModel) {
+        if (this.formSteps) {
+            this.currentStep = Math.max(0, this.fieldStep(field));
         }
-        return true;
+        setTimeout(() => {
+            const title = field.eruptFieldJson.edit.title;
+            const label = Array.from((<HTMLElement>this.host.nativeElement).querySelectorAll(".se__label"))
+                .find(el => el.textContent.trim() === title);
+            const item = label?.closest("se");
+            item?.scrollIntoView({behavior: "smooth", block: "center"});
+            (<HTMLElement>item?.querySelector("input, textarea, [tabindex]"))?.focus({preventScroll: true});
+        });
     }
 
     private isEmptyValue(model: EruptFieldModel): boolean {
