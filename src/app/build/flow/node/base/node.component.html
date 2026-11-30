@@ -8,6 +8,9 @@
       [ngClass]="progress?.[model.id]"
       [style.--node-color]="headerColor">
       <div class="p-node-header">
+        @if (headerIcon) {
+          <span nz-icon [nzType]="headerIcon" nzTheme="outline" class="p-node-icon"></span>
+        }
         <div>
           @if (enableEdit) {
             <input

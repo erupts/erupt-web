@@ -95,6 +95,10 @@ export class ApprovalNodeComponent extends ANode implements OnInit {
         return I18NService.instance?.fanyi('flow.node.approver_label');
     }
 
+    override icon(): string {
+        return "audit";
+    }
+
     override color(): string {
         return "#EC8151";
     }

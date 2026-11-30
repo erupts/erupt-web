@@ -80,6 +80,10 @@ export class AssigneeNodeComponent extends ANode implements OnInit {
         return NodeType.ASSIGNEE;
     }
 
+    override icon(): string {
+        return "user";
+    }
+
     override color(): string {
         return "#b85c38";
     }
