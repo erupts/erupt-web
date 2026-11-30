@@ -5,8 +5,8 @@
 // (see the `:host-context(.brutalist-theme)` override at the bottom).
 @node-line-color: var(--node-line-color, var(--erupt-border, #cfd4dc));
 
-// A node is a card that carries its kind as a color (--node-color, set inline): a dot and a tint of it in the
-// header, the full color only on hover. The body stays the container's own surface in every theme.
+// A node is a card that carries its kind as a color (--node-color, set inline): its header is a band of
+// that color with the kind's icon and the name in white. The body stays the container's own surface in every theme.
 .p-node {
     width: @node-width;
     margin-bottom: 8px;
@@ -24,7 +24,7 @@
         cursor: pointer;
         overflow: hidden;
         border: 1px solid var(--erupt-border-secondary, #ebedf0);
-        border-radius: 10px;
+        border-radius: 8px;
         background: var(--erupt-bg-container, #fff);
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.06);
         transition: border-color .2s, box-shadow .2s, transform .2s;
@@ -32,21 +32,17 @@
         .p-node-header {
             display: flex;
             align-items: center;
-            gap: 8px;
-            height: 32px;
-            padding: 0 10px 0 12px;
-            background: ~"color-mix(in srgb, var(--node-color) 10%, var(--erupt-bg-container, #fff))";
-            color: var(--erupt-text, #262626);
+            gap: 6px;
+            height: 30px;
+            padding: 0 10px;
+            background: var(--node-color);
+            color: white;
             font-size: 13px;
             font-weight: 500;
 
-            &:before {
-                content: '';
+            .p-node-icon {
                 flex: none;
-                width: 8px;
-                height: 8px;
-                border-radius: 50%;
-                background: var(--node-color);
+                font-size: 14px;
             }
 
             .row-text {
@@ -74,7 +70,7 @@
                 width: 100%;
                 height: 22px;
                 padding: 0 6px;
-                border: 1px solid var(--node-color);
+                border: none;
                 border-radius: 4px;
                 background: var(--erupt-bg-container, #fff);
                 color: var(--erupt-text, #000);
@@ -88,13 +84,9 @@
             // the delete mark shows with the pointer over the card
             .fa-close {
                 flex: none;
-                color: var(--erupt-text-tertiary, #8c8c8c);
+                color: white;
                 opacity: 0;
-                transition: opacity .2s, color .2s;
-
-                &:hover {
-                    color: #ff4d4f;
-                }
+                transition: opacity .2s;
             }
         }
 
@@ -129,7 +121,8 @@
             box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05), 0 8px 22px ~"color-mix(in srgb, var(--node-color) 22%, transparent)";
             transform: translateY(-1px);
 
-            .fa-close {
+            // named through the header, or the rule hiding the mark there outweighs this one
+            .p-node-header .fa-close {
                 opacity: 1;
             }
 

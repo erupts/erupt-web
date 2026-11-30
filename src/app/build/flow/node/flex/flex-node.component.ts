@@ -68,6 +68,10 @@ export class FlexNodeComponent extends ANode implements OnInit {
         insertFlexNodeFun(this.branch, this.index, flex);
     }
 
+    override icon(): string {
+        return "api";
+    }
+
     override color(): string {
         if (this.modelValue?.flex) {
             for (let flexNode of this.flowDataService.flexNodes) {

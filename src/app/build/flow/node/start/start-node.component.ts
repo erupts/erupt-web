@@ -61,6 +61,10 @@ export class StartNodeComponent extends ANode implements OnInit {
         return NodeType.START;
     }
 
+    override icon(): string {
+        return "play-circle";
+    }
+
     override color(): string {
         return "#80929C";
     }

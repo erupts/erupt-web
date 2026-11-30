@@ -80,6 +80,10 @@ export class CcNodeComponent extends ANode implements OnInit {
         return NodeType.CC;
     }
 
+    override icon(): string {
+        return "send";
+    }
+
     override color(): string {
         return "#5994F3";
     }

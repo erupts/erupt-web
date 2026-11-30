@@ -80,6 +80,10 @@ export class SubNodeComponent extends ANode implements OnInit {
         })
     }
 
+    override icon(): string {
+        return "partition";
+    }
+
     color(): string {
         return "#5bc2f9";
     }
