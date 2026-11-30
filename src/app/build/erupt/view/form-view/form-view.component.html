@@ -55,6 +55,16 @@
                 </ul>
             </nz-dropdown-menu>
         }
+        <!-- what the form holds right now: changes not saved, required fields still empty -->
+        <span class="form-view-status">
+            @if (missing > 0) {
+                <a class="form-view-missing" (click)="locateMissing()">
+                    <i nz-icon nzType="info-circle" nzTheme="outline"></i>{{ ('form_view.missing'|translate).replace('{}', missing + '') }}
+                </a>
+            } @else if (dirty) {
+                <span><i class="form-view-dot"></i>{{ 'form_view.unsaved'|translate }}</span>
+            }
+        </span>
         <erupt-page-desc class="page-desc--end" [desc]="eruptBuildModel.eruptModel.eruptJson.desc" [key]="eruptName"
                          [mode]="PageDescMode.ICON"></erupt-page-desc>
     </div>
