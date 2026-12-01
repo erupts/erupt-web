@@ -119,6 +119,15 @@ export class GatewayNodeComponent extends ANode implements OnInit {
         }
     }
 
+    override icon(): string {
+        if (this.gatewayType === GatewayType.EXCLUSIVE) {
+            return "share-alt";
+        } else if (this.gatewayType === GatewayType.PARALLEL) {
+            return "apartment";
+        }
+        return "node-index";
+    }
+
     override color(): string {
         if (this.gatewayType === GatewayType.EXCLUSIVE) {
             return "#59B9A4";

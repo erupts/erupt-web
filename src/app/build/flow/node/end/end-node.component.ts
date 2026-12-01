@@ -37,6 +37,10 @@ export class EndNodeComponent extends ANode {
         return NodeType.END;
     }
 
+    override icon(): string {
+        return "stop";
+    }
+
     override color(): string {
         return "#80929C";
     }
