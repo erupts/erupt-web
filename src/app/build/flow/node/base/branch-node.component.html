@@ -3,53 +3,45 @@
     <span nz-tooltip [nzTooltipTitle]="modelValue.error" nz-icon nzType="warning" nzTheme="twotone" [nzTwotoneColor]="'#FF4D4F'" class="node-err-tip"></span>
   }
 
-  <div class="p-node-body" [style.--shadowColor]="color" [ngClass]="progress?.[modelValue.id]">
-
-    <div class="p-node-move" (click)="onMoveL()">
-      @if (!readonly && moveLn && !isDefault) {
-        <span nz-icon nzType="left"></span>
+  <div class="p-node-body" [class.p-node-default]="isDefault" [style.--shadowColor]="color" [ngClass]="progress?.[modelValue.id]">
+    <div class="p-node-header">
+      @if (headerIcon) {
+        <span nz-icon [nzType]="headerIcon" nzTheme="outline" class="p-node-icon"></span>
+      }
+      <div class="p-node-name">
+        @if (enableEdit) {
+          <input
+            #nodeNameInput
+            autofocus
+            (blur)="onBlur()"
+            [(ngModel)]="modelValue.name"/>
+        }
+        @if (!enableEdit) {
+          <div
+            class="row-text"
+            [title]="modelValue.name"
+            (click)="onEnableEdit()">{{ modelValue.name }}
+          </div>
+        }
+      </div>
+      <span class="node-desc">{{ desc }}</span>
+      @if (!readonly && !isDefault) {
+        <span class="node-action fa fa-close" (click)="onDelete()"></span>
       }
     </div>
 
-    <div style="flex: 1">
-      <div class="p-node-header">
-        <div [style.color]="isDefault ? 'var(--erupt-text-tertiary, #898989)' : color">
-          @if (enableEdit) {
-            <input
-              #nodeNameInput
-              autofocus
-              (blur)="onBlur()"
-              [(ngModel)]="modelValue.name"/>
-          }
-          @if (!enableEdit) {
-            <div
-              class="row-text"
-              [title]="modelValue.name"
-              (click)="onEnableEdit()">{{ modelValue.name }}
-            </div>
-          }
-        </div>
-
-        @if (!readonly && !isDefault) {
-          <div class="node-action">
-            <!--                    <span class="fa fa-copy" (click)="onCopy()"></span>-->
-            <span class="fa fa-close" (click)="onDelete()"></span>
-          </div>
-        }
-
-        <nz-typography nzType="secondary" nzSize="small" class="node-desc">{{ desc }}</nz-typography>
-      </div>
-
+    <!-- what the branch requires, between the handles that move it left or right -->
+    <div class="p-node-row">
+      @if (!readonly && moveLn && !isDefault) {
+        <span class="p-node-move" nz-icon nzType="left" (click)="onMoveL()"></span>
+      }
       <div class="p-node-content" (click)="!readonly&&onSelect()">
         <nz-typography nzEllipsis nzEllipsisRows="4">
           {{ content || placeholder }}
         </nz-typography>
       </div>
-    </div>
-
-    <div class="p-node-move" (click)="onMoveR()">
       @if (!readonly && moveRn && !isDefault) {
-        <span nz-icon nzType="right"></span>
+        <span class="p-node-move" nz-icon nzType="right" (click)="onMoveR()"></span>
       }
     </div>
   </div>

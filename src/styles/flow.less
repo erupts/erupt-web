@@ -115,7 +115,7 @@
 .flow .node-summary {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 2px;
     min-width: 0;
 
     .title {
@@ -126,26 +126,24 @@
         white-space: nowrap;
     }
 
+    // who the node goes to, as a plain line of names: at most two lines, the rest cut with an ellipsis
     .chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        color: var(--erupt-text, #262626);
+        font-size: 13px;
+        line-height: 20px;
+        word-break: break-all;
 
         &:empty {
             display: none;
         }
 
-        span {
-            max-width: 100%;
-            padding: 1px 8px;
-            border-radius: 10px;
-            background: var(--erupt-fill-tertiary, #f5f6f6);
-            color: var(--erupt-text, #262626);
-            font-size: 12px;
-            line-height: 18px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+        span + span::before {
+            content: "、";
+            color: var(--erupt-text-tertiary, #8c8c8c);
         }
     }
 
