@@ -14,12 +14,13 @@
     width: 100%;
 
     // The gateway sits on the trunk where the line splits: a diamond in the color of its kind, the sign inside
-    // telling the kinds apart (× one branch, + all of them, ○ any that match). While
-    // designing, the diamond opens the gateway's settings: its name and one more branch
+    // telling the kinds apart (× one branch, + all of them, ○ any that match). Drawn as pure geometry rather
+    // than font glyphs so the mark sits dead-center across every platform font. While designing, the diamond
+    // opens the gateway's settings: its name and one more branch.
     .p-gateway-head {
         --gateway-color: #59b9a4;
         position: absolute;
-        top: -18px;
+        top: -17px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 2;
@@ -28,26 +29,9 @@
         width: 36px;
         height: 36px;
 
-        &[data-type="GATEWAY_PARALLEL"] {
-            --gateway-color: #718dff;
-
-            i:after {
-                content: '+';
-            }
-        }
-
-        &[data-type="GATEWAY_INCLUSIVE"] {
-            --gateway-color: #ff9800;
-
-            i:after {
-                content: '○';
-                font-size: 11px;
-            }
-        }
-
         & > i {
-            display: grid;
-            place-items: center;
+            position: relative;
+            display: block;
             width: 26px;
             height: 26px;
             border: 2px solid var(--gateway-color);
@@ -56,14 +40,52 @@
             box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 3px 10px rgba(15, 23, 42, 0.08);
             transform: rotate(45deg);
 
+            // Exclusive (×): two perpendicular strokes follow the 45° diamond into a centered ×
+            &:before,
             &:after {
-                content: '×';
-                color: var(--gateway-color);
-                font-size: 17px;
-                font-style: normal;
-                font-weight: 700;
-                line-height: 1;
-                transform: rotate(-45deg);
+                content: '';
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                border-radius: 1px;
+                background: var(--gateway-color);
+                transform: translate(-50%, -50%);
+            }
+
+            &:before {
+                width: 12px;
+                height: 2px;
+            }
+
+            &:after {
+                width: 2px;
+                height: 12px;
+            }
+        }
+
+        &[data-type="GATEWAY_PARALLEL"] {
+            --gateway-color: #718dff;
+
+            // Parallel (+): counter-rotate the strokes by -45° so they stand upright
+            & > i:before,
+            & > i:after {
+                transform: translate(-50%, -50%) rotate(-45deg);
+            }
+        }
+
+        &[data-type="GATEWAY_INCLUSIVE"] {
+            --gateway-color: #ff9800;
+
+            & > i:before {
+                width: 10px;
+                height: 10px;
+                border: 2px solid var(--gateway-color);
+                border-radius: 50%;
+                background: transparent;
+            }
+
+            & > i:after {
+                display: none;
             }
         }
     }
@@ -83,6 +105,9 @@
         top: 50%;
         transform: translateY(-50%);
         margin-left: 6px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
         color: var(--erupt-text-secondary, #595959);
         font-size: 12px;
 
