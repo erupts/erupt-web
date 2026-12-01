@@ -17,6 +17,7 @@ import {TabGridComponent} from "./components/tab-grid/tab-grid.component";
 import {RowGridComponent} from "./components/row-grid/row-grid.component";
 import {SeenDirective} from "./components/row-grid/seen.directive";
 import {SheetComponent} from "./vis/sheet/sheet.component";
+import {SheetOpsComponent} from "./vis/sheet/sheet-ops.component";
 import {MultiFormComponent} from "./components/multi-form/multi-form.component";
 import {TreeSelectComponent} from "./components/tree-select/tree-select.component";
 import {ExcelImportComponent} from "./components/excel-import/excel-import.component";
@@ -144,6 +145,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         RowGridComponent,
         SeenDirective,
         SheetComponent,
+        SheetOpsComponent,
         MultiFormComponent,
         MapEditComponent,
         ExcelImportComponent,

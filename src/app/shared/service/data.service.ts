@@ -215,6 +215,16 @@ export class DataService {
     }
 
     //get data by id
+    // several records in one call, in the order asked for; one the server no longer has may be left out
+    queryEruptDataByIds(eruptName: string, ids: any[]): Observable<any[]> {
+        return this._http.post(RestPath.data + "/batch/" + eruptName, ids, null, {
+            observe: "body",
+            headers: {
+                erupt: eruptName
+            }
+        });
+    }
+
     queryEruptDataById(eruptName: string, id: any): Observable<any> {
         return this._http.get<any>(RestPath.data + "/" + eruptName + "/" + id, null, {
             observe: "body",
