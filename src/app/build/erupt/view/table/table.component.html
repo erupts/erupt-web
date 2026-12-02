@@ -189,6 +189,20 @@
                                 </ul>
                             </nz-dropdown-menu>
                         }
+                        @if (tintable) {
+                            <sheet-tints [eruptModel]="eruptBuildModel.eruptModel" (tintsChange)="setTints($event)"/>
+                        }
+                        @if (batch) {
+                            <button nz-button nzSize="small" nzType="primary" (click)="leaveBatch()">
+                                <i nz-icon nzType="rollback" nzTheme="outline"></i>
+                                {{ 'table.batch_edit.exit'|translate }}
+                            </button>
+                        } @else if (batchable) {
+                            <button nz-button nzSize="small" (click)="enterBatch()">
+                                <i nz-icon nzType="form" nzTheme="outline"></i>
+                                {{ 'table.batch_edit'|translate }}
+                            </button>
+                        }
                         @if (sortFields.length) {
                             <nz-badge [nzCount]="selectedSorts.length" [nzShowZero]="false" nzSize="small">
                                 <button nz-button nzSize="small" nz-popover
@@ -275,7 +289,7 @@
                         }
                         @if (eruptBuildModel.eruptModel.eruptJson.power.query) {
                             <button nz-button nzSize="small" [nzLoading]="dataPage.querying" id="erupt-btn-query"
-                                    (click)="query()">
+                                    (click)="ask()">
                                 <i nz-icon nzType="search" nzTheme="outline"></i>{{ 'table.query'|translate }}
                             </button>
                         }
@@ -377,17 +391,17 @@
                                 <div style="width: 240px;">
                                     <div style="max-height: 360px; overflow-y: auto;">
                                         <div cdkDropList (cdkDropListDropped)="onColumnDrop($event)">
-                                            @for (col of columnListForCtrl; track col) {
+                                            @for (col of columnListForCtrl; track col.key) {
                                                 <div cdkDrag
                                                      style="display: flex; align-items: center; gap: 6px; padding: 5px 4px; border-radius: 4px; cursor: move; user-select: none;"
                                                      (mouseenter)="$event.currentTarget['style'].background='#f5f5f5'"
                                                      (mouseleave)="$event.currentTarget['style'].background=''">
                                                     <i nz-icon nzType="holder" nzTheme="outline"
                                                        style="color: #bfbfbf; flex-shrink: 0; font-size: 14px;"></i>
-                                                    <label nz-checkbox [(ngModel)]="col['show']"
-                                                           (ngModelChange)="saveColumnSettings()"
+                                                    <label nz-checkbox [ngModel]="col.show"
+                                                           (ngModelChange)="showColumn(col, $event)"
                                                            style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; min-width: 0;">
-                                                        {{ col.title['text'] | nzEllipsis:12:'...' }}
+                                                        {{ col.title | nzEllipsis:12:'...' }}
                                                     </label>
                                                     <button nz-button nzType="text" nzSize="small"
                                                             [nz-tooltip]="getColumnPinTooltip(col)"
@@ -443,12 +457,12 @@
                         }
                         @if (hasSearchFields) {
                             <div class="tc-search" [hidden]="hideCondition">
-                                <erupt-search [searchEruptModel]="searchErupt" (search)="query()" [size]="'default'"
+                                <erupt-search [searchEruptModel]="searchErupt" (search)="ask()" [size]="'default'"
                                               [collapsed]="searchFieldsCollapsed"
                                               (collapsedChange)="onSearchFieldsCollapsedChange($event)"
                                               (operatorChange)="saveSearchOperators()"
                                               [autoQuery]="eruptBuildModel.eruptModel.eruptJson.layout?.autoQuery"
-                                              (autoSearch)="query(1)"/>
+                                              (autoSearch)="ask(1)"/>
                             </div>
                         }
                         @if (extraContent) {
@@ -457,12 +471,22 @@
 
                         <!-- ── Data area ── -->
                         <div class="tc-body">
-                            @if (vis.length) {
+                            <ng-template #sheetTpl>
+                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData"
+                                           [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
+                                           [tints]="tint.tints"
+                                           (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
+                                           (onSelectionChange)="handleVisSelectionChange($event)"
+                                           [vis]="view"/>
+                            </ng-template>
+                            @if (batch) {
+                                <ng-container [ngTemplateOutlet]="sheetTpl"/>
+                            } @else if (vis.length) {
                                 @if (visOptions.length > 1) {
                                     <div class="tc-vis-tabs">
                                         <nz-segmented [nzOptions]="visOptions"
-                                                      [(ngModel)]="selectedVisIndex"
-                                                      (ngModelChange)="visChange($event)"/>
+                                                      [ngModel]="selectedVisIndex"
+                                                      (ngModelChange)="pickVis($event)"/>
                                     </div>
                                 }
                                 @if (vis[selectedVisIndex]?.type == VisType.CARD) {
@@ -483,7 +507,9 @@
                                     @case (VisType.TABLE) {
                                         @if (vis[selectedVisIndex].tableView?.groupField) {
                                             <vis-table-group [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                             [columns]="stColumns" [loading]="dataPage.querying"
+                                                             [columns]="columns" [columnStore]="columnStore" [loading]="dataPage.querying"
+                                                             [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
+                                                             [rowClassName]="tint.row" [cellClassName]="tint.cell"
                                                              (change)="tableDataChange($event)"
                                                              [vis]="vis[selectedVisIndex]"/>
                                         } @else {
@@ -514,11 +540,7 @@
                                                  (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
                                     }
                                     @case (VisType.SHEET) {
-                                        <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                   [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
-                                                   (onEdit)="onEdit($event)"
-                                                   (onSelectionChange)="handleVisSelectionChange($event)"
-                                                   [vis]="vis[selectedVisIndex]"/>
+                                        <ng-container [ngTemplateOutlet]="sheetTpl"/>
                                     }
                                     @case (VisType.CUBE) {
                                         <vis-cube [eruptBuildModel]="eruptBuildModel" [conditions]="cubeConditions"
@@ -539,7 +561,7 @@
                                     }
                                 }
                             }
-                            @if (!vis.length && eruptBuildModel.eruptModel.eruptJson.visRawTable !== false) {
+                            @if (!batch && !vis.length && eruptBuildModel.eruptModel.eruptJson.visRawTable !== false) {
                                 <ng-container [ngTemplateOutlet]="eruptTable"></ng-container>
                             }
                         </div>
@@ -605,11 +627,11 @@
     }
 }
 <ng-template #eruptTable>
-    <div [syncVirtualScroll]="dataPage.data.length >= 100 && !extraRows?.length && !dragSortField && !wrapCells"
-         [class.erupt-drag-sort]="dragSortAllowed()" [class.erupt-row-click-view]="rowClickViewEnabled">
-        @if (stAlive) {
+    <div class="tc-table" [class.erupt-drag-sort]="dragSortAllowed()" [class.erupt-row-click-view]="rowClickViewEnabled">
         <st #st resizable [loading]="dataPage.querying" [widthMode]="widthMode"
-            [body]="bodyTpl" [data]="dataPage.data" [columns]="stColumns"
+            [body]="bodyTpl" [data]="dataPage.data" [columns]="columns" [columnStore]="columnStore"
+            [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
+            [rowClassName]="tint.row" [cellClassName]="tint.cell"
             [drag]="dragSortAllowed() ? dragOptions : null"
             [virtualScroll]="dataPage.data.length >= 100 && !extraRows?.length && !dragSortField && !wrapCells"
             [virtualItemSize]="47"
@@ -632,7 +654,6 @@
                 }
             </ng-template>
         </st>
-        }
         <!-- totals arrive on their own request and render outside st, so the rows never wait or re-render for them -->
         @if (statChips.length) {
             <div class="erupt-stat-bar">
@@ -686,9 +707,7 @@
     }
 </ng-template>
 <ng-template #cellEditTpl let-item let-col="column">
-    <div class="erupt-cell" [class.erupt-cell-editable]="cellEditAllowed(item)"
-         [class.erupt-cell-center]="cellCentered(col)" [class.erupt-cell-wrap]="wrapCells"
-         (dblclick)="beginCellEdit(item, col, $event)">
+    <div class="erupt-cell" [class.erupt-cell-center]="cellCentered(col)" [class.erupt-cell-wrap]="wrapCells">
         @switch (cellKind(col)) {
             @case ("bool") {
                 <span class="erupt-cell-text">
@@ -738,37 +757,28 @@
                 <span class="erupt-cell-text" [style.color]="cellColor(item, col)">{{ cellDisplay(item, col) }}</span>
             }
         }
-        @if (cellEditAllowed(item)) {
-            <span class="erupt-cell-icon" nz-icon nzType="edit" nzTheme="outline"
-                  [nz-tooltip]="'table.cell.edit'|translate" nzTooltipPlacement="top"
-                  (click)="beginCellEdit(item, col, $event)"></span>
-        }
     </div>
 </ng-template>
-<!-- The editor floats over the cell but is rendered here, in the table's own view. The grid
-     renders cells with OnPush, so a panel bound inside a cell template would never react to
-     the editor closing itself. -->
-@if (editingCell) {
-    <div class="erupt-cell-pop-mask" (click)="cancelCellEdit()"></div>
-    <!-- ant-popover markup, so the panel inherits the theme's popover styling instead of
-         hand-rolled shadows and spacing that drift from it -->
-    <div #cellPop class="erupt-cell-pop ant-popover" [ngClass]="'ant-popover-placement-' + cellEditPlacement"
-         [style.top.px]="cellEditPos.top" [style.left.px]="cellEditPos.left"
-         [style.visibility]="cellEditPlaced ? null : 'hidden'">
+<!-- The editor of a cell: st opens it at the cell, keeps it on screen and closes it; ant-popover
+     markup, so the panel inherits the theme's popover styling -->
+<ng-template #cellEditorTpl let-edit>
+    <div class="erupt-cell-pop ant-popover" [ngClass]="'ant-popover-placement-' + edit.placement">
         <div class="ant-popover-arrow"></div>
         <div class="ant-popover-content">
             <div class="ant-popover-inner" role="tooltip">
                 <div>
                     <div class="ant-popover-title">{{ cellEditTitle }}</div>
                     <div class="ant-popover-inner-content">
-                        <erupt-edit-type [eruptBuildModel]="cellEditModel" [col]="cellEditCol" size="small"
-                                         layout="vertical" [mode]="Scene.EDIT" [readonly]="cellSaving"/>
+                        @if (cellEditModel) {
+                            <erupt-edit-type [eruptBuildModel]="cellEditModel" [col]="cellEditCol" size="small"
+                                             layout="vertical" [mode]="Scene.EDIT" [readonly]="cellSaving"/>
+                        }
                         <div class="erupt-cell-editor-actions">
-                            <button nz-button nzSize="small" [disabled]="cellSaving" (click)="cancelCellEdit()">
+                            <button nz-button nzSize="small" [disabled]="cellSaving" (click)="edit.cancel()">
                                 {{ 'global.cancel'|translate }}
                             </button>
                             <button nz-button nzType="primary" nzSize="small" [nzLoading]="cellSaving"
-                                    (click)="commitCellEdit()">
+                                    (click)="edit.commit()">
                                 {{ 'global.ok'|translate }}
                             </button>
                         </div>
@@ -777,6 +787,6 @@
             </div>
         </div>
     </div>
-}
+</ng-template>
 
 <erupt-flow-model #flow (ready)="onFlowReady()" (changed)="query()"></erupt-flow-model>

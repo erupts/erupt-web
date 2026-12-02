@@ -6,7 +6,7 @@ import {EditType} from "../../model/erupt.enum";
 import {ReferenceTableType, ReferenceTreeType, VL} from "../../model/erupt-field.model";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {I18NService} from "@core";
 
 /**

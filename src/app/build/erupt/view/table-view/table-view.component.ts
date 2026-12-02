@@ -1,4 +1,5 @@
-import {Component, EventEmitter, OnDestroy, OnInit, Output} from "@angular/core";
+import {Component, EventEmitter, OnDestroy, OnInit, Output, ViewChild} from "@angular/core";
+import {TableComponent} from "../table/table.component";
 import {ActivatedRoute} from "@angular/router";
 import {Subscription} from "rxjs";
 import {SettingsService} from "@delon/theme";
@@ -16,6 +17,13 @@ export class TableViewComponent implements OnInit, OnDestroy {
     }
 
     private router$: Subscription;
+
+    @ViewChild(TableComponent) table: TableComponent;
+
+    // the sheet view may hold rows not saved yet
+    canLeave(): boolean | Promise<boolean> {
+        return this.table?.canLeave() ?? true;
+    }
 
     public eruptName: string;
 

@@ -1,7 +1,7 @@
 import {EruptBuildModel} from "../model/erupt-build.model";
 import {EruptModel} from "../model/erupt.model";
 import {EruptFieldModel} from "../model/erupt-field.model";
-import {EditType} from "../model/erupt.enum";
+import {ChoiceEnum, EditType, MultiChoiceEnum} from "../model/erupt.enum";
 
 /**
  * One editable row of a one-to-many field (MULTI_FORM block, TAB_TABLE_ADD grid row). Every row
@@ -87,7 +87,21 @@ export function buildTemplate(build: EruptBuildModel): string {
 export function cloneBuild(template: string): EruptBuildModel {
     const build: EruptBuildModel = JSON.parse(template);
     rebuild(build);
+    fitCells(build.eruptModel);
     return build;
+}
+
+// A row of a grid is a line of cells, not a form: a choice is picked from a list, which keeps
+// to the line, instead of spread out as a row of buttons or boxes that would wrap it
+function fitCells(eruptModel: EruptModel) {
+    for (const field of eruptModel.eruptFieldModels) {
+        const edit = field.eruptFieldJson.edit;
+        if (edit.type === EditType.CHOICE && edit.choiceType) {
+            edit.choiceType.type = ChoiceEnum.SELECT;
+        } else if (edit.type === EditType.MULTI_CHOICE && edit.multiChoiceType) {
+            edit.multiChoiceType.type = MultiChoiceEnum.SELECT;
+        }
+    }
 }
 
 // restore the Map instances lost in the JSON round trip

@@ -7,10 +7,16 @@ import {ScopeGateComponent} from "./view/scope-gate/scope-gate.component";
 import {scopeGuard} from "./view/scope-gate/scope.guard";
 
 
+// a sheet holding rows not saved yet asks before it is left
+const leaveTable = (component: TableViewComponent) => component.canLeave();
+
 const routes: Routes = [
-    {path: "table/:name", component: TableViewComponent, canActivate: [scopeGuard]},
+    {path: "table/:name", component: TableViewComponent, canActivate: [scopeGuard], canDeactivate: [leaveTable]},
     // the table page with the sheet as its one view
-    {path: "sheet/:name", component: TableViewComponent, canActivate: [scopeGuard], data: {sheet: true}},
+    {
+        path: "sheet/:name", component: TableViewComponent, canActivate: [scopeGuard], canDeactivate: [leaveTable],
+        data: {sheet: true}
+    },
     {path: "tree/:name", component: TreeComponent, canActivate: [scopeGuard]},
     {
         path: "form/:name", component: FormViewComponent, canActivate: [scopeGuard],

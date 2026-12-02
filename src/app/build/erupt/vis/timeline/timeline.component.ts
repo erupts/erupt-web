@@ -1,5 +1,5 @@
 import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import moment from 'moment';
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, TimelineMode, Vis} from "../../model/erupt.model";

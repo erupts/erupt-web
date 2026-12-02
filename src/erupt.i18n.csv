@@ -1910,3 +1910,18 @@ exception.403,抱歉，你无权访问该页面,抱歉，你無權訪問該頁�
 exception.404,抱歉，你访问的页面不存在,抱歉，你訪問的頁面不存在,"Sorry, the page you visited does not exist","Désolé, la page que vous avez visitée n'existe pas",申し訳ありませんが、お探しのページは存在しません,죄송합니다. 방문하신 페이지가 존재하지 않습니다,"Извините, запрошенная страница не существует","Lo sentimos, la página que visitó no existe",Die aufgerufene Seite existiert leider nicht,"Desculpe, a página que visitou não existe","Maaf, halaman yang Anda kunjungi tidak ada",عذراً، الصفحة التي زرتها غير موجودة
 exception.500,抱歉，服务器出错了,抱歉，伺服器出錯了,"Sorry, the server is reporting an error","Désolé, le serveur signale une erreur",申し訳ありませんが、サーバーでエラーが発生しました,죄송합니다. 서버에 오류가 발생했습니다,"Извините, на сервере произошла ошибка","Lo sentimos, el servidor ha informado de un error",Der Server meldet leider einen Fehler,"Desculpe, o servidor reportou um erro","Maaf, server melaporkan kesalahan",عذراً، حدث خطأ في الخادم
 exception.back_home,返回首页,返回首頁,Back to home,Retour à l'accueil,ホームに戻る,홈으로 돌아가기,На главную,Volver al inicio,Zur Startseite,Voltar ao início,Kembali ke beranda,العودة إلى الرئيسية
+table.batch_edit,批量编辑,批次編輯,Batch edit,Modifier en lot,一括編集,일괄 편집,Пакетное редактирование,Edición por lotes,Stapelbearbeitung,Edição em lote,Edit massal,تعديل جماعي
+table.batch_edit.exit,退出批量编辑,退出批次編輯,Exit batch edit,Quitter la modification en lot,一括編集を終了,일괄 편집 종료,Выйти из пакетного редактирования,Salir de la edición por lotes,Stapelbearbeitung beenden,Sair da edição em lote,Keluar dari edit massal,الخروج من التعديل الجماعي
+sheet.tint,条件着色,條件著色,Coloring,Coloration,色分け,색 지정,Раскраска,Coloreado,Einfärben,Coloração,Pewarnaan,التلوين
+sheet.tint.add,添加规则,新增規則,Add rule,Ajouter une règle,ルールを追加,규칙 추가,Добавить правило,Añadir regla,Regel hinzufügen,Adicionar regra,Tambah aturan,إضافة قاعدة
+sheet.tint.none,暂无着色规则,暫無著色規則,No coloring rules,Aucune règle de coloration,色分けルールなし,색 지정 규칙 없음,Нет правил раскраски,Sin reglas de coloreado,Keine Einfärberegeln,Sem regras de coloração,Belum ada aturan pewarnaan,لا توجد قواعد تلوين
+sheet.tint.scope.ROW,整行,整列,Row,Ligne,行全体,행 전체,Строка,Fila,Zeile,Linha,Baris,الصف
+sheet.tint.scope.CELL,单元格,儲存格,Cell,Cellule,セル,셀,Ячейка,Celda,Zelle,Célula,Sel,الخلية
+sheet.tint.op.CONTAINS,包含,包含,Contains,Contient,含む,포함,Содержит,Contiene,Enthält,Contém,Berisi,يحتوي
+sheet.tint.op.EMPTY,为空,為空,Is empty,Est vide,空,비어 있음,Пусто,Vacío,Ist leer,Vazio,Kosong,فارغ
+sheet.tint.op.NOT_EMPTY,不为空,不為空,Not empty,Non vide,空でない,비어 있지 않음,Не пусто,No vacío,Nicht leer,Não vazio,Tidak kosong,غير فارغ
+sheet.tint.fill,背景色,背景色,Background,Arrière-plan,背景色,배경색,Фон,Fondo,Hintergrund,Fundo,Latar,الخلفية
+sheet.tint.ink,文字颜色,文字顏色,Text color,Couleur du texte,文字色,글자색,Цвет текста,Color del texto,Textfarbe,Cor do texto,Warna teks,لون النص
+sheet.tint.op.BEFORE_TODAY,早于今天,早於今天,Before today,Avant aujourd'hui,今日より前,오늘 이전,До сегодня,Antes de hoy,Vor heute,Antes de hoje,Sebelum hari ini,قبل اليوم
+sheet.tint.op.TODAY,是今天,是今天,Is today,Aujourd'hui,今日,오늘,Сегодня,Hoy,Heute,Hoje,Hari ini,اليوم
+sheet.tint.op.AFTER_TODAY,晚于今天,晚於今天,After today,Après aujourd'hui,今日より後,오늘 이후,После сегодня,Después de hoy,Nach heute,Depois de hoje,Setelah hari ini,بعد اليوم

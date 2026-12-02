@@ -1,6 +1,6 @@
 import {Component, Input, OnInit, ViewChild} from '@angular/core';
 import {CubeApiService} from "../../service/cube-api.service";
-import {STColumn, STComponent} from "@delon/abc/st";
+import {STColumn, STComponent} from "@shared/component/st";
 import {CubeMeta, CubeMetaDimension, FieldType} from "../../model/cube.model";
 import {Dashboard} from "../../model/dashboard.model";
 import {CubeFilter} from "../../model/cube-query.model";

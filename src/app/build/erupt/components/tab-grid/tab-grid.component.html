@@ -1,23 +1,27 @@
+<!-- the look and the keys of the sheet view: the rows differ only in where they are saved (with the parent record) -->
 <erupt-row-grid #grid [rows]="pagedRows" [offset]="pageOffset" [fields]="fields"
-                [parentEruptName]="anchorEruptName" [operation]="operation"
-                (rowEdit)="editRow($event)" (enterLast)="enterLast($event)"></erupt-row-grid>
+                [parentEruptName]="anchorEruptName" [operation]="operation" [operationWidth]="96"
+                [widthKey]="widthKey"
+                (rowEdit)="editRow($event)" (enterLast)="enterLast($event)">
+    <a class="row-grid-add" [class.row-grid-add-off]="adding" (click)="addRow()">
+        <span nz-icon [nzType]="adding ? 'loading' : 'plus'" nzTheme="outline"></span>{{ 'global.new' | translate }}
+    </a>
+</erupt-row-grid>
 <ng-template #operation let-row let-index="index">
-    <button nz-button nzType="link" nzSize="small" type="button"
-            nz-tooltip [nzTooltipTitle]="'global.editor' | translate"
-            [class.tab-grid-rest-filled]="restFilled(row)"
-            (click)="editRow(row)">
-        <span nz-icon nzType="form" nzTheme="outline"></span>
-    </button>
-    <button nz-button nzType="link" nzSize="small" type="button"
-            nz-tooltip [nzTooltipTitle]="'global.copy' | translate"
-            (click)="copyRow(index); $event.stopPropagation()">
-        <span nz-icon nzType="copy" nzTheme="outline"></span>
-    </button>
-    <button nz-button nzType="link" nzSize="small" type="button" nzDanger
-            nz-tooltip [nzTooltipTitle]="'global.delete' | translate"
-            (click)="removeRow(index); $event.stopPropagation()">
-        <span nz-icon nzType="delete" nzTheme="outline"></span>
-    </button>
+    <span class="tab-grid-ops">
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.editor' | translate"
+           [class.tab-grid-rest-filled]="restFilled(row)" (click)="editRow(row)">
+            <span nz-icon nzType="form" nzTheme="outline"></span>
+        </a>
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.copy' | translate"
+           (click)="copyRow(index); $event.stopPropagation()">
+            <span nz-icon nzType="copy" nzTheme="outline"></span>
+        </a>
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.delete' | translate"
+           (click)="removeRow(index); $event.stopPropagation()">
+            <span nz-icon nzType="delete" nzTheme="twotone" nzTwotoneColor="#f00"></span>
+        </a>
+    </span>
 </ng-template>
 @if (rows.length > pageSize) {
     <div class="tab-grid-pagination">
@@ -25,7 +29,3 @@
                        [nzTotal]="rows.length" [nzPageSize]="pageSize" nzSize="small"></nz-pagination>
     </div>
 }
-<button nz-button nzType="dashed" nzBlock type="button" class="tab-grid-add" [nzLoading]="adding"
-        (click)="addRow()">
-    <span nz-icon nzType="plus" nzTheme="outline"></span>{{ 'global.new' | translate }}
-</button>
