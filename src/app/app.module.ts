@@ -86,7 +86,7 @@ const APP_INIT_PROVIDES = [
         BidiModule,
         AppRoutingModule
     ],
-    providers: [provideZoneChangeDetection({eventCoalescing: true}), ...INTERCEPTOR_PROVIDES, ...APP_INIT_PROVIDES, I18NService, provideNzConfig(ngZorroConfig)],
+    providers: [provideZoneChangeDetection({eventCoalescing: true, runCoalescing: true}), ...INTERCEPTOR_PROVIDES, ...APP_INIT_PROVIDES, I18NService, provideNzConfig(ngZorroConfig)],
     bootstrap: [AppComponent]
 })
 export class AppModule {

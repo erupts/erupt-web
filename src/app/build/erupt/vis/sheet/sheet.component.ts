@@ -123,40 +123,6 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         return 22 + widths.reduce((sum, width) => sum + width, 0) + 17 * (widths.length - 1);
     }
 
-    // whether a button of the table applies to the row; like the table, it reads the row of the list
-    enabled(button: STColumnButton, row: SheetRow): boolean {
-        return !button.iif || !!button.iif(row.item, button, null);
-    }
-
-    hidden(button: STColumnButton, row: SheetRow): boolean {
-        return button.iifBehavior !== "disabled" && !this.enabled(button, row);
-    }
-
-    // a button states its icon, label and class outright or per row
-    icon(button: STColumnButton, row: SheetRow): { type: string, theme?: any, twoToneColor?: string } {
-        const icon = typeof button.icon === "function" ? button.icon(row.item, button) : button.icon;
-        return typeof icon === "string" ? {type: icon} : <any>icon;
-    }
-
-    text(button: STColumnButton, row: SheetRow): string {
-        return (typeof button.text === "function" ? button.text(row.item, button) : button.text) || "";
-    }
-
-    className(button: STColumnButton, row: SheetRow): string {
-        return (typeof button.className === "function" ? (<Function>button.className)(row.item, button) : button.className) || "";
-    }
-
-    // the question a button asks before it acts (delete)
-    pop(button: STColumnButton): string {
-        return typeof button.pop === "string" ? button.pop : null;
-    }
-
-    press(button: STColumnButton, row: SheetRow) {
-        if (this.enabled(button, row)) {
-            (<Function>button.click)(row.item, null, null);
-        }
-    }
-
     get canAdd(): boolean {
         return this.power.add;
     }
@@ -258,7 +224,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
     // back to what is stored
     revert(row: SheetRow) {
         row.dirty = false;
-        this.load(row);
+        this.load([row]);
     }
 
     addRow(col?: number) {
@@ -314,40 +280,47 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         const known = new Map<any, SheetRow>();
         this.rows.filter(row => row.pk != null).forEach(row => known.set(row.pk, row));
         const drafts = this.rows.filter(row => row.pk == null);
-        this.rows = (this.data || []).map(item => {
+        const rows = (this.data || []).map(item => {
             const pk = item[this.pkCol];
             const row = known.get(pk) || {build: cloneBuild(this.template), pk, loaded: false, dirty: false, saving: false};
             row.item = item;
-            if (row.loaded && !row.dirty) {
-                this.load(row);
-            }
             return row;
-        }).concat(drafts);
+        });
+        this.load(rows.filter(row => row.loaded && !row.dirty));
+        this.rows = rows.concat(drafts);
     }
 
     // rows came near the viewport or left it: a row coming near has its record read (once) and
     // its controls take the place of the text, a row leaving gives them up again
     seen(moved: { row: SheetRow, near: boolean }[]) {
-        for (const {row, near} of moved) {
-            row.near = near;
-            if (near && !row.loaded && !row.loading && row.pk != null) {
-                this.load(row);
-            }
-        }
+        moved.forEach(({row, near}) => row.near = near);
+        this.load(moved.filter(({row, near}) => near && !row.loaded && !row.loading && row.pk != null).map(({row}) => row));
     }
 
-    // reads a record and lays it over its row
-    private load(row: SheetRow) {
-        row.loading = true;
-        this.dataService.queryEruptDataById(this.eruptName, row.pk).subscribe(data => {
-            row.loading = false;
-            if (!data || row.dirty) {
-                return;
-            }
-            this.dataHandler.objectToEruptValue(data, row.build);
-            row.loaded = true;
-            row.seen = this.raw(row);
-            row.base = this.stored(row);
+    // Reads records and lays each over its row. The rows that came into sight together are read
+    // in one call, so they turn into controls together instead of one request at a time.
+    private load(rows: SheetRow[]) {
+        if (!rows.length) {
+            return;
+        }
+        rows.forEach(row => row.loading = true);
+        this.dataService.queryEruptDataByIds(this.eruptName, rows.map(row => row.pk)).subscribe({
+            next: list => {
+                const records = new Map<string, any>((list || []).map(data => [String(data[this.pkCol]), data]));
+                for (const row of rows) {
+                    row.loading = false;
+                    const data = records.get(String(row.pk));
+                    if (!data || row.dirty) {
+                        continue;
+                    }
+                    this.dataHandler.objectToEruptValue(data, row.build);
+                    row.loaded = true;
+                    row.seen = this.raw(row);
+                    row.base = this.stored(row);
+                }
+            },
+            // left as text, and read again the next time they come into sight
+            error: () => rows.forEach(row => row.loading = false)
         });
     }
 
