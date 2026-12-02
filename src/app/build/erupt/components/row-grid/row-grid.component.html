@@ -7,7 +7,8 @@
                          [parentEruptName]="parentEruptName"></erupt-edit-type>
     }
 }
-<st [data]="lines" [columns]="columns" [columnStore]="store" [trackBy]="trackLine" [page]="page"
+<st [data]="lines" [columns]="columns" [columnStore]="store" [trackBy]="trackLine" [page]="page" [drag]="drag"
+    [class.erupt-drag-sort-grid]="!!drag"
     [bordered]="true" size="small" [responsive]="false" [resizable]="resizable" [scroll]="scroll"
     (change)="onChange($event)"
     (focusin)="activate($event)" (click)="activate($event)" (keydown.enter)="onEnter($event)"/>

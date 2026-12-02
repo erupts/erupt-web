@@ -1,5 +1,5 @@
 import {AfterViewChecked, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
-import {STColumnButton} from "@shared/component/st";
+import {STColumnButton, STDragOptions} from "@shared/component/st";
 import {DataService} from "@shared/service/data.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
@@ -74,6 +74,9 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     // the coloring rules as the user just changed them; until then, the ones this browser kept
     @Input() tints: SheetTint[];
+
+    // rows dragged into another order (a model ordered by hand); null where they are not
+    @Input() drag: STDragOptions = null;
 
     // pk of the record to open in the page's edit dialog
     @Output() onEdit = new EventEmitter<any>();
@@ -281,6 +284,26 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
                     Object.fromEntries(this.fields.cells.map((field, i) => [field.fieldName, values[i]])));
             }
         }
+    }
+
+    // Values the server changed on its own (the order of rows dragged elsewhere), by primary key: a
+    // row read already takes them as what is stored, so neither it nor its save goes back on them,
+    // whatever else is being edited in it.
+    takeStored(field: string, values: Record<string, any>) {
+        const at = this.fields.cells.findIndex(cell => cell.fieldName === field);
+        this.rows.filter(row => row.loaded && row.pk != null && String(row.pk) in values).forEach(row => {
+            const edit = row.build.eruptModel.eruptFieldModelMap.get(field)?.eruptFieldJson.edit;
+            if (!edit) {
+                return;
+            }
+            const value = values[String(row.pk)];
+            edit.$value = value;
+            if (at >= 0 && row.base) {
+                const base: any[] = JSON.parse(row.base);
+                base[at] = value;
+                row.base = JSON.stringify(base);
+            }
+        });
     }
 
     editable(row: SheetRow): boolean {

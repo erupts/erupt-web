@@ -1026,6 +1026,17 @@ export class STComponent implements AfterViewInit, OnChanges {
     // drawn inside something still zooming in (a modal opening) is measured too small, and every
     // later pass, measuring what it was given and sharing out the rest, gets back only a few pixels:
     // the columns creep wider for a second or two. They are measured anew once nothing scales them.
+    // The row in hand is cloned into the overlay, out of the table: its cells keep their widths
+    // and padding only if they are written on them, until the row is let go.
+    _pinRow(e: MouseEvent): void {
+        const tr = (e.target as HTMLElement).closest("tr");
+        if (!tr) return;
+        const cells = Array.from(tr.cells);
+        const styles = cells.map(cell => getComputedStyle(cell)).map(s => ({width: s.width, padding: s.padding}));
+        cells.forEach((cell, i) => Object.assign(cell.style, styles[i]));
+        document.addEventListener("mouseup", () => cells.forEach(cell => cell.style.width = cell.style.padding = ""), {once: true});
+    }
+
     private remeasureWhenUnscaled(): void {
         let scaled = false;
         let frames = 0;
