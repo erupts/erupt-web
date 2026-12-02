@@ -69,8 +69,8 @@
                         </div>
                     }
                     @case (editType.EMPTY) {
-                        <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                             [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                        <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                             [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         </div>
                     }
                     @case (editType.TPL) {
@@ -231,8 +231,8 @@
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
                     } @else {
-                        <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                             [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                        <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                             [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                             <ng-container [ngTemplateOutlet]="inputSe"
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
@@ -245,16 +245,16 @@
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
                     } @else {
-                        <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                             [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                        <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                             [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                             <ng-container [ngTemplateOutlet]="buttonSe"
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
                     }
                 }
                 @case (editType.PASSWORD) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                         [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                         [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -270,8 +270,8 @@
                     </div>
                 }
                 @case (editType.NUMBER) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                         [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                         [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -293,8 +293,8 @@
                     </div>
                 }
                 @case (editType.ICON) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                         [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                         [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -307,8 +307,8 @@
                     </div>
                 }
                 @case (editType.COLOR) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                         [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                         [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -374,8 +374,8 @@
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
                     } @else {
-                        <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                             [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                        <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                             [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                             <ng-container [ngTemplateOutlet]="choiceSe"
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
@@ -388,8 +388,8 @@
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
                     } @else {
-                        <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md"
-                             [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
+                        <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md"
+                             [nzLg]="cols(field).lg" [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                             <ng-container [ngTemplateOutlet]="multiChoiceSe"
                                           [ngTemplateOutletContext]="{$implicit: field}"></ng-container>
                         </div>
@@ -439,8 +439,8 @@
                     </div>
                 }
                 @case (editType.SLIDER) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -457,8 +457,8 @@
                     </div>
                 }
                 @case (editType.RATE) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -477,8 +477,8 @@
                     </div>
                 }
                 @case (editType.DATE) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title" [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
                             <erupt-date [field]="field" [size]="size" [readonly]="isReadonly(field)"></erupt-date>
@@ -486,8 +486,8 @@
                     </div>
                 }
                 @case (editType.REFERENCE_TREE) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -498,8 +498,8 @@
                     </div>
                 }
                 @case (editType.REFERENCE_TABLE) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -510,8 +510,8 @@
                     </div>
                 }
                 @case (editType.BOOLEAN) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">
@@ -631,8 +631,8 @@
                     </div>
                 }
                 @case (editType.AUTO_COMPLETE) {
-                    <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg"
-                         [nzXl]="col.xl" [nzXXl]="col.xxl">
+                    <div nz-col [nzXs]="cols(field).xs" [nzSm]="cols(field).sm" [nzMd]="cols(field).md" [nzLg]="cols(field).lg"
+                         [nzXl]="cols(field).xl" [nzXXl]="cols(field).xxl">
                         <se [label]="field.eruptFieldJson.edit.title"
                             [required]="field.eruptFieldJson.edit.notNull"
                             [optionalHelp]="field.eruptFieldJson.edit.desc">

@@ -131,6 +131,8 @@ export interface DesignerEdit {
     notNull?: boolean;
     show?: boolean;
     placeHolder?: string;
+    // columns of the form the field spans, 1 to 3 (absent: 1)
+    colSpan?: number;
     type: EditType;
     search?: { value?: boolean; };
     readonly?: { add?: boolean; edit?: boolean };

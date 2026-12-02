@@ -109,6 +109,8 @@ export interface Edit {
     readOnly: Readonly;
     // whether this field may be edited directly in the table, when the model allows it
     cellEdit?: boolean;
+    // columns of the form the field spans (1 to 3; absent from an older node: 1)
+    colSpan?: number;
     placeHolder: string;
     search: Search;
     tabType?: TabType;

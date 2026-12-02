@@ -527,6 +527,7 @@ designer.tab.form,表单配置,表單配置,Form,Form,フォーム,Form,Form,For
 designer.unselected,请先在画布中选择字段,請先在畫布中選擇字段,Select a field in the canvas,Select a field in the canvas,キャンバスでフィールドを選択してください,Select a field in the canvas,Select a field in the canvas,Select a field in the canvas,Select a field in the canvas,Select a field in the canvas,Select a field in the canvas,Select a field in the canvas
 designer.field_name,字段名,字段名,Field Name,Field Name,フィールド名,Field Name,Field Name,Field Name,Field Name,Field Name,Field Name,Field Name
 designer.field_title,标题,標題,Title,Title,タイトル,Title,Title,Title,Title,Title,Title,Title
+designer.col_span,宽度,寬度,Width,Largeur,幅,너비,Ширина,Ancho,Breite,Largura,Lebar,العرض
 designer.placeholder,占位提示,占位提示,Placeholder,Placeholder,プレースホルダー,Placeholder,Placeholder,Placeholder,Placeholder,Placeholder,Placeholder,Placeholder
 designer.field_desc,描述,描述,Description,Description,説明,Description,Description,Description,Description,Description,Description,Description
 designer.link_erupt,关联模型,關聯模型,Linked Erupt,Linked Erupt,関連モデル,Linked Erupt,Linked Erupt,Linked Erupt,Linked Erupt,Linked Erupt,Linked Erupt,Linked Erupt
@@ -535,7 +536,6 @@ designer.not_null,必填,必填,Required,Required,必須,Required,Required,Requi
 designer.searchable,支持搜索,支持搜索,Searchable,Searchable,検索可能,Searchable,Searchable,Searchable,Searchable,Searchable,Searchable,Searchable
 designer.sortable,列表可排序,列表可排序,Sortable,Sortable,ソート可能,Sortable,Sortable,Sortable,Sortable,Sortable,Sortable,Sortable
 designer.type_config,类型配置,類型配置,Type Config,Type Config,タイプ設定,Type Config,Type Config,Type Config,Type Config,Type Config,Type Config,Type Config
-designer.full_span,整行显示,整行顯示,Full Span,Full Span,全行表示,Full Span,Full Span,Full Span,Full Span,Full Span,Full Span,Full Span
 designer.min,最小值,最小值,Min,Min,最小値,Min,Min,Min,Min,Min,Min,Min
 designer.max,最大值,最大值,Max,Max,最大値,Max,Max,Max,Max,Max,Max,Max
 designer.step,步长,步長,Step,Step,ステップ,Step,Step,Step,Step,Step,Step,Step
