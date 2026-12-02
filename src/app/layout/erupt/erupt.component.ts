@@ -105,8 +105,6 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
     @ViewChild("iframeHost", {static: true})
     iframeHost: ElementRef<HTMLElement>;
 
-    themes = [];
-
     nickName: string | null = null;
 
     constructor(iconSrv: NzIconService,
@@ -138,11 +136,6 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
         // NavigationEnd, otherwise the first opened tab gets wiped and the bar shows empty
         this.reuseTabService?.clear();
         let fetchTimer: ReturnType<typeof setTimeout> | null = null;
-        // this.themes = [
-        //     {key: 'default', text: this.i18n.fanyi("theme.default")},
-        //     {key: 'dark', text: this.i18n.fanyi("theme.dark")},
-        //     {key: 'compact', text: this.i18n.fanyi("theme.compact")},
-        // ]
         router.events.subscribe(evt => {
             if (evt instanceof NavigationStart) {
                 fetchTimer = setTimeout(() => this.setFetching(true), 300);

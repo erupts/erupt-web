@@ -1,5 +1,4 @@
 import {ModuleWithProviders, NgModule, Optional, SkipSelf} from '@angular/core';
-import {DelonACLModule} from '@delon/acl';
 import {AlainThemeModule} from '@delon/theme';
 import {ALAIN_CONFIG, AlainConfig} from '@delon/util/config';
 import {ReuseTabModule, ReuseTabService, ReuseTabStrategy} from '@delon/abc/reuse-tab';
@@ -38,7 +37,7 @@ const alainConfig: AlainConfig = {
     }
 };
 
-const alainModules: any[] = [AlainThemeModule.forRoot(), DelonACLModule, ReuseTabModule];
+const alainModules: any[] = [AlainThemeModule.forRoot(), ReuseTabModule];
 const alainProvides: any[] = [{provide: ALAIN_CONFIG, useValue: alainConfig}];
 
 // Explicitly provide ReuseTabService

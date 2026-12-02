@@ -2,7 +2,6 @@ import {CommonModule} from '@angular/common';
 import {CUSTOM_ELEMENTS_SCHEMA, NgModule} from '@angular/core';
 import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
-import {DelonACLModule} from '@delon/acl';
 import {AlainThemeModule} from '@delon/theme';
 
 import {SHARED_DELON_MODULES} from './shared-delon.module';
@@ -56,7 +55,6 @@ const DIRECTIVES: any[] = [RipperDirective, SafeHtmlPipe, SafeScriptPipe, SafeUr
         RouterModule,
         ReactiveFormsModule,
         AlainThemeModule.forChild(),
-        DelonACLModule,
         ...SHARED_DELON_MODULES,
         ...SHARED_ZORRO_MODULES,
         // third libs
@@ -81,7 +79,6 @@ const DIRECTIVES: any[] = [RipperDirective, SafeHtmlPipe, SafeScriptPipe, SafeUr
         FormsModule,
         ReactiveFormsModule,
         RouterModule,
-        DelonACLModule,
         ...SHARED_DELON_MODULES,
         ...SHARED_ZORRO_MODULES,
         ...COMPONENTS,

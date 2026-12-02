@@ -13,7 +13,6 @@ import {ChartTableComponent} from './chart-table/chart-table.component';
 import {DrillComponent} from './drill/drill.component';
 import {NzResultModule} from "ng-zorro-antd/result";
 import {NzEmptyModule} from "ng-zorro-antd/empty";
-import {SGModule} from "@delon/abc/sg";
 import {NzStatisticModule} from "ng-zorro-antd/statistic";
 import {NzCascaderModule} from "ng-zorro-antd/cascader";
 import {SearchSeComponent} from "./components/search-se/search-se.component";
@@ -33,7 +32,6 @@ import {ReferenceTableComponent} from './components/reference-table/reference-ta
         SharedModule,
         NzResultModule,
         NzEmptyModule,
-        SGModule,
         NzStatisticModule,
         NzCascaderModule,
         NzPipesModule

@@ -53,7 +53,6 @@
         "@delon/abc": "^21.0.0",
         "@delon/auth": "^21.0.0",
         "@delon/cache": "^21.0.0",
-        "@delon/form": "^21.0.0",
         "@delon/theme": "^21.0.0",
         "@delon/util": "^21.0.0",
         "@fortawesome/fontawesome-free": "^7.3.1",

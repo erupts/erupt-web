@@ -47,15 +47,17 @@
                 }
                 @if (data&&data.length) {
                   <div style="padding: 12px;text-align: center;" [id]="chart.code">
-                    <div sg-container="{{data.length}}">
+                    <div nz-row [nzGutter]="32">
                       @for (d of data; track d) {
-                        <sg>
+                        <div nz-col [nzXs]="24" [nzSm]="data.length > 1 ? 12 : null" [nzMd]="data.length > 2 ? 8 : null"
+                             [nzLg]="data.length > 3 ? 6 : null" [nzXl]="data.length > 4 ? 4 : null"
+                             [nzXXl]="data.length > 5 ? 2 : null">
                           <nz-statistic style="margin-bottom: 16px;"
                             [nzValue]="d[dataKeys[0]]||0"
                             [nzTitle]="d[dataKeys[1]]"
                             [nzValueStyle]="this.chart.chartOption"
                           ></nz-statistic>
-                        </sg>
+                        </div>
                       }
                     </div>
                   </div>
