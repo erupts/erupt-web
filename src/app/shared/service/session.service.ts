@@ -49,8 +49,10 @@ export class SessionService {
             if (WindowModel.eruptEvent && WindowModel.eruptEvent.logout) {
                 WindowModel.eruptEvent.logout({userName: this.settings.user.name, token});
             }
-            this.router.navigateByUrl(this.utilsService.isTenantToken() ? "/passport/tenant" : this.tokenService.login_url);
+            const loginUrl = this.utilsService.isTenantToken() ? "/passport/tenant" : this.tokenService.login_url;
+            // cleared before leaving: the login page sends a signed-in visitor back to the app
             this.tokenService.clear();
+            this.router.navigateByUrl(loginUrl);
         };
         this.dataService.logout().subscribe({next: leave, error: leave});
     }

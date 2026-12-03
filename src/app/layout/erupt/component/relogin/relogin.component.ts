@@ -187,6 +187,8 @@ export class ReloginComponent implements OnInit, AfterViewInit, OnDestroy {
     toLoginPage(): void {
         this.cacheService.set(GlobalKeys.loginBackPath, this.router.url);
         this.modalRef.close();
+        // the expired token goes too, or the login page sends us straight back
+        this.tokenService.clear();
         this.router.navigateByUrl("/passport/login").then();
     }
 
