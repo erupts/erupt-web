@@ -1,4 +1,4 @@
 import {STModule} from '@delon/abc/st';
-import {SEModule} from "@delon/abc/se";
+import {SE_COMPONENTS} from "@shared/component/se/se.component";
 
-export const SHARED_DELON_MODULES = [STModule, SEModule];
+export const SHARED_DELON_MODULES = [STModule, ...SE_COMPONENTS];

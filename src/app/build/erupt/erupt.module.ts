@@ -53,7 +53,6 @@ import {KeyValueComponent} from "./components/key-value/key-value.component";
 import {TextareaComponent} from "./components/textarea/textarea.component";
 import {CardComponent} from './vis/card/card.component';
 import {BoardComponent} from './vis/board/board.component';
-import {TagSelectModule} from "@delon/abc/tag-select";
 import {NzCodeEditorModule} from "ng-zorro-antd/code-editor";
 import {SearchComponent} from './components/search/search.component';
 import {AutoCompleteComponent} from './components/auto-complete/auto-complete.component';
@@ -80,7 +79,6 @@ import {NzTimelineModule} from "ng-zorro-antd/timeline";
 import {NzButtonModule} from "ng-zorro-antd/button";
 import {NzSpaceModule} from "ng-zorro-antd/space";
 import {NzTooltipDirective} from "ng-zorro-antd/tooltip";
-import {SVComponent, SVContainerComponent} from "@delon/abc/sv";
 import {AiChatComponent} from "../ai/view/ai-chat/ai-chat.component";
 import {NzMenuItemComponent} from "ng-zorro-antd/menu";
 import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdown";
@@ -93,7 +91,6 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         HttpClientModule,
         EruptRoutingModule,
         DragDropModule,
-        TagSelectModule,
         NzCodeEditorModule,
         NzPipesModule,
         NzHighlightPipe,
@@ -108,8 +105,6 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         NzButtonModule,
         NzSpaceModule,
         NzTooltipDirective,
-        SVComponent,
-        SVContainerComponent,
         NzAffixModule,
         AiChatComponent,
         NzMenuItemComponent,

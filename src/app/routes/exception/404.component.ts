@@ -5,7 +5,7 @@ import {NzModalService} from "ng-zorro-antd/modal";
     standalone: false,
     selector: 'exception-404',
     template: `
-        <exception [type]="404" style="min-height: 700px; height: 80%;"></exception>`,
+        <erupt-exception status="404"/>`,
 })
 export class Exception404Component {
     constructor(@Inject(NzModalService) private modal: NzModalService) {

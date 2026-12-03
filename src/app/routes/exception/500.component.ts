@@ -6,13 +6,7 @@ import {NzModalService} from "ng-zorro-antd/modal";
     standalone: false,
     selector: 'exception-500',
     template: `
-        <exception [type]="500" style="min-height: 700px; height: 80%;">
-            <div> {{ message }}</div>
-            <!--            <button nz-button nzType="primary" style="margin-top: 16px">-->
-            <!--                <i nz-icon nzType="reload"></i>-->
-            <!--                Reload-->
-            <!--            </button>-->
-        </exception>
+        <erupt-exception status="500" [message]="message"/>
     `
 })
 export class Exception500Component {
