@@ -86,7 +86,6 @@ export class SkeletonComponent implements OnInit, OnDestroy {
 
     columns: STColumn[] = [];
 
-    scrollX: string = '0px';
 
     timer: ReturnType<typeof setInterval> | null = null;
 
@@ -188,7 +187,6 @@ export class SkeletonComponent implements OnInit, OnDestroy {
                     this.biTable.data = [];
                 } else {
                     let columns = [];
-                    let totalWidth = 0;
                     for (let column of res.columns) {
                         if (column.display) {
                             let titleWidth = Math.max(column.name.length * 14 + 32, 80);
@@ -302,11 +300,9 @@ export class SkeletonComponent implements OnInit, OnDestroy {
                                 };
                                 col.width = "160px"
                             }
-                            totalWidth += parseInt(col.width as string) || titleWidth;
                             columns.push(col);
                         }
                     }
-                    this.scrollX = totalWidth + 'px';
                     this.columns = columns;
                     this.biTable.data = res.list;
 

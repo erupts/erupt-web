@@ -2,7 +2,7 @@
   @if (biTable.columns && biTable.columns.length > 0) {
     <st [columns]="biTable.columns" [data]="biTable.data" [loading]="querying" #st
       style="margin-bottom: 12px" [ps]="biTable.size" [page]="biTable.page"
-      [scroll]="{x: (clientWidth > 768 ? biTable.columns.length * 150 : 0) + 'px'}"
+      [scroll]="{x: clientWidth > 768 ? 'fit' : '0px'}"
       [bordered]="settingSrv.layout['bordered']" [size]="'small'" >
     </st>
     <nz-pagination style="justify-content: center" nzShowSizeChanger nzShowQuickJumper

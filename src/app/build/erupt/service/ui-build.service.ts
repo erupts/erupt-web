@@ -6,7 +6,7 @@ import {CodeEditorComponent} from "../components/code-editor/code-editor.compone
 import {DataService} from "@shared/service/data.service";
 import {Inject, Injectable, TemplateRef} from "@angular/core";
 import {I18NService} from "@core";
-import {STColumn, STData} from "@shared/component/st";
+import {STColumn, STData, titleTextWidth} from "@shared/component/st";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzImageService} from "ng-zorro-antd/image";
@@ -28,18 +28,9 @@ export class UiBuildService {
     static readonly STATISTIC_KEY = "eruptStatistic";
 
 
-    private static measureCtx: CanvasRenderingContext2D;
-
-    // Measure the real rendered pixel width of a header title. A fixed per-character
-    // estimate is only right for CJK; Latin/Cyrillic glyphs are proportional, which
-    // made columns too wide or narrow enough to wrap in non-Chinese locales.
+    // the rendered width of a header title in the language shown (a per-character guess is only right for CJK)
     static measureTitle(title: string): number {
-        if (!UiBuildService.measureCtx) {
-            UiBuildService.measureCtx = document.createElement("canvas").getContext("2d");
-            // .ant-table thead th renders at 14px / font-weight 500
-            UiBuildService.measureCtx.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
-        }
-        return Math.ceil(UiBuildService.measureCtx.measureText(title).width);
+        return titleTextWidth(title);
     }
 
     // Derive the table's scroll-x from the actual column widths instead of a
@@ -102,9 +93,6 @@ export class UiBuildService {
         for (let view of views) {
             // measured text + horizontal cell padding (8px x 2 at small size) + slack
             let titleWidth: number = UiBuildService.measureTitle(view.title) + 26;
-            if (titleWidth > 280) {
-                titleWidth = 280;
-            }
             if (view.sortable) {
                 titleWidth += 20;
             }

@@ -26,6 +26,19 @@ export interface STColumnSourceProcessOptions {
 
 // Turns the columns a host declares into the ones the table draws: defaults filled in, the
 // conditional ones left out, and the titles laid out in rows where columns share a title.
+
+let measure: CanvasRenderingContext2D;
+
+// The width the text of a column title takes as the header draws it (14px, weight 500), in the
+// language it is shown in
+export function titleTextWidth(text: string): number {
+    if (!measure) {
+        measure = document.createElement("canvas").getContext("2d")!;
+        measure.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
+    }
+    return Math.ceil(measure.measureText(text.replace(/<[^>]*>/g, "")).width);
+}
+
 @Injectable()
 export class STColumnSource {
     private readonly dom = inject(DomSanitizer);
@@ -247,6 +260,14 @@ export class STColumnSource {
                 item._width = item.width;
                 item.width = `${item.width}px`;
             }
+            // Never narrower than its title, in any language: the text, the padding and the marks
+            // beside it. A width declared, or dragged and kept, below that is raised to it.
+            const least = title.text ? titleTextWidth(title.text) + 26 + (item.sort ? 20 : 0)
+                + (item.filter ? 20 : 0) + (title.optionalHelp ? 18 : 0) : 0;
+            if (least && typeof item.width === "string" && item.width.endsWith("px") && parseFloat(item.width) < least) {
+                item._width = least;
+                item.width = `${least}px`;
+            }
             item._left = false;
             item._right = false;
             item.safeType = item.safeType ?? options.safeType;
@@ -262,6 +283,8 @@ export class STColumnSource {
                 ...options.resizable,
                 ...(typeof item.resizable === "boolean" ? ({disabled: !item.resizable} as STResizable) : item.resizable)
             };
+            item.resizable.minWidth = Math.max(item.resizable.minWidth ?? 60, least);
+            item.resizable.maxWidth = Math.max(item.resizable.maxWidth ?? 360, least);
             return item;
         };
 

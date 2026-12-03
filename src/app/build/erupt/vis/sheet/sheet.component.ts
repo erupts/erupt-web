@@ -1,5 +1,6 @@
 import {AfterViewChecked, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
-import {STColumnButton, STDragOptions} from "@shared/component/st";
+import {STColumnButton, STDragOptions, titleTextWidth} from "@shared/component/st";
+import {I18NService} from "@core";
 import {DataService} from "@shared/service/data.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
@@ -185,6 +186,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     constructor(private dataService: DataService,
                 private dataHandler: DataHandlerService,
+                private i18n: I18NService,
                 private host: ElementRef<HTMLElement>) {
     }
 
@@ -203,7 +205,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     // As wide as the widest row of buttons on screen, so the column holds no room nobody uses;
     // never narrower than its title. Until a row is drawn, as wide as the buttons are reckoned.
     get operationWidth(): number {
-        return Math.max(30 + Math.max(this.opsWidth, this.reckonedOpsWidth), 64);
+        return Math.max(30 + Math.max(this.opsWidth, this.reckonedOpsWidth), titleTextWidth(this.i18n.fanyi("table.operation")) + 26);
     }
 
     // What the buttons of a row should take: the table's own, or save and reset, which take their
