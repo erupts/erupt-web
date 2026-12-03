@@ -30,7 +30,7 @@
                 </button>
             </nz-badge>
             <nz-divider nzType="vertical"></nz-divider>
-            <button nz-button [nzLoading]="previewLoading" (click)="preview()">
+            <button nz-button class="toolbar-preview" [nzLoading]="previewLoading" (click)="preview()">
                 <span nz-icon nzType="eye"></span>
                 {{ 'designer.preview' | translate }}
             </button>
@@ -86,8 +86,17 @@
 
         <!-- Canvas -->
         <div class="designer-canvas-wrap" (click)="deselect()">
-            <div class="designer-canvas" id="designer-canvas" cdkDropList
+            <!-- the sheet of paper the form is drawn on: its title, then its fields -->
+            <div class="canvas-paper">
+            <div class="canvas-head" (click)="$event.stopPropagation(); formConfigVisible = true">
+                <div class="canvas-title">{{ form.erupt.name || ('designer.erupt_name' | translate) }}</div>
+                @if (form.erupt.desc) {
+                    <div class="canvas-desc">{{ form.erupt.desc }}</div>
+                }
+            </div>
+            <div class="designer-canvas" id="designer-canvas" cdkDropList #canvasEl
                  [class.canvas-default-mode]="form.erupt.layout?.formSize !== formSize.FULL_LINE"
+                 [class.canvas-resizing]="!!resizing"
                  [cdkDropListOrientation]="form.erupt.layout?.formSize === formSize.FULL_LINE ? 'vertical' : 'mixed'"
                  [cdkDropListData]="form.fields" (cdkDropListDropped)="drop($event)">
                 @if (form.fields.length === 0 && !paletteDragging) {
@@ -113,8 +122,10 @@
                     </div>
                 }
                 @for (field of form.fields; track field.key) {
+                    @let cols = span(field);
                     <div class="canvas-field" cdkDrag [class.selected]="selected === field"
-                         [class.field-third]="!fullLine(field)"
+                         [class.field-span-1]="cols === 1" [class.field-span-2]="cols === 2"
+                         [class.field-resizing]="resizing === field"
                          (click)="select(field, $event)">
                         @if (field.edit.type === editType.DIVIDE) {
                             <nz-divider [nzText]="field.edit.title" nzOrientation="left"
@@ -137,7 +148,8 @@
                                 @if (field.edit.notNull) {
                                     <span class="required">*</span>
                                 }
-                                {{ field.edit.title }}
+                                <span class="field-title">{{ field.edit.title }}</span>
+                                <span class="field-name">{{ field.fieldName }}</span>
                             </div>
                             <div class="field-control">
                                 @switch (field.edit.type) {
@@ -260,7 +272,6 @@
                                 }
                             </div>
                         }
-                        <span class="field-type-badge">{{ field.fieldName }} · {{ field.edit.type }}</span>
                         <div class="field-actions">
                             <button nz-button nzType="text" nzSize="small" [title]="'global.copy' | translate"
                                     (click)="copyField(field, $event)">
@@ -272,14 +283,33 @@
                                 <span nz-icon nzType="delete"></span>
                             </button>
                         </div>
+                        @if (resizable(field)) {
+                            <!-- the right edge: dragged, it snaps the field to one, two or three columns -->
+                            <div class="field-resize" (mousedown)="startResize(field, $event, canvasEl)"
+                                 (click)="$event.stopPropagation()">
+                                <span class="field-resize-bar"></span>
+                                @if (resizing === field) {
+                                    <span class="field-resize-tip">{{ cols }} / 3</span>
+                                }
+                            </div>
+                        }
                     </div>
                 }
+            </div>
             </div>
         </div>
 
         <!-- Property panel: field properties -->
         <div class="designer-props">
-            <div class="props-header">{{ 'designer.tab.field' | translate }}</div>
+            <div class="props-header">
+                @if (selected) {
+                    <span class="props-type-icon" nz-icon [nzType]="mockIcon(selected.edit.type)"></span>
+                    <span class="props-type">{{ typeLabel(selected.edit.type) | translate }}</span>
+                    <span class="props-field-name">{{ selected.fieldName }}</span>
+                } @else {
+                    {{ 'designer.tab.field' | translate }}
+                }
+            </div>
             <div class="props-body">
                 @if (!selected) {
                     <div class="props-empty">
@@ -298,6 +328,24 @@
                             <input nz-input [(ngModel)]="selected.edit.title"
                                    (ngModelChange)="titleChange(selected)"/>
                         </div>
+                        @if (resizable(selected)) {
+                            <div class="prop-item">
+                                <label>{{ 'designer.col_span' | translate }}</label>
+                                <nz-radio-group class="prop-span" nzButtonStyle="solid" nzSize="small"
+                                                [ngModel]="span(selected)" (ngModelChange)="setSpan(selected, $event)">
+                                    @for (n of [1, 2, 3]; track n) {
+                                        <label nz-radio-button [nzValue]="n">
+                                            <span class="span-mark">
+                                                @for (c of [1, 2, 3]; track c) {
+                                                    <i [class.on]="c <= n"></i>
+                                                }
+                                            </span>
+                                            {{ n }}/3
+                                        </label>
+                                    }
+                                </nz-radio-group>
+                            </div>
+                        }
                         @if (selected.edit.type !== editType.DIVIDE) {
                             <div class="prop-item">
                                 <label>{{ 'designer.placeholder' | translate }}</label>
@@ -347,13 +395,6 @@
 
                             <!-- Type-specific config -->
                             @switch (selected.edit.type) {
-                                @case (editType.INPUT) {
-                                    <div class="prop-switch">
-                                        <label>{{ 'designer.full_span' | translate }}</label>
-                                        <nz-switch nzSize="small" [(ngModel)]="selected.edit.inputType!.fullSpan"
-                                                   (ngModelChange)="saveDraft()"></nz-switch>
-                                    </div>
-                                }
                                 @case (editType.TEXTAREA) {
                                     <nz-divider [nzText]="'designer.type_config' | translate"
                                                 nzOrientation="left" nzPlain></nz-divider>

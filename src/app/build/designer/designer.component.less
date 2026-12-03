@@ -14,42 +14,75 @@
     background: var(--erupt-bg-layout, #f0f2f5);
 }
 
-// ---------------- Toolbar (style aligned with the cube-puzzle-dashboard header) ----------------
+// ---------------- Toolbar ----------------
+@primary: var(--ant-primary-color, #1890ff);
+@tint: color-mix(in srgb, var(--ant-primary-color, #1890ff) 8%, transparent);
+@tint-strong: color-mix(in srgb, var(--ant-primary-color, #1890ff) 16%, transparent);
+@line: var(--ant-border-color-split, rgba(5, 5, 5, .06));
+@muted: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+// the gap between the columns of the canvas, and the width of one of the three
+@gap: 8px;
+@col: calc((100% - 2 * @gap) / 3);
+
 .designer-toolbar {
-    height: 50px;
+    height: 52px;
     flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 12px;
+    padding: 0 16px;
     background: var(--erupt-bg-container, #fff);
-    border-bottom: 1px solid var(--ant-border-color-split);
+    border-bottom: 1px solid @line;
     z-index: 10;
 
     .header-left {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 10px;
+        min-width: 0;
 
         .toolbar-back {
-            margin-right: -2px;
+            margin-right: -4px;
         }
 
         .toolbar-logo {
-            font-size: 22px;
-            color: var(--ant-primary-color, #1890ff);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            font-size: 16px;
+            color: @primary;
+            background: @tint-strong;
+            border-radius: 4px;
         }
 
         .toolbar-name {
-            padding: 0 4px;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: 600;
             color: var(--erupt-text, #262626);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .toolbar-dirty {
-            font-size: 11px;
-            color: #faad14;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 1px 8px;
+            font-size: 12px;
+            color: #d48806;
+            background: rgba(250, 173, 20, .12);
+            border-radius: 4px;
+
+            &::before {
+                content: "";
+                width: 6px;
+                height: 6px;
+                background: #faad14;
+                border-radius: 50%;
+            }
         }
     }
 
@@ -59,14 +92,33 @@
         gap: 8px;
 
         .toolbar-count {
+            padding: 1px 8px;
             font-size: 12px;
-            color: var(--erupt-text-tertiary, rgba(0, 0, 0, .4));
+            color: @muted;
+            background: var(--erupt-bg-layout, #f5f5f5);
+            border-radius: 4px;
         }
 
-        // Group divider line — reduce default margin to make groups more compact
         nz-divider {
             height: 18px;
             margin: 0 2px;
+        }
+
+        // the settings buttons are quiet: no frame until pointed at
+        .ant-btn:not(.ant-btn-primary):not(.ant-btn-text):not(.toolbar-preview) {
+            border-color: transparent;
+            background: transparent;
+            box-shadow: none;
+            color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+
+            &:hover {
+                color: @primary;
+                background: @tint;
+            }
+        }
+
+        .ant-btn {
+            border-radius: 4px;
         }
     }
 }
@@ -80,71 +132,99 @@
 
 // Left component palette
 .designer-palette {
-    width: 232px;
+    width: 260px;
     flex-shrink: 0;
     background: var(--erupt-bg-container, #fff);
-    border-right: 1px solid var(--ant-border-color-split);
+    border-right: 1px solid @line;
     overflow-y: auto;
-    padding: 12px;
+    padding: 14px 12px;
 
     .palette-search {
-        margin-bottom: 12px;
+        margin-bottom: 14px;
+        border-radius: 4px;
     }
 
     .palette-group {
-        margin-bottom: 16px;
+        margin-bottom: 18px;
 
         .palette-group-title {
-            font-size: 12px;
-            color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+            padding-left: 2px;
             margin-bottom: 8px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: @muted;
         }
 
         .palette-items {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            gap: 6px;
         }
 
         .palette-item {
             display: flex;
             align-items: center;
-            gap: 6px;
-            padding: 7px 10px;
+            gap: 8px;
+            padding: 6px 8px;
             font-size: 12px;
-            background: var(--erupt-bg-spotlight, #fafafa);
-            border: 1px solid var(--ant-border-color-split);
+            color: var(--erupt-text, rgba(0, 0, 0, .85));
+            background: var(--erupt-bg-layout, #f6f7f9);
+            border: 1px solid transparent;
             border-radius: 4px;
             cursor: grab;
             user-select: none;
-            transition: all .2s;
+            transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
             white-space: nowrap;
             overflow: hidden;
 
             [nz-icon] {
-                color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                width: 22px;
+                height: 22px;
+                font-size: 13px;
+                color: @primary;
+                background: var(--erupt-bg-container, #fff);
+                border-radius: 2px;
+                box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+                transition: inherit;
+            }
+
+            .palette-item-label {
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
 
             &:hover {
-                color: var(--ant-primary-color, #1890ff);
-                border-color: var(--ant-primary-color, #1890ff);
+                color: @primary;
+                border-color: color-mix(in srgb, var(--ant-primary-color, #1890ff) 35%, transparent);
+                background: var(--erupt-bg-container, #fff);
+                box-shadow: 0 2px 6px -2px rgba(0, 0, 0, .1);
 
                 [nz-icon] {
-                    color: var(--ant-primary-color, #1890ff);
+                    color: #fff;
+                    background: @primary;
                 }
             }
 
             &.palette-item-disabled {
                 cursor: not-allowed;
-                opacity: .45;
-                background: var(--erupt-bg-spotlight, #f5f5f5);
+                opacity: .4;
 
                 &:hover {
                     color: inherit;
-                    border-color: var(--ant-border-color-split);
+                    border-color: transparent;
+                    background: var(--erupt-bg-layout, #f6f7f9);
+                    transform: none;
+                    box-shadow: none;
 
                     [nz-icon] {
-                        color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+                        color: @muted;
+                        background: var(--erupt-bg-container, #fff);
                     }
                 }
             }
@@ -157,32 +237,92 @@
     flex: 1;
     min-width: 0;
     overflow-y: auto;
-    padding: 16px;
-    background-image: linear-gradient(rgba(226, 232, 240, .8) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(226, 232, 240, .8) 1px, transparent 1px);
-    background-size: 20px 20px;
+    padding: 24px;
+    background-color: var(--erupt-bg-layout, #f5f6f8);
+    background-image: radial-gradient(color-mix(in srgb, var(--erupt-text, #000) 12%, transparent) 1px, transparent 1px);
+    background-size: 16px 16px;
 
-    .designer-canvas {
-        max-width: 720px;
+    .canvas-paper {
+        display: flex;
+        flex-direction: column;
+        max-width: 880px;
         min-height: calc(100% - 2px);
         margin: 0 auto;
         background: var(--erupt-bg-container, #fff);
-        border-radius: 6px;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 1px 6px -1px rgba(0, 0, 0, .02), 0 2px 4px 0 rgba(0, 0, 0, .02);
-        padding: 8px;
-        // Align form size: non-full-row fields render in two columns under DEFAULT size
+        border: 1px solid @line;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -16px rgba(0, 0, 0, .12);
+        overflow: hidden;
+    }
+
+    // the form's own title: a click opens the form settings
+    .canvas-head {
+        position: relative;
+        padding: 22px 28px 18px;
+        border-bottom: 1px solid @line;
+        cursor: pointer;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: @primary;
+        }
+
+        .canvas-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--erupt-text, rgba(0, 0, 0, .88));
+        }
+
+        .canvas-desc {
+            margin-top: 4px;
+            font-size: 13px;
+            color: @muted;
+        }
+
+        &:hover .canvas-title {
+            color: @primary;
+        }
+    }
+
+    .designer-canvas {
+        position: relative;
+        flex: 1;
+        padding: 16px 16px 24px;
         display: flex;
         flex-wrap: wrap;
         align-content: flex-start;
-        gap: 4px;
+        gap: @gap;
+
+        // while an edge is dragged, the three columns it snaps to show through
+        &.canvas-resizing {
+            cursor: col-resize;
+            user-select: none;
+
+            &::before {
+                content: "";
+                position: absolute;
+                inset: 16px;
+                pointer-events: none;
+                background: linear-gradient(90deg,
+                @tint 0 @col, transparent 0 calc(@col + @gap),
+                @tint 0 calc(@col * 2 + @gap), transparent 0 calc(@col * 2 + @gap * 2),
+                @tint 0);
+                border-radius: 4px;
+            }
+        }
     }
 
     // Drop placeholder shown when dragging in from the component palette
     .palette-item.cdk-drag-placeholder {
         width: 100%;
-        height: 75px;
-        border: 1px dashed var(--ant-primary-color, #1890ff);
-        background: var(--ant-primary-1, #e6f7ff);
+        height: 72px;
+        border: 1.5px dashed @primary;
+        background: @tint;
         border-radius: 4px;
         opacity: 1;
 
@@ -191,9 +331,8 @@
         }
     }
 
-    // Third-width placeholder for non-full-line types when canvas is in DEFAULT (multi-column) mode
     .designer-canvas.canvas-default-mode .palette-item.palette-item-third.cdk-drag-placeholder {
-        width: calc((100% - 8px) / 3);
+        width: @col;
     }
 
     .canvas-empty {
@@ -207,8 +346,8 @@
         .canvas-empty-ghost {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            opacity: .5;
+            gap: 10px;
+            opacity: .55;
 
             .ghost-row {
                 display: flex;
@@ -216,21 +355,21 @@
                 gap: 6px;
 
                 &--full { width: 100%; }
-                &--half { width: calc(50% - 4px); }
+                &--half { width: calc(50% - 5px); }
             }
 
             .ghost-label {
-                height: 12px;
-                width: 56px;
-                background: var(--erupt-fill, #c8d0da);
-                border-radius: 3px;
+                height: 10px;
+                width: 64px;
+                background: var(--erupt-fill, #dde2e8);
+                border-radius: 2px;
             }
 
             .ghost-input {
                 height: 32px;
-                background: var(--erupt-bg-layout, #f0f2f5);
-                border: 1px dashed var(--erupt-fill, #c8d0da);
-                border-radius: 4px;
+                background: var(--erupt-bg-layout, #f5f6f8);
+                border: 1px dashed var(--erupt-fill, #cfd6de);
+                border-radius: 2px;
 
                 &--textarea { height: 64px; }
             }
@@ -240,62 +379,114 @@
     .canvas-field {
         position: relative;
         width: 100%;
-        padding: 8px 12px;
-        border: 1px solid transparent;
+        padding: 10px 14px 12px;
+        background: var(--erupt-bg-container, #fff);
+        border: 1px dashed transparent;
         border-radius: 4px;
         cursor: move;
-        transition: border-color .2s, background .2s;
+        transition: border-color .15s, background .15s, box-shadow .15s;
 
-        // Non-full-row fields under DEFAULT form size: aligned to real-render colRules[3], three columns per row (gap 4px → two gaps total 8px)
-        &.field-third {
-            width: calc((100% - 8px) / 3);
+        &.field-span-1 {
+            width: @col;
+        }
+
+        &.field-span-2 {
+            width: calc(@col * 2 + @gap);
         }
 
         .field-label {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            min-width: 0;
+            margin-bottom: 6px;
             font-size: 13px;
-            margin-bottom: 4px;
+            font-weight: 500;
             color: var(--erupt-text, rgba(0, 0, 0, .85));
 
             .required {
                 color: #ff4d4f;
-                margin-right: 2px;
+                margin-right: -4px;
+            }
+
+            .field-title {
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            // the column behind the field, shown while it is pointed at or chosen
+            .field-name {
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+                font-size: 11px;
+                font-weight: 400;
+                color: var(--erupt-text-quaternary, rgba(0, 0, 0, .3));
+                white-space: nowrap;
+                opacity: 0;
+                transition: opacity .15s;
             }
         }
 
+        // the controls are pictures of the form, not to be used: drawn as they look live, not greyed out
         .field-control {
             pointer-events: none;
+
+            // (the inside of a select or a picker is the child component's: reached through ng-deep)
+            ::ng-deep .ant-select-disabled .ant-select-selector,
+            ::ng-deep .ant-picker-disabled,
+            ::ng-deep .ant-input-number-disabled {
+                color: var(--erupt-text-quaternary, rgba(0, 0, 0, .3)) !important;
+                background: var(--erupt-bg-container, #fff) !important;
+                border-color: var(--erupt-border, #e5e7eb) !important;
+                cursor: inherit !important;
+            }
+
+            .ant-input[disabled],
+            .ant-input-affix-wrapper-disabled,
+            .ant-input-number-disabled,
+            .ant-picker-disabled,
+            .ant-select-disabled .ant-select-selector,
+            .ant-btn[disabled] {
+                color: var(--erupt-text-quaternary, rgba(0, 0, 0, .3)) !important;
+                background: var(--erupt-bg-container, #fff) !important;
+                border-color: var(--erupt-border, #e5e7eb) !important;
+                cursor: inherit !important;
+            }
+
+            .ant-input-affix-wrapper-disabled .ant-input[disabled] {
+                border-color: transparent !important;
+            }
+
+            ::ng-deep .ant-switch-disabled,
+            ::ng-deep .ant-slider-disabled,
+            ::ng-deep .ant-rate-disabled,
+            .ant-radio-wrapper-disabled,
+            .ant-checkbox-wrapper-disabled {
+                opacity: 1;
+                cursor: inherit;
+            }
         }
 
-        .field-type-badge {
-            position: absolute;
-            right: 8px;
-            bottom: 4px;
-            font-size: 10px;
-            color: var(--erupt-text-quaternary, rgba(0, 0, 0, .25));
-            opacity: 0;
-            transition: opacity .2s;
-        }
 
-        // Hover action button group, same as item-actions in puzzle-item
         .field-actions {
             position: absolute;
-            top: 5px;
-            right: 5px;
+            top: -12px;
+            right: 10px;
             z-index: 10;
             display: flex;
-            gap: 4px;
+            gap: 2px;
             background: var(--erupt-bg-elevated, #fff);
-            border: 1px solid var(--ant-border-color-split);
+            border: 1px solid @line;
             padding: 2px;
-            border-radius: 6px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+            border-radius: 2px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
             opacity: 0;
             visibility: hidden;
-            transition: all .2s;
+            transition: opacity .15s;
 
             button {
-                width: 24px;
-                height: 24px;
+                width: 22px;
+                height: 22px;
                 display: flex;
                 align-items: center;
                 justify-content: center;
@@ -304,30 +495,73 @@
             }
         }
 
+        // the right edge a field is widened or narrowed by
+        .field-resize {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: -6px;
+            z-index: 3;
+            width: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: col-resize;
+
+            .field-resize-bar {
+                width: 4px;
+                height: 28px;
+                background: @primary;
+                border: 1px solid var(--erupt-bg-container, #fff);
+                border-radius: 3px;
+                opacity: 0;
+                transition: opacity .15s, height .15s;
+            }
+
+            &:hover .field-resize-bar {
+                height: 40px;
+            }
+
+            .field-resize-tip {
+                position: absolute;
+                top: 50%;
+                left: 14px;
+                transform: translateY(-50%);
+                padding: 1px 6px;
+                font-size: 11px;
+                color: #fff;
+                white-space: nowrap;
+                background: rgba(0, 0, 0, .75);
+                border-radius: 4px;
+            }
+        }
+
         &:hover {
-            border-color: var(--erupt-border, #d9d9d9);
+            border-color: color-mix(in srgb, var(--ant-primary-color, #1890ff) 45%, transparent);
+            background: color-mix(in srgb, var(--ant-primary-color, #1890ff) 3%, var(--erupt-bg-container, #fff));
 
             .field-actions {
                 opacity: 1;
                 visibility: visible;
             }
 
-            .field-type-badge {
+            .field-resize-bar, .field-label .field-name {
                 opacity: 1;
             }
         }
 
-        &.selected {
-            border-color: var(--ant-primary-color, #1890ff);
-            background: var(--ant-primary-1, #e6f7ff);
-            box-shadow: inset 3px 0 0 var(--ant-primary-color, #1890ff);
+        &.selected, &.field-resizing {
+            border: 1px solid @primary;
+            border-style: solid;
+            background: color-mix(in srgb, var(--ant-primary-color, #1890ff) 4%, var(--erupt-bg-container, #fff));
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--ant-primary-color, #1890ff) 12%, transparent);
 
             .field-actions {
                 opacity: 1;
                 visibility: visible;
             }
 
-            .field-type-badge {
+            .field-resize-bar, .field-label .field-name {
                 opacity: 1;
             }
         }
@@ -340,9 +574,9 @@
         gap: 8px;
         height: 64px;
         color: var(--erupt-text-quaternary, rgba(0, 0, 0, .25));
-        background: var(--erupt-bg-spotlight, #fafafa);
+        background: var(--erupt-bg-layout, #fafafa);
         border: 1px dashed var(--erupt-border, #d9d9d9);
-        border-radius: 4px;
+        border-radius: 2px;
         font-size: 12px;
     }
 
@@ -352,17 +586,17 @@
         gap: 8px;
         padding: 8px 12px;
         font-size: 12px;
-        color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
-        background: var(--erupt-bg-spotlight, #fafafa);
-        border: 1px solid var(--ant-border-color-split);
-        border-left: 3px solid var(--ant-primary-color, #1890ff);
-        border-radius: 4px;
+        color: @muted;
+        background: var(--erupt-bg-layout, #fafafa);
+        border: 1px solid @line;
+        border-left: 3px solid @primary;
+        border-radius: 2px;
     }
 
     .mock-color-block {
         width: 32px;
         height: 22px;
-        border-radius: 3px;
+        border-radius: 4px;
         border: 1px solid var(--erupt-border, #d9d9d9);
         background: linear-gradient(135deg, #1890ff 0%, #722ed1 100%);
     }
@@ -385,32 +619,43 @@
 // Shared property form styles for field properties and form config (form config renders in a drawer overlay, must apply globally)
 .prop-form-rules() {
     .prop-item {
-        margin-bottom: 12px;
+        margin-bottom: 14px;
 
         > label {
             display: block;
             font-size: 12px;
+            font-weight: 500;
             color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
-            margin-bottom: 4px;
+            margin-bottom: 6px;
         }
     }
 
     .prop-switches {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 8px 16px;
-        margin-bottom: 12px;
+        gap: 6px;
+        margin-bottom: 14px;
     }
 
     .prop-switch {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        padding: 6px 10px;
+        background: var(--erupt-bg-layout, #f7f8fa);
+        border-radius: 2px;
 
         > label {
             font-size: 12px;
             color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
         }
+    }
+
+    nz-divider.ant-divider-with-text {
+        margin: 18px 0 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--erupt-text, rgba(0, 0, 0, .85));
     }
 }
 
@@ -421,32 +666,102 @@
     display: flex;
     flex-direction: column;
     background: var(--erupt-bg-container, #fff);
-    border-left: 1px solid var(--ant-border-color-split);
+    border-left: 1px solid @line;
 
     .props-header {
         flex-shrink: 0;
-        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 52px;
+        padding: 0 16px;
+        font-size: 14px;
         font-weight: 600;
-        border-bottom: 1px solid var(--ant-border-color-split);
+        border-bottom: 1px solid @line;
+
+        .props-type-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            font-size: 14px;
+            color: @primary;
+            background: @tint-strong;
+            border-radius: 4px;
+        }
+
+        .props-field-name {
+            margin-left: auto;
+            max-width: 110px;
+            padding: 1px 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 11px;
+            font-weight: 400;
+            color: @muted;
+            background: var(--erupt-bg-layout, #f5f5f5);
+            border-radius: 4px;
+        }
     }
 
     .props-body {
         flex: 1;
         min-height: 0;
         overflow-y: auto;
-        padding: 12px 16px;
+        padding: 16px;
     }
 
     .props-empty {
         display: flex;
         flex-direction: column;
         align-items: center;
-        padding: 48px 0;
-        color: var(--erupt-text-quaternary, rgba(0, 0, 0, .25));
+        padding: 64px 16px;
+        text-align: center;
+        color: var(--erupt-text-quaternary, rgba(0, 0, 0, .3));
 
         .props-empty-icon {
-            font-size: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
             margin-bottom: 12px;
+            font-size: 22px;
+            color: @primary;
+            background: @tint;
+            border-radius: 4px;
+        }
+    }
+
+    // the width of a field: three buttons, each drawing the columns it takes
+    .prop-span {
+        display: flex;
+
+        label {
+            flex: 1;
+            text-align: center;
+        }
+
+        .span-mark {
+            display: inline-flex;
+            gap: 2px;
+            margin-right: 4px;
+            vertical-align: -1px;
+
+            i {
+                width: 5px;
+                height: 10px;
+                border-radius: 1px;
+                background: currentColor;
+                opacity: .25;
+
+                &.on {
+                    opacity: 1;
+                }
+            }
         }
     }
 
@@ -490,7 +805,7 @@
             margin-bottom: 10px;
             background: var(--erupt-bg-spotlight, #fafafa);
             border: 1px solid var(--ant-border-color-split);
-            border-radius: 6px;
+            border-radius: 2px;
 
             .vis-card-header {
                 display: flex;
@@ -540,7 +855,8 @@
             gap: 6px;
         }
         &.palette-item {
-            height: 75px;
+            height: 72px;
+            border-radius: 4px;
         }
     }
 

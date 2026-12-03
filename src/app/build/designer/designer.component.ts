@@ -608,6 +608,58 @@ export class DesignerComponent implements OnInit, OnDestroy {
         return DesignerComponent.FULL_LINE_TYPES.has(field.edit.type);
     }
 
+    // whether the width of a field is the user's to choose: a naturally full-width type is not
+    resizable(field: DesignerField): boolean {
+        return this.form.erupt.layout?.formSize !== FormSize.FULL_LINE
+            && !DesignerComponent.FULL_LINE_TYPES.has(field.edit.type);
+    }
+
+    // the columns of the three a field takes on the canvas
+    span(field: DesignerField): number {
+        if (this.fullLine(field)) return 3;
+        return Math.min(Math.max(Math.floor(field.edit.colSpan) || 1, 1), 3);
+    }
+
+    setSpan(field: DesignerField, span: number): void {
+        if (field.edit.inputType?.fullSpan) field.edit.inputType.fullSpan = false;
+        if (this.span(field) === span) return;
+        field.edit.colSpan = span === 1 ? undefined : span;
+        this.saveDraft();
+    }
+
+    // the field whose right edge is being dragged
+    resizing: DesignerField | null = null;
+
+    // Dragging the right edge of a field snaps its width to one, two or three columns of the canvas
+    startResize(field: DesignerField, event: MouseEvent, canvas: HTMLElement): void {
+        event.preventDefault();
+        event.stopPropagation();
+        this.select(field);
+        const box = (event.target as HTMLElement).closest(".canvas-field") as HTMLElement;
+        const left = box.getBoundingClientRect().left;
+        const style = getComputedStyle(canvas);
+        const gap = parseFloat(style.columnGap) || 0;
+        const inner = canvas.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const column = (inner - gap * 2) / 3;
+        this.resizing = field;
+        const move = (e: MouseEvent) => {
+            const width = e.clientX - left;
+            const span = Math.min(Math.max(Math.round((width + gap) / (column + gap)), 1), 3);
+            if (span !== this.span(field)) {
+                if (field.edit.inputType?.fullSpan) field.edit.inputType.fullSpan = false;
+                field.edit.colSpan = span === 1 ? undefined : span;
+            }
+        };
+        const up = () => {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", up);
+            this.resizing = null;
+            this.saveDraft();
+        };
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", up);
+    }
+
     // whether a palette item type is naturally full-width (used to style the drag placeholder)
     paletteItemFullLine(type: EditType): boolean {
         return DesignerComponent.FULL_LINE_TYPES.has(type);
@@ -631,6 +683,16 @@ export class DesignerComponent implements OnInit, OnDestroy {
             }
         }
         return "appstore";
+    }
+
+    // the palette's name of a type (an i18n key), shown at the head of the property panel
+    typeLabel(type: EditType): string {
+        for (let group of this.paletteGroups) {
+            for (let item of group.items) {
+                if (item.type === type) return item.label;
+            }
+        }
+        return type;
     }
 
     // checkVis: validate multi-view completeness only on publish (code gen/preview should not be blocked by incomplete vis)

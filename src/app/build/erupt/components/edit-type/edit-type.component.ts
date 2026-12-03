@@ -59,6 +59,9 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     //UI
     @Input() col = colRules[3];
 
+    // the columns of each span, worked out once per form width
+    private spanned = new WeakMap<object, Record<number, typeof colRules[1]>>();
+
     //UI
     @Input() size: "large" | "small" | "default" = "large";
 
@@ -146,6 +149,21 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 @Inject(NzModalService) private modal: NzModalService,
                 @Inject(NzMessageService) private msg: NzMessageService,
                 private imageService: NzImageService) {
+    }
+
+    // The grid a field takes: the form's own, times the columns it spans (edit.colSpan, 1 to 3),
+    // never more than the row
+    cols(field: EruptFieldModel): typeof colRules[1] {
+        const span = Math.min(Math.max(Math.floor(field.eruptFieldJson.edit.colSpan) || 1, 1), 3);
+        if (span === 1) {
+            return this.col;
+        }
+        let bySpan = this.spanned.get(this.col);
+        if (!bySpan) {
+            this.spanned.set(this.col, bySpan = {});
+        }
+        return bySpan[span] ??= <typeof colRules[1]>Object.fromEntries(
+            Object.entries(this.col).map(([size, width]) => [size, Math.min(<number>width * span, 24)]));
     }
 
     ngOnInit() {
