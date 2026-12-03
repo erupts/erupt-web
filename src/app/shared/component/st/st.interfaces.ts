@@ -300,6 +300,9 @@ export interface STDragOptions {
     entered?: (e: CdkDragEnter<any>) => void;
     exited?: (e: CdkDragExit<any>) => void;
     sorted?: (e: CdkDragSortEvent<any>) => void;
+    // a row is taken only by the grip at the left of its first cell, the rest of the row stays
+    // free for what is in its cells (controls); without it the whole row is taken
+    handle?: boolean;
 }
 
 // what the table falls back on where its host says nothing

@@ -474,7 +474,7 @@
                             <ng-template #sheetTpl>
                                 <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData"
                                            [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
-                                           [tints]="tint.tints"
+                                           [tints]="tint.tints" [drag]="sheetDrag"
                                            (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
                                            (onSelectionChange)="handleVisSelectionChange($event)"
                                            [vis]="view"/>

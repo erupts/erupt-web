@@ -151,6 +151,32 @@ span.ripple {
     }
 }
 
+// The sheet of a batch edit on a model ordered by hand: the grip stands left of the row number.
+// (The number cell is fixed already, which places the grip; it is not made relative.)
+.erupt-drag-sort-grid {
+    tbody tr[data-index] > td.row-grid-index {
+        padding-left: 14px !important;
+        user-select: none;
+
+        &::before {
+            .drag-grip-icon();
+        }
+    }
+
+    tbody tr[data-index]:hover > td.row-grid-index::before {
+        background-color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.55));
+    }
+
+    .cdk-drop-list-dragging tr:not(.cdk-drag-placeholder) {
+        transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+    }
+
+    tr.cdk-drag-placeholder {
+        opacity: 0.35;
+        background: var(--ant-primary-1, #e6f7ff);
+    }
+}
+
 // dragged row preview is appended to the overlay layer (outside the table and .erupt-drag-sort);
 // cell widths/padding are pinned inline by the component before CDK clones the row
 tr.cdk-drag-preview {

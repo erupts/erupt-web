@@ -77,7 +77,9 @@
            (cdkDropListExited)="drag()?.exited?.($event)"
            (cdkDropListSorted)="drag()?.sorted?.($event)">
         <ng-template #bodyTpl let-i let-index="index">
+            <!-- (a row dragged by its grip holds controls styled by the table: its preview stays inside it) -->
             <tr [attr.data-index]="index" [class]="_rowClass(i, index)" cdkDrag
+                [cdkDragPreviewContainer]="drag()?.handle ? 'parent' : 'global'"
                 (click)="_rowClick($event, i, index, false)" (dblclick)="_rowClick($event, i, index, true)">
                 @for (c of _columns; track cIdx; let cIdx = $index) {
                     @let editable = _editable(i, c);
@@ -90,6 +92,9 @@
                             <span class="ant-table-rep__title">
                                 <ng-template [ngTemplateOutlet]="titleTpl" [ngTemplateOutletContext]="{ $implicit: c.title, column: c }"/>
                             </span>
+                        }
+                        @if (cIdx === 0 && drag()?.handle) {
+                            <span class="st__drag-handle" cdkDragHandle (mousedown)="_pinRow($event)"></span>
                         }
                         @if (c.type === 'checkbox') {
                             <!-- the number of the row, for a host that shows it in place of the checkbox -->

@@ -4,7 +4,7 @@ import {NzImageService} from "ng-zorro-antd/image";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzUploadChangeParam, NzUploadFile} from "ng-zorro-antd/upload";
 import {I18NService} from "@core";
-import {localColumnStore, ST_FIT, STChange, STColumn, STColumnStore, STComponent, STData, STPage, STResizable} from "@shared/component/st";
+import {localColumnStore, ST_FIT, STChange, STColumn, STColumnStore, STComponent, STData, STDragOptions, STPage, STResizable} from "@shared/component/st";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {AttachmentEnum, DateEnum, EditType, RestPath, Scene} from "../../model/erupt.enum";
 import {DataService} from "@shared/service/data.service";
@@ -178,6 +178,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
 
     // a mark of the host on a row (a draft, a row being saved)
     @Input() rowClass: (row: SubRow) => string = () => null;
+
+    // rows dragged into another order by their number cell; the host says what a drop means
+    @Input() drag: STDragOptions = null;
 
     // a cell that only shows its value was clicked: the host opens whatever edits the row
     @Output() rowEdit = new EventEmitter<SubRow>();

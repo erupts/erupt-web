@@ -2648,6 +2648,23 @@ export class TableComponent implements OnInit, OnDestroy {
         }
     };
 
+    // The sheet (a view of its own, or batch edit) drags its rows. It may hold some of the page (the
+    // rows picked for a batch edit), and drafts below them: a move is told by the records it lands between.
+    private sheetDragOptions: STDragOptions = {
+        handle: true,
+        dropped: (e: CdkDragDrop<any>) => {
+            const shown = this.sheetData || [];
+            const from = shown[e.previousIndex], to = shown[e.currentIndex];
+            if (from && to) {
+                this.applyDragSort(this.dataPage.data.indexOf(from), this.dataPage.data.indexOf(to));
+            }
+        }
+    };
+
+    get sheetDrag(): STDragOptions {
+        return this.view?.type === VisType.SHEET && this.dragSortAllowed() ? this.sheetDragOptions : null;
+    }
+
     // drag is disallowed when user sorted by a column other than the drag sort field
     dragSortAllowed(): boolean {
         if (!this.dragSortField || this._reference) return false;
@@ -2658,7 +2675,9 @@ export class TableComponent implements OnInit, OnDestroy {
     private dragHandleFilter = (e: MouseEvent) => {
         if (!this.dragSortAllowed()) return;
         let target = e.target as HTMLElement;
-        let tr = target.closest("tbody tr.cdk-drag");
+        // (only the rows of the table: the sheet of a batch edit has a grip of its own, and its
+        // cells hold controls that must have their mousedown)
+        let tr = target.closest(".erupt-drag-sort tbody tr.cdk-drag");
         if (!tr || !this.el.nativeElement.contains(tr)) return;
         let td = target.closest("td") as HTMLTableCellElement;
         if (td && td.cellIndex === 0 && !target.closest("label,input,.ant-checkbox-wrapper")) {
@@ -2715,6 +2734,8 @@ export class TableComponent implements OnInit, OnDestroy {
         if (Object.keys(sortData).length) {
             this.dataService.dragSortEruptData(this.eruptBuildModel.eruptModel.eruptName, sortData).subscribe(res => {
                 if (res.status == Status.SUCCESS) {
+                    // the rows of a batch edit hold the order too: saving one must not take it back
+                    this.sheetView?.takeStored(field, sortData);
                     this.msg.success(this.i18n.fanyi("global.update.success"));
                 } else {
                     this.query();

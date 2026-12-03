@@ -24,6 +24,17 @@
     display: none;
   }
 
+  // the grip a row is dragged by (drag.handle): the left edge of its first cell, drawn by the host
+  &__drag-handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1;
+    width: 20px;
+    cursor: grab;
+  }
+
   // a button of an icon alone is as wide as the icon: its text, which there is none of, takes no room
   &__btn-text > span:empty {
     display: none;
