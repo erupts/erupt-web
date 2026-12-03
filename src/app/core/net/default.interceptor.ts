@@ -21,6 +21,7 @@ import {CacheService} from "@delon/cache";
 import {GlobalKeys} from "@shared/model/erupt-const";
 import {DA_SERVICE_TOKEN, TokenService} from "@delon/auth";
 import {ShareSession} from "@shared/model/share-session";
+import {FieldErrors} from "@shared/model/field-error";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzNotificationService} from "ng-zorro-antd/notification";
 import {NzMessageService} from "ng-zorro-antd/message";
@@ -294,8 +295,19 @@ export class DefaultInterceptor implements HttpInterceptor {
                     this.sessionLive = true;
                 }
                 // Allow unified request error handling — needed when a business error returns HTTP 200
-                if (event instanceof HttpResponse && event.status === 200)
+                if (event instanceof HttpResponse && event.status === 200) {
+                    // a refusal naming fields: the open edit form of that model marks them, the prompt still shows
+                    const body = event.body;
+                    const errors = body?.success === false && Array.isArray(body.errors) ? body.errors.filter(e => e.field) : [];
+                    if (errors.length && r.headers.has("erupt")) {
+                        FieldErrors.changes.next({erupt: r.headers.get("erupt"), errors});
+                        // the prompt names the first, the form shows them all
+                        if (body.errors.length > 1) {
+                            return this.handleData(event.clone({body: {...body, message: `${body.message} (+${body.errors.length - 1})`}}));
+                        }
+                    }
                     return this.handleData(event);
+                }
                 // If everything is fine, proceed with subsequent operations
                 return of(event);
             }),

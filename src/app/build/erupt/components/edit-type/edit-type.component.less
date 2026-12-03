@@ -1,6 +1,56 @@
 :host {
     ::ng-deep {
 
+        .erupt-field {
+            display: contents;
+        }
+
+        // a server refusal about the field (see fieldErrorCss): its control framed in the error colour and the
+        // message under it, on the character counter's line when there is one, so the form does not move
+        .erupt-field-invalid > [nz-col] > se {
+            --erupt-error: var(--ant-error-color, #ff4d4f);
+
+            // the field's own controls, not those of a form it nests
+            :is(.ant-input-affix-wrapper, .ant-input:not(.ant-input-affix-wrapper .ant-input), .ant-input-number,
+                .ant-picker, .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+                .ant-input-group-addon):not(.erupt-form .erupt-form *) {
+                border-color: var(--erupt-error) !important;
+
+                &:focus, &:focus-within {
+                    box-shadow: 0 0 0 2px color-mix(in srgb, var(--erupt-error) 20%, transparent) !important;
+                }
+            }
+
+            .ant-select-focused:not(.erupt-form .erupt-form *) .ant-select-selector {
+                box-shadow: 0 0 0 2px color-mix(in srgb, var(--erupt-error) 20%, transparent) !important;
+            }
+
+            > .se__control::after {
+                content: var(--erupt-field-error);
+                display: block;
+                margin-top: 4px;
+                font-size: 12px;
+                line-height: 18px;
+                color: var(--erupt-error);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                animation: erupt-field-error-in .2s ease-out;
+            }
+
+            > .se__control:has(.field-char-count)::after {
+                margin-top: -15px;
+                padding-right: 64px;
+            }
+        }
+
+        @keyframes erupt-field-error-in {
+            from {
+                opacity: 0;
+                transform: translateY(-4px);
+            }
+        }
+
         label[nz-checkbox] {
             max-width: 140px;
             line-height: initial;
@@ -115,9 +165,12 @@
         }
 
         // Row spacing between fields. GROUP fields sit in a nested row inside the collapse
-        // panel, so the direct-child rule alone leaves them touching
-        .erupt-form > div,
-        .erupt-form .group-fields > div {
+        // panel, so the direct-child rule alone leaves them touching; a field's column sits in
+        // its .erupt-field wrapper (display: contents), which takes no margin itself
+        .erupt-form > div:not(.erupt-field),
+        .erupt-form > .erupt-field > div,
+        .erupt-form .group-fields > div:not(.erupt-field),
+        .erupt-form .group-fields > .erupt-field > div {
             margin-bottom: 8px;
         }
 
