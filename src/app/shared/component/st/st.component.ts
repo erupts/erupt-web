@@ -193,6 +193,7 @@ export class STComponent implements AfterViewInit, OnChanges {
     locale = inject(DelonLocaleService).valueSignal("st");
     _loading = false;
     _data: STData[] = [];
+    readonly _skeletonRows = Array.from({length: 10}, () => ({}));
     _isPagination = true;
     _allChecked = false;
     _allCheckedDisabled = false;
@@ -398,6 +399,11 @@ export class STComponent implements AfterViewInit, OnChanges {
 
     get count(): number {
         return this._data.length;
+    }
+
+    // read for the first time (or after it was emptied): nothing to show yet but where the rows will be
+    get _skeleton(): boolean {
+        return this._loading && !this._data.length && !this.noColumns;
     }
 
     get noColumns(): boolean {

@@ -50,6 +50,8 @@ export class CubeDrillDetailComponent implements OnInit {
 
     loadDrillData(): void {
         this.loading = true;
+        // the columns are the dimensions asked for: drawn before the rows come
+        this.buildDrillColumns();
         const dimensions = this.effectiveDimensions.map(d => d.code);
         this.cubeApiService.query({
             cube: this.cube || this.dashboard.cuber,

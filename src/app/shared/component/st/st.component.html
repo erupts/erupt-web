@@ -12,7 +12,7 @@
     }
 </ng-template>
 <nz-table #table
-          [nzData]="_data"
+          [nzData]="_skeleton ? _skeletonRows : _data"
           [(nzPageIndex)]="pi" (nzPageIndexChange)="_change('pi')"
           [(nzPageSize)]="ps" (nzPageSizeChange)="_change('ps')"
           [nzTotal]="total"
@@ -20,7 +20,7 @@
           [nzFrontPagination]="false"
           [nzBordered]="bordered"
           [nzSize]="size"
-          [nzLoading]="noColumns || _loading"
+          [nzLoading]="noColumns || _loading && !_skeleton"
           [nzScroll]="_scroll"
           [nzVirtualItemSize]="_itemSize"
           [nzPageSizeOptions]="page.pageSizes!"
@@ -109,10 +109,24 @@
                 }
             </tr>
         </ng-template>
+        <!-- rows to come: the first read of a table draws grey bars where its cells will be -->
+        <ng-template #skeletonTpl let-index="index">
+            <tr class="st__skeleton-row">
+                @for (c of _columns; track cIdx; let cIdx = $index) {
+                    <td [nzLeft]="c._left" [nzRight]="c._right">
+                        <span class="st__skeleton" [style.width.%]="c.type ? 60 : 35 + (index * 37 + cIdx * 23) % 55"></span>
+                    </td>
+                }
+            </tr>
+        </ng-template>
         @if (virtualScroll) {
             <ng-template nz-virtual-scroll let-i let-index="index">
-                <ng-template [ngTemplateOutlet]="bodyTpl" [ngTemplateOutletContext]="{ $implicit: i, index: index }"/>
+                <ng-template [ngTemplateOutlet]="_skeleton ? skeletonTpl : bodyTpl" [ngTemplateOutletContext]="{ $implicit: i, index: index }"/>
             </ng-template>
+        } @else if (_skeleton) {
+            @for (i of _skeletonRows; track $index) {
+                <ng-template [ngTemplateOutlet]="skeletonTpl" [ngTemplateOutletContext]="{ index: $index }"/>
+            }
         } @else {
             @for (i of _data; track trackBy($index, i)) {
                 <ng-template [ngTemplateOutlet]="bodyTpl" [ngTemplateOutletContext]="{ $implicit: i, index: $index }"/>

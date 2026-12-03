@@ -81,6 +81,9 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     // the height the rows scroll in under a header that stays (see the grid)
     @Input() scrollY: string;
 
+    // the page reads its records: bars where the rows will be, or a spinner over the rows there are
+    @Input() querying: boolean = false;
+
     // pk of the record to open in the page's edit dialog
     @Output() onEdit = new EventEmitter<any>();
 

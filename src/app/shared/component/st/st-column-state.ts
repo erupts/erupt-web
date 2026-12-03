@@ -65,8 +65,18 @@ export function arrange(declared: STColumn[], state: STColumnsState): { columns:
     const moved = cols.filter(choosable).sort((a, b) => at(a) - at(b));
     let next = 0;
     const ordered = cols.map(col => choosable(col) ? moved[next++] : col);
+    const shown = ordered.filter(col => col.show !== false && (typeof col.iif !== "function" || col.iif(col)));
+    // A column without a width takes the room left. Where the one declared so is hidden, the last
+    // column shown takes it instead (unless the user sized it): else the room would widen every
+    // column, the pinned ones as well.
+    const flex = (col: STColumn) => !col.fixed && !col.children?.length && col.width == null;
+    if (declared.some(flex) && !shown.some(flex)) {
+        const last = [...shown].reverse().find(col => !col.fixed && !col.children?.length
+            && (!choosable(col) || state.columns?.[columnKey(col)!]?.width == null));
+        last && shown.splice(shown.indexOf(last), 1, {...last, width: undefined});
+    }
     return {
-        columns: fold(ordered.filter(col => col.show !== false && (typeof col.iif !== "function" || col.iif(col)))),
+        columns: fold(shown),
         choices: ordered.filter(choosable).map(col => ({
             key: columnKey(col)!, title: titleOf(col), show: col.show !== false, fixed: col.fixed
         }))

@@ -1,6 +1,6 @@
-<nz-spin [nzSpinning]="querying" style="width: 100%;text-align: center;min-height: 80px">
+<nz-spin [nzSpinning]="querying && !biTable.columns?.length" style="width: 100%;text-align: center;min-height: 80px">
   @if (biTable.columns && biTable.columns.length > 0) {
-    <st [columns]="biTable.columns" [data]="biTable.data" #st
+    <st [columns]="biTable.columns" [data]="biTable.data" [loading]="querying" #st
       style="margin-bottom: 12px" [ps]="biTable.size" [page]="biTable.page"
       [scroll]="{x: (clientWidth > 768 ? biTable.columns.length * 150 : 0) + 'px'}"
       [bordered]="settingSrv.layout['bordered']" [size]="'small'" >
