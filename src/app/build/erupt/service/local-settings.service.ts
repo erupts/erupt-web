@@ -20,6 +20,8 @@ export interface EruptLocalSettings {
     searchFieldsCollapsed?: boolean;
     pageSize?: number;
     visIndex?: number;
+    // the saved view last opened on the model
+    viewId?: string;
 }
 
 @Injectable({providedIn: "root"})

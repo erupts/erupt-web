@@ -147,6 +147,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     // the buttons of a row; context: the row and its position among all the rows
     @Input() operation: TemplateRef<{ $implicit: SubRow, index: number }>;
 
+    // what the host puts after the title of the operation column
+    @Input() headTools: TemplateRef<any>;
+
     @Input() operationWidth: number = 102;
 
     // rows the user may only look at

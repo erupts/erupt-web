@@ -1,0 +1,105 @@
+:host {
+    display: inline-block;
+}
+
+.table-views-on {
+    color: var(--ant-primary-color);
+    border-color: var(--ant-primary-color-hover);
+}
+
+.table-views-name {
+    display: inline-block;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+
+    @media (max-width: 768px) {
+        max-width: 96px;
+    }
+}
+
+// the active view no longer matches the table
+.table-views-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-left: 4px;
+    border-radius: 50%;
+    background: var(--ant-warning-color, #faad14);
+    vertical-align: middle;
+}
+
+.table-views-share {
+    display: block;
+    margin-top: 12px;
+}
+
+.table-views-layout {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--erupt-border-color, #f0f0f0);
+}
+
+.table-views-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 8px;
+
+    > nz-select, > nz-input-number {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+.table-views-label {
+    width: 120px;
+    flex-shrink: 0;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+// a phone: the label above its control, which then takes the whole width
+@media (max-width: 768px) {
+    .table-views-row {
+        flex-wrap: wrap;
+    }
+
+    .table-views-label {
+        width: 100%;
+        margin-bottom: 4px;
+    }
+}
+
+.table-views-required::before {
+    content: "*";
+    margin-right: 4px;
+    color: var(--ant-error-color, #ff4d4f);
+}
+
+::ng-deep .table-views-menu {
+    min-width: 220px;
+    max-width: calc(100vw - 32px);
+    max-height: min(420px, 70vh);
+    overflow-y: auto;
+
+    .anticon {
+        margin-right: 8px;
+    }
+
+    .table-views-item {
+        display: inline-block;
+        max-width: min(180px, 50vw);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        vertical-align: bottom;
+    }
+
+    .table-views-owner {
+        float: right;
+        margin-left: 12px;
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.45));
+        font-size: 12px;
+    }
+}

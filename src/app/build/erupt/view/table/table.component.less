@@ -274,11 +274,101 @@
         line-height: 1;
     }
 
+    // pinned to the bar's first row when the actions on the left wrap onto more
     .tc-utils {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
+        align-self: flex-start;
         flex-shrink: 0;
         gap: 8px;
+    }
+
+    // a toolbar control that is switched on (a sort, the timer, the AI panel, the search panel); the views,
+    // the filter and the tints mark themselves the same way in their own components
+    .tc-on {
+        color: var(--ant-primary-color);
+        border-color: var(--ant-primary-color-hover);
+    }
+
+    // the interval of a running auto-refresh, beside the refresh icon
+    .tc-refresh-every {
+        margin-left: 4px;
+        font-size: 12px;
+    }
+
+    // a hairline between two groups of the toolbar
+    .tc-divider {
+        align-self: center;
+        flex-shrink: 0;
+        width: 1px;
+        height: 16px;
+        margin: 0 4px;
+        background: var(--ant-border-color-base, #d9d9d9);
+    }
+
+    // a model without a description leaves an empty host, which would still take a gap beside the divider
+    .tc-utils > erupt-page-desc:empty {
+        display: none;
+    }
+
+    // the small chevron of a button that opens a menu
+    .tc-caret {
+        font-size: 10px;
+        margin-left: 4px;
+        opacity: .6;
+    }
+
+    // the gear of the column settings, after the title of the table's last column
+    .erupt-col-ctrl {
+        display: inline-flex;
+        align-items: center;
+        margin-left: 6px;
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, .45));
+        vertical-align: middle;
+
+        &:hover {
+            color: var(--ant-primary-color);
+        }
+    }
+
+    // ── Selection bar: the actions on the checked rows, on a tinted row of their own ──
+    .tc-selection {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        flex-shrink: 0;
+        gap: 8px;
+        padding: 6px 15px 6px 12px;
+        border-bottom: 1px solid var(--ant-border-color-split);
+        border-left: 3px solid var(--ant-primary-color);
+        background: var(--ant-primary-1, #e6f7ff);
+        animation: tc-selection-in .18s ease-out;
+
+        .ant-btn + .ant-btn {
+            margin-left: 0;
+        }
+    }
+
+    .tc-selection-count {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        margin-right: 4px;
+        font-weight: 500;
+        color: var(--ant-primary-color);
+        white-space: nowrap;
+    }
+
+    .tc-selection-clear {
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+    @keyframes tc-selection-in {
+        from {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
     }
 
     // ── Content area container (outside the toolbar) ────────────────────────────
@@ -495,7 +585,7 @@
                 order: -2;
             }
 
-            > table-views, > table-filter {
+            > table-views {
                 order: -1;
             }
         }
@@ -975,4 +1065,118 @@
 // a row whose deletion awaits approval
 :host ::ng-deep .erupt-flow-pending-btn {
   color: #fa8c16;
+}
+
+// ── The sort and the column settings: popovers, drawn outside the host, in the theme's colors ──
+.tc-grip {
+    flex-shrink: 0;
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+    cursor: move;
+}
+
+.tc-sort {
+    width: 400px;
+    max-width: calc(100vw - 48px);
+}
+
+.tc-sort-box {
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--erupt-border, #d9d9d9);
+    border-radius: 4px;
+    background: var(--erupt-fill-quaternary, #fafafa);
+}
+
+.tc-sort-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    margin-bottom: 4px;
+    border: 1px solid var(--erupt-border, #e8e8e8);
+    border-radius: 4px;
+    background: var(--erupt-bg-elevated, #fff);
+    cursor: move;
+}
+
+.tc-sort-field {
+    flex: 1;
+    min-width: 120px;
+}
+
+.tc-sort-dir, .tc-sort-remove {
+    flex-shrink: 0;
+}
+
+.tc-sort-empty {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, .45));
+}
+
+.tc-sort-add {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--erupt-border, #e8e8e8);
+
+    nz-select {
+        width: 100%;
+    }
+}
+
+.tc-sort-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 8px;
+}
+
+.tc-cols {
+    width: 240px;
+}
+
+.tc-cols-list {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.tc-cols-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 4px;
+    border-radius: 4px;
+    cursor: move;
+    user-select: none;
+
+    &:hover {
+        background: var(--erupt-fill-tertiary, #f5f5f5);
+    }
+}
+
+.tc-cols-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.tc-cols-pin {
+    flex-shrink: 0;
+    width: 22px;
+    padding: 0 2px;
+    color: var(--erupt-text-quaternary, #d9d9d9);
+
+    &.tc-cols-pinned {
+        color: var(--ant-primary-color);
+    }
+}
+
+.tc-cols-foot {
+    padding: 6px 8px 4px;
+    border-top: 1px solid var(--erupt-border, #f0f0f0);
+    text-align: right;
 }

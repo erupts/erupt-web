@@ -1,6 +1,6 @@
 <!-- no parentEruptName: the rows are records of the page's own model, not of a model nested in it -->
 <erupt-row-grid #grid [rows]="rows" [fields]="fields"
-                [operation]="operation" [operationWidth]="operationWidth"
+                [operation]="operation" [operationWidth]="operationWidth" [headTools]="headTools"
                 [rowReadonly]="rowReadonly" [rowClass]="rowClass" [cellClass]="cellClass" [cellChanged]="cellChanged"
                 [rowReady]="rowReady" [rowOperable]="rowOperable" [rowText]="rowText" [rowValue]="rowValue" (rowsSeen)="seen($any($event))" (rowWanted)="want($any($event))"
                 [selectable]="true" [rowSelectable]="rowSelectable" (selection)="select($any($event))"

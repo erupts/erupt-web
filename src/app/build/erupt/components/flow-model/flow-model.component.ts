@@ -2,7 +2,7 @@ import {Component, EventEmitter, HostListener, Inject, Output, TemplateRef, View
 import {Router} from "@angular/router";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {NzMessageService} from "ng-zorro-antd/message";
-import {NzModalService} from "ng-zorro-antd/modal";
+import {NzModalRef, NzModalService} from "ng-zorro-antd/modal";
 import {I18NService} from "@core";
 import {DataService} from "@shared/service/data.service";
 import {EruptIframeComponent} from "@shared/component/iframe.component";
@@ -33,10 +33,18 @@ export class FlowModelComponent extends FlowModelState {
     @ViewChild("actions", {static: true})
     actions: TemplateRef<any>;
 
+    @ViewChild("pending", {static: true})
+    pending: TemplateRef<any>;
+
     @ViewChild("flowPickTpl", {static: true})
     flowPickTpl: TemplateRef<any>;
 
+    @ViewChild("flowSettingsTpl", {static: true})
+    flowSettingsTpl: TemplateRef<any>;
+
     flowSettingsVisible = false;
+
+    private settingsModal: NzModalRef;
 
     pendingVisible = false;
 
@@ -60,8 +68,20 @@ export class FlowModelComponent extends FlowModelState {
     }
 
     // Edit a bound flow, or design a new one on this model, in the flow designer; closing it comes back here
+    // the bound flows in a dialog, for a host whose toolbar offers them from a menu rather than a button
+    openSettings() {
+        this.settingsModal = this.modal.create({
+            nzTitle: this.i18n.fanyi("table.flow_settings"),
+            nzContent: this.flowSettingsTpl,
+            nzFooter: null,
+            nzWidth: 460,
+            nzClassName: "flow-settings-modal"
+        });
+    }
+
     openFlowConfig(flowId?: number) {
         this.flowSettingsVisible = false;
+        this.settingsModal?.close();
         // `t` makes every visit a new one for the kept-alive designer page; navigating after the popover has
         // closed, as the view is detached (kept alive too) on leaving and would keep it on screen
         const t = Date.now();

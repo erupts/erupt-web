@@ -418,3 +418,9 @@
     color: var(--erupt-text-quaternary, #bfbfbf);
   }
 }
+
+// in a dialog (the table's "more" menu) the list takes the dialog's width, not the popover's
+::ng-deep .flow-settings-modal .flow-settings {
+  width: auto;
+  max-height: 60vh;
+}

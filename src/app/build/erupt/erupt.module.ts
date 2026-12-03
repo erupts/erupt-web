@@ -19,6 +19,7 @@ import {MarksDirective, RowFormDirective, SeenDirective, FreshDirective} from ".
 import {SheetComponent} from "./vis/sheet/sheet.component";
 import {SheetOpsComponent} from "./vis/sheet/sheet-ops.component";
 import {SheetTintsComponent} from "./vis/sheet/sheet-tints.component";
+import {TableViewsComponent} from "./view/table/table-views.component";
 import {MultiFormComponent} from "./components/multi-form/multi-form.component";
 import {TreeSelectComponent} from "./components/tree-select/tree-select.component";
 import {ExcelImportComponent} from "./components/excel-import/excel-import.component";
@@ -146,6 +147,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         SheetComponent,
         SheetOpsComponent,
         SheetTintsComponent,
+        TableViewsComponent,
         MultiFormComponent,
         MapEditComponent,
         ExcelImportComponent,

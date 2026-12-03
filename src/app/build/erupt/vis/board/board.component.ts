@@ -143,6 +143,14 @@ export class BoardComponent implements OnInit, OnChanges {
                 catchUnset: true
             };
         }
+        // a switch has two columns, both shown even when empty so a card can be dropped into either
+        if (edit?.type === EditType.BOOLEAN) {
+            return {
+                defs: [{key: true, label: edit.boolType?.trueText ?? 'true'}, {key: false, label: edit.boolType?.falseText ?? 'false'}],
+                rowValue: row => row[field],
+                catchUnset: true
+            };
+        }
         const refTable: ReferenceTableType | undefined = edit?.type === EditType.REFERENCE_TABLE ? edit.referenceTableType : undefined;
         const refTree: ReferenceTreeType | undefined = edit?.type === EditType.REFERENCE_TREE ? edit.referenceTreeType : undefined;
         if (refTable || refTree) {

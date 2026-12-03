@@ -5,26 +5,19 @@
         @switch (getDisplayType(field)) {
           @case (editType.INPUT) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
-                  @if (!isOperatorLocked(field)) {
-                  <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                    [ngModelOptions]="{standalone: true}"
-                    [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px;text-align:center"
-                    [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                    @for (op of getOperatorOptions(field); track op.value) {
-                      <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                    }
-                  </nz-select>
-                  }
+                  <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   @if (!isTagsInputOp(field)) {
-                    <input nz-input [nzSize]="size" style="flex:1" autocomplete="off"
-                      [type]="field.eruptFieldJson.edit.inputType ? field.eruptFieldJson.edit.inputType.type : 'text'"
-                      [(ngModel)]="field.eruptFieldJson.edit.$value"
-                      [name]="field.fieldName" (keydown)="enterEvent($event)"
-                      [placeholder]="field.eruptFieldJson.edit.placeHolder"
-                      [required]="field.eruptFieldJson.edit.search.notNull"
-                      [disabled]="isNullOp(field)">
+                    <nz-input-wrapper nzAllowClear style="flex:1">
+                      <input nz-input [nzSize]="size" autocomplete="off"
+                        [type]="field.eruptFieldJson.edit.inputType ? field.eruptFieldJson.edit.inputType.type : 'text'"
+                        [(ngModel)]="field.eruptFieldJson.edit.$value"
+                        [name]="field.fieldName" (keydown)="enterEvent($event)"
+                        [placeholder]="field.eruptFieldJson.edit.placeHolder"
+                        [required]="field.eruptFieldJson.edit.search.notNull"
+                        [disabled]="isNullOp(field)">
+                    </nz-input-wrapper>
                   } @else {
                     <nz-select nzMode="tags" style="flex:1"
                       [nzSize]="size" [(ngModel)]="field.eruptFieldJson.edit.$value"
@@ -38,19 +31,10 @@
           }
           @case (editType.NUMBER) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 @if (isRangeOp(field)) {
                   <nz-space-compact [nzBlock]="true" class="erupt-input">
-                    @if (!isOperatorLocked(field)) {
-                    <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                      [ngModelOptions]="{standalone: true}"
-                      [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px;text-align:center"
-                      [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                      @for (op of getOperatorOptions(field); track op.value) {
-                        <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                      }
-                    </nz-select>
-                    }
+                    <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                     <nz-input-number [nzSize]="size" style="flex:1"
                       [(ngModel)]="field.eruptFieldJson.edit.$l_val" [name]="field.fieldName"
                       [nzPlaceHolder]="field.eruptFieldJson.edit.placeHolder"
@@ -68,16 +52,7 @@
                   </nz-space-compact>
                 } @else {
                   <nz-space-compact [nzBlock]="true" class="erupt-input">
-                    @if (!isOperatorLocked(field)) {
-                    <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                      [ngModelOptions]="{standalone: true}"
-                      [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px;text-align:center"
-                      [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                      @for (op of getOperatorOptions(field); track op.value) {
-                        <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                      }
-                    </nz-select>
-                    }
+                    <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                     @if (!isTagsInputOp(field)) {
                       <nz-input-number [nzSize]="size" style="flex:1"
                         [(ngModel)]="field.eruptFieldJson.edit.$value"
@@ -100,18 +75,9 @@
           }
           @case (editType.CHOICE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
-                  @if (!isOperatorLocked(field)) {
-                  <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                    [ngModelOptions]="{standalone: true}"
-                    [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px"
-                    [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                    @for (op of getOperatorOptions(field); track op.value) {
-                      <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                    }
-                  </nz-select>
-                  }
+                  <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
                     <erupt-choice [eruptModel]="searchEruptModel" [eruptBuildModel]="{eruptModel: searchEruptModel}" [eruptField]="field" [size]="size" [selectMode]="true"
                                   [multiple]="isTagsInputOp(field)"/>
@@ -122,7 +88,7 @@
           }
           @case (editType.TAGS) {
             <div nz-col [nzSpan]="24">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <erupt-tags [eruptModel]="searchEruptModel" [eruptBuildModel]="{eruptModel: searchEruptModel}"
                             [eruptField]="field" [size]="size"
                             [eruptParentName]="null" [readonly]="false"></erupt-tags>
@@ -131,18 +97,9 @@
           }
           @case (editType.DATE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
-                  @if (!isOperatorLocked(field)) {
-                  <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                    [ngModelOptions]="{standalone: true}"
-                    [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px;text-align:center"
-                    [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                    @for (op of getOperatorOptions(field); track op.value) {
-                      <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                    }
-                  </nz-select>
-                  }
+                  <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
                     <erupt-date [field]="field" [size]="size" [range]="isRangeOp(field)"/>
                   </div>
@@ -152,18 +109,9 @@
           }
           @case (editType.REFERENCE_TABLE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
-                  @if (!isOperatorLocked(field)) {
-                  <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                    [ngModelOptions]="{standalone: true}"
-                    [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px;text-align:center"
-                    [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                    @for (op of getOperatorOptions(field); track op.value) {
-                      <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                    }
-                  </nz-select>
-                  }
+                  <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
                     <erupt-reference [eruptModel]="searchEruptModel" [field]="field" [readonly]="false" [size]="size"
                                      [multiple]="isTagsInputOp(field)"/>
@@ -174,7 +122,7 @@
           }
           @case (editType.BOOLEAN) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-select class="erupt-input" [nzSize]="size" [(ngModel)]="field.eruptFieldJson.edit.$value"
                   [name]="field.fieldName" [nzMode]="'default'" nzAllowClear>
                   <nz-option [nzLabel]="field.eruptFieldJson.edit.boolType.trueText | translate" [nzValue]="true"/>
@@ -185,18 +133,9 @@
           }
           @case (editType.AUTO_COMPLETE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field">
+              <erupt-search-se [field]="field" [active]="hasValue(field)">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
-                  @if (!isOperatorLocked(field)) {
-                  <nz-select [(ngModel)]="field.eruptFieldJson.edit.$operator"
-                    [ngModelOptions]="{standalone: true}"
-                    [nzSize]="size" [nzDropdownMatchSelectWidth]="false" style="width:40px"
-                    [nzShowArrow]="false" (ngModelChange)="onOperatorChange(field)">
-                    @for (op of getOperatorOptions(field); track op.value) {
-                      <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
-                    }
-                  </nz-select>
-                  }
+                  <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
                     <erupt-auto-complete [size]="size" [field]="field" [eruptModel]="searchEruptModel"
                                         [eruptBuildModel]="{eruptModel: searchEruptModel}"/>
@@ -208,12 +147,41 @@
         }
       }
     }
+    @if (inlineActions) {
+      <div nz-col nzFlex="auto" class="search-inline">
+        <ng-container [ngTemplateOutlet]="actions"/>
+      </div>
+    }
   </div>
-  @if (showToggle) {
-    <div class="search-toggle" (click)="toggleCollapsed()">
-      <span class="search-toggle-text">
-        <i nz-icon [nzType]="collapsed ? 'down' : 'up'" nzTheme="outline"></i>
-      </span>
+  @if (!inlineActions && (showToggle || actions)) {
+    <div class="search-footer">
+      @if (showToggle) {
+        <a class="search-toggle" (click)="toggleCollapsed()">
+          @if (collapsed) {
+            {{ 'table.condition.more' | translate }} ({{ searchFields.length - VISIBLE_COUNT }})
+            @if (hiddenActiveCount) {
+              <nz-badge nzSize="small" [nzCount]="hiddenActiveCount" [nzTitle]="'table.condition.hidden_active' | translate"/>
+            }
+            <i nz-icon nzType="down" nzTheme="outline"></i>
+          } @else {
+            {{ 'table.condition.less' | translate }}<i nz-icon nzType="up" nzTheme="outline"></i>
+          }
+        </a>
+      }
+      <span class="search-footer-gap"></span>
+      <ng-container [ngTemplateOutlet]="actions"/>
     </div>
   }
 </form>
+
+<ng-template #operator let-field>
+  @if (!isOperatorLocked(field)) {
+    <nz-select class="search-op" [(ngModel)]="field.eruptFieldJson.edit.$operator" [ngModelOptions]="{standalone: true}"
+               [nzSize]="size" [nzDropdownMatchSelectWidth]="false" [nzShowArrow]="false"
+               (ngModelChange)="onOperatorChange(field)">
+      @for (op of getOperatorOptions(field); track op.value) {
+        <nz-option [nzValue]="op.value" [nzLabel]="op.abbr" [nzCustomContent]="true">{{ op.label }}</nz-option>
+      }
+    </nz-select>
+  }
+</ng-template>

@@ -42,7 +42,12 @@
         }
     }
 </ng-template>
-<ng-template #operationHead>{{ 'table.operation' | translate }}</ng-template>
+<ng-template #operationHead>
+    {{ 'table.operation' | translate }}
+    @if (headTools) {
+        <ng-container [ngTemplateOutlet]="headTools"/>
+    }
+</ng-template>
 
 <!-- The mark of a row: its number, which gives way to the checkbox while the row is pointed at
      or checked. It also tells the row of the table what it is (in focus, checked, a mark of the

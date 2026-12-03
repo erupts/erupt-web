@@ -1,0 +1,120 @@
+<button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="viewMenu" nzTrigger="click"
+        [class.table-views-on]="active">
+    <i nz-icon nzType="appstore" nzTheme="outline"></i>
+    <span class="table-views-name">{{ active ? active.name : ('table.view' | translate) }}</span>
+    @if (modified && active) {
+        <span class="table-views-dot" nz-tooltip [nzTooltipTitle]="'table.view.modified' | translate"></span>
+    }
+    <i nz-icon nzType="down" nzTheme="outline"></i>
+</button>
+<nz-dropdown-menu #viewMenu="nzDropdownMenu">
+    <ul nz-menu class="table-views-menu">
+        <li nz-menu-item [nzSelected]="!active" (click)="choose(null)">
+            <i nz-icon nzType="table" nzTheme="outline"></i>{{ 'table.view.default' | translate }}
+        </li>
+        @if (shared.length) {
+            <li nz-menu-group [nzTitle]="'table.view.shared' | translate">
+                <ul>
+                    @for (view of shared; track view.id) {
+                        <li nz-menu-item [nzSelected]="active?.id === view.id" (click)="choose(view)">
+                            <i nz-icon nzType="team" nzTheme="outline"></i>
+                            <span class="table-views-item">{{ view.name }}</span>
+                            @if (!view.mine && view.owner) {
+                                <span class="table-views-owner">{{ view.owner }}</span>
+                            }
+                        </li>
+                    }
+                </ul>
+            </li>
+        }
+        @if (own.length) {
+            <li nz-menu-group [nzTitle]="'table.view.mine' | translate">
+                <ul>
+                    @for (view of own; track view.id) {
+                        <li nz-menu-item [nzSelected]="active?.id === view.id" (click)="choose(view)">
+                            <i nz-icon nzType="lock" nzTheme="outline"></i>
+                            <span class="table-views-item">{{ view.name }}</span>
+                        </li>
+                    }
+                </ul>
+            </li>
+        }
+        <li nz-menu-divider></li>
+        @if (active?.editable) {
+            <li nz-menu-item [nzDisabled]="!modified || saving" (click)="modified && saveOver()">
+                <i nz-icon nzType="save" nzTheme="outline"></i>{{ 'table.view.save' | translate }}
+            </li>
+        }
+        <li nz-menu-item (click)="saveAs()">
+            <i nz-icon nzType="plus" nzTheme="outline"></i>{{ 'table.view.save_as' | translate }}
+        </li>
+        @if (active?.editable) {
+            <li nz-menu-item (click)="rename()">
+                <i nz-icon nzType="edit" nzTheme="outline"></i>{{ 'table.view.rename' | translate }}
+            </li>
+            <li nz-menu-item nzDanger (click)="remove()">
+                <i nz-icon nzType="delete" nzTheme="outline"></i>{{ 'global.delete' | translate }}
+            </li>
+        }
+    </ul>
+</nz-dropdown-menu>
+<nz-modal [nzVisible]="!!editing" [nzTitle]="(editing?.id == null ? 'table.view.save_as' : 'table.view.rename') | translate"
+          (nzOnCancel)="editing = null" (nzOnOk)="submit()" [nzOkLoading]="saving"
+          [nzOkDisabled]="!complete" nzWidth="480px">
+    <ng-container *nzModalContent>
+        @if (editing) {
+            <input nz-input [(ngModel)]="editing.name" maxlength="64" (keyup.enter)="submit()"
+                   [placeholder]="'table.view.name' | translate"/>
+            <div class="table-views-share">
+                <label nz-checkbox [(ngModel)]="editing.shared">{{ 'table.view.share' | translate }}</label>
+            </div>
+            @if (layoutable) {
+                <div class="table-views-layout">
+                    <div class="table-views-row">
+                        <span class="table-views-label">{{ 'table.layout' | translate }}</span>
+                        <nz-select nzSize="small" [ngModel]="editing.layout?.type ?? ''" (ngModelChange)="pickLayout($event || null)">
+                            <nz-option nzValue="" [nzLabel]="'table.layout.none' | translate"/>
+                            @for (t of layoutTypes; track t.type) {
+                                <nz-option [nzValue]="t.type" [nzLabel]="('table.layout.' + t.type) | translate"/>
+                            }
+                        </nz-select>
+                    </div>
+                    @if (layoutDef?.view) {
+                        @for (setting of layoutDef.settings; track setting.key) {
+                            <div class="table-views-row">
+                                <span class="table-views-label" [class.table-views-required]="setting.required">
+                                    {{ ('table.layout.' + setting.key) | translate }}
+                                </span>
+                                @switch (setting.kind) {
+                                    @case (SettingKind.FIELD) {
+                                        <nz-select nzSize="small" nzAllowClear [nzPlaceHolder]="'table.layout.pick' | translate"
+                                                   [ngModel]="editing.layout[layoutDef.view][setting.key] || null"
+                                                   (ngModelChange)="editing.layout[layoutDef.view][setting.key] = $event || ''">
+                                            @for (f of fieldsOf(setting); track f.name) {
+                                                <nz-option [nzValue]="f.name" [nzLabel]="f.title"/>
+                                            }
+                                        </nz-select>
+                                    }
+                                    @case (SettingKind.SWITCH) {
+                                        <nz-switch nzSize="small" [(ngModel)]="editing.layout[layoutDef.view][setting.key]"/>
+                                    }
+                                    @case (SettingKind.COUNT) {
+                                        <nz-input-number nzSize="small" [nzMin]="0" [nzMax]="1000" [nzPrecision]="0"
+                                                         [(ngModel)]="editing.layout[layoutDef.view][setting.key]"/>
+                                    }
+                                    @case (SettingKind.OPTION) {
+                                        <nz-select nzSize="small" [(ngModel)]="editing.layout[layoutDef.view][setting.key]">
+                                            @for (o of setting.options; track o) {
+                                                <nz-option [nzValue]="o" [nzLabel]="('table.layout.' + setting.key + '.' + o) | translate"/>
+                                            }
+                                        </nz-select>
+                                    }
+                                }
+                            </div>
+                        }
+                    }
+                </div>
+            }
+        }
+    </ng-container>
+</nz-modal>

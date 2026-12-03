@@ -1,0 +1,65 @@
+:host {
+    display: block;
+}
+
+.se {
+    display: flex;
+    align-items: center;
+    margin: 4px 0;
+}
+
+.se-label {
+    display: flex;
+    align-items: center;
+    // one fixed width, so every input of the grid starts and ends on the same lines
+    flex: 0 0 102px;
+    min-width: 0;
+    padding: 0 8px 0 10px;
+    line-height: 32px;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+    transition: color 0.2s;
+}
+
+// a set condition is marked by a dot just before its title, drawn outside the title's width
+.se-name {
+    position: relative;
+    display: flex;
+    min-width: 0;
+
+    &::before {
+        content: '';
+        position: absolute;
+        left: -10px;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        margin-top: -3px;
+        border-radius: 50%;
+        background: transparent;
+        transition: background 0.2s;
+    }
+}
+
+.se-active .se-label {
+    color: var(--ant-primary-color);
+
+    .se-name::before {
+        background: var(--ant-primary-color);
+    }
+}
+
+.se-required {
+    margin-right: 2px;
+    color: var(--ant-error-color, #ff4d4f);
+}
+
+.se-title {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.se-control {
+    flex: 1;
+    min-width: 0;
+}

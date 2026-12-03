@@ -1,13 +1,6 @@
 <!-- the toolbar buttons, rendered by the host view where its other actions are -->
 <ng-template #actions>
-    @if (pendingChanges.length) {
-        <button nz-button nzSize="small" class="flow-pending-btn" (click)="pendingVisible = true"
-                id="erupt-btn-flow-pending">
-            <i nz-icon nzType="clock-circle" nzTheme="outline"></i>
-            <span>{{ 'table.flow_pending'|translate }}</span>
-            <span class="flow-pending-count">{{ pendingChanges.length }}</span>
-        </button>
-    }
+    <ng-container [ngTemplateOutlet]="pending"/>
     @if (flowConfigurable) {
         <button nz-button nzSize="small" id="erupt-btn-flow-settings"
                 nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomRight"
@@ -15,6 +8,18 @@
                 [nzPopoverTitle]="'table.flow_settings'|translate"
                 [nzPopoverContent]="flowSettingsTpl">
             <i nz-icon nzType="apartment" nzTheme="outline"></i>{{ 'table.flow_settings'|translate }}
+        </button>
+    }
+</ng-template>
+
+<!-- the button of the changes pending, alone: for a host that offers the settings from a menu ({@link openSettings}) -->
+<ng-template #pending>
+    @if (pendingChanges.length) {
+        <button nz-button nzSize="small" class="flow-pending-btn" (click)="pendingVisible = true"
+                id="erupt-btn-flow-pending">
+            <i nz-icon nzType="clock-circle" nzTheme="outline"></i>
+            <span>{{ 'table.flow_pending'|translate }}</span>
+            <span class="flow-pending-count">{{ pendingChanges.length }}</span>
         </button>
     }
 </ng-template>

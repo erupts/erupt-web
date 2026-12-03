@@ -49,7 +49,8 @@ export class NavComponent implements OnInit, OnChanges, AfterViewInit, OnDestroy
     dir: Direction = 'ltr';
 
     private get menus(): Menu[] {
-        return this.menuSrv.getPathByUrl(this.router.url, this.recursiveBreadcrumb);
+        // a page keeps its state in the query (?view=, ?vis=, ?q=): the menu is found by the path alone
+        return this.menuSrv.getPathByUrl(this.router.url.split('?')[0], this.recursiveBreadcrumb);
     }
 
     _titleVal: string | null = '';
