@@ -22,14 +22,13 @@ import {HeaderI18nComponent} from "@shared/component/i18n.component";
 import {EruptStorageService} from "@shared/service/erupt-storage.service";
 import {StProgressComponent} from "@shared/component/st-progress/st-progress.component";
 import {IconPickerComponent} from "@shared/component/icon-picker/icon-picker.component";
-import {STWidgetRegistry} from "@delon/abc/st";
+import {STWidgetRegistry} from "@shared/component/st";
 import {UEditorComponent} from "@shared/component/ueditor/ueditor.component";
 import {CkeditorComponent} from "../build/erupt/components/ckeditor/ckeditor.component";
 import {EruptContextService} from "@shared/service/erupt-context.service";
 import {UtilsService} from "@shared/service/utils.service";
 import {SocketService} from "@shared/service/socket.service";
 import {EruptMicroAppComponent} from "@shared/component/micro-app.component";
-import {SyncVirtualScrollDirective} from "@shared/directive/sync-virtual-scroll.directive";
 import {InjectorRefDirective} from "@shared/directive/injector-ref.directive";
 import {PageDescComponent} from "@shared/component/page-desc/page-desc.component";
 import {EnumToArrayPipe} from "@shared/pipe/enum-array.pipe";
@@ -44,7 +43,7 @@ import {AvatarPipe} from "@shared/pipe/avatar.pipe";
 
 // #region your componets & directives
 const COMPONENTS: any[] = [EruptIframeComponent, ResizableDrawerComponent, DrawerHeaderComponent, EruptMicroAppComponent, NavComponent, HeaderI18nComponent, StProgressComponent, UEditorComponent, CkeditorComponent, PageDescComponent, IconPickerComponent];
-const DIRECTIVES: any[] = [RipperDirective, SafeHtmlPipe, SafeScriptPipe, SafeUrlPipe, EnumToArrayPipe, I18nPipe, LocalPipe, AvatarPipe, SyncVirtualScrollDirective, InjectorRefDirective, KeysPipe];
+const DIRECTIVES: any[] = [RipperDirective, SafeHtmlPipe, SafeScriptPipe, SafeUrlPipe, EnumToArrayPipe, I18nPipe, LocalPipe, AvatarPipe, InjectorRefDirective, KeysPipe];
 
 // #endregion
 

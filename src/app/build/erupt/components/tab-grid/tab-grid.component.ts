@@ -71,6 +71,11 @@ export class TabGridComponent implements OnInit, DoCheck {
         return (this.pageIndex - 1) * this.pageSize;
     }
 
+    // the widths a user gives the columns are kept per sub-model, under the model it belongs to
+    get widthKey(): string {
+        return this.eruptBuildModel.eruptModel.eruptName + "." + this.tabErupt.eruptBuildModel.eruptModel.eruptName;
+    }
+
     get anchorEruptName(): string {
         return this.eruptParentName || this.eruptBuildModel.eruptModel.eruptName;
     }

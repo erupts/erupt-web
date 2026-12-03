@@ -4,7 +4,7 @@ import {EruptBuildModel} from "../../model/erupt-build.model";
 import {CalendarMode, CalendarView, FieldVisibility, Vis} from "../../model/erupt.model";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {I18NService} from "@core";
 import moment from 'moment';
 

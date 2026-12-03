@@ -1,5 +1,5 @@
-import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, ViewChildren} from '@angular/core';
-import {STChange, STColumn, STComponent} from "@delon/abc/st";
+import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, TemplateRef, ViewChild, ViewChildren} from '@angular/core';
+import {STCellEdit, STCellEditor, STChange, STColumn, STColumnStore, STComponent} from "@shared/component/st";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {Vis} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
@@ -45,6 +45,14 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
     @Input() vis: Vis;
     // the fully built st columns of the host table (operations, formats, statistical included)
     @Input() columns: STColumn[] = [];
+    // where the host keeps what its user made of the columns; every section follows it
+    @Input() columnStore?: STColumnStore;
+    @Input() rowClassName?: (record: any, index: number) => string;
+    @Input() cellClassName?: (record: any, column: STColumn) => string;
+    @Input() cellEditor?: STCellEditor;
+    @Input() cellEditorTpl?: TemplateRef<{ $implicit: STCellEdit }>;
+    // the table of the first section on screen, for the host's column settings to act on
+    @ViewChild(STComponent) st?: STComponent;
     @Input() loading: boolean = false;
     // st change events of every group table, forwarded to the host's tableDataChange
     @Output() change = new EventEmitter<STChange>();

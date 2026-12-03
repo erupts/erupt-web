@@ -8,7 +8,7 @@ import {HandlerService} from "../service/handler.service";
 import {SettingsService} from "@delon/theme";
 import {isNotNull, isNull} from "@shared/util/erupt.util";
 import {DrillComponent} from "../drill/drill.component";
-import {STColumn, STComponent, STPage} from "@delon/abc/st";
+import {STColumn, STComponent, STPage} from "@shared/component/st";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {PageDescMode} from "@shared/component/page-desc/page-desc.component";

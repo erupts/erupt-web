@@ -1,16 +1,20 @@
-<erupt-row-grid #grid [rows]="rows" [fields]="fields" [parentEruptName]="eruptBuildModel.eruptModel.eruptName"
+<!-- no parentEruptName: the rows are records of the page's own model, not of a model nested in it -->
+<erupt-row-grid #grid [rows]="rows" [fields]="fields"
                 [operation]="operation" [operationWidth]="operationWidth"
-                [rowReadonly]="rowReadonly" [rowClass]="rowClass"
-                [rowReady]="rowReady" [rowText]="rowText" (rowsSeen)="seen($any($event))"
+                [rowReadonly]="rowReadonly" [rowClass]="rowClass" [cellClass]="cellClass" [cellChanged]="cellChanged"
+                [rowReady]="rowReady" [rowOperable]="rowOperable" [rowText]="rowText" [rowValue]="rowValue" (rowsSeen)="seen($any($event))" (rowWanted)="want($any($event))"
                 [selectable]="true" [rowSelectable]="rowSelectable" (selection)="select($any($event))"
                 (rowEdit)="$event.pk != null && onEdit.emit($event.pk)"
-                (enterLast)="enterLast($event)"></erupt-row-grid>
+                (enterLast)="enterLast($event)"
+                [sortable]="sortable" (sort)="onSort.emit($event)"
+                [widthKey]="eruptBuildModel.eruptModel.eruptName">
+    @if (canAdd) {
+        <a class="row-grid-add" (click)="addRow()">
+            <span nz-icon nzType="plus" nzTheme="outline"></span>{{ 'global.new' | translate }}
+        </a>
+    }
+</erupt-row-grid>
 <ng-template #operation let-row>
     <sheet-ops [row]="row" [buttons]="buttons" [editable]="editable(row)"
                (save)="save(row)" (revert)="revert(row)" (discard)="discard(row)"/>
 </ng-template>
-@if (canAdd) {
-    <button nz-button nzType="dashed" nzBlock type="button" class="sheet-add" (click)="addRow()">
-        <span nz-icon nzType="plus" nzTheme="outline"></span>{{ 'global.new' | translate }}
-    </button>
-}

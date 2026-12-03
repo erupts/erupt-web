@@ -22,7 +22,6 @@ import {NZ_CONFIG, NzConfig} from 'ng-zorro-antd/core/config';
 
 
 const alainConfig: AlainConfig = {
-    st: {modal: {size: 'lg'}},
     pageHeader: {homeI18n: 'home'},
     auth: {
         login_url: '/passport/login',

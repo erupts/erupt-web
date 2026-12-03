@@ -37,7 +37,7 @@ import {NzMessageService} from "ng-zorro-antd/message";
 import {NzUploadFile} from "ng-zorro-antd/upload";
 import {NzImageService} from "ng-zorro-antd/image";
 import {DataHandlerService} from "../../service/data-handler.service";
-import {BehaviorSubject, skip} from "rxjs";
+import {BehaviorSubject, distinctUntilChanged, skip} from "rxjs";
 import {SignaturePadComponent} from "../signature-pad/signature-pad.component";
 import {AiAssistVariant} from "../ai-assist/ai-assist.component";
 
@@ -222,7 +222,13 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 this.dynamicByCheck(model);
             }
             if (model.eruptFieldJson.edit.onchange && model.eruptFieldJson.edit.onchange != "OnChange") {
-                model.eruptFieldJson.edit.$valueSubject.pipe(skip(1)).subscribe((value) => {
+                // A change is a value other than the one before it. The first the form sees is the one
+                // the record came with (a sheet mounts its controls on a record already read), and
+                // the watcher speaks up as well when anything else of the field changes (its view
+                // value, a linked title): neither is the user changing the field.
+                model.eruptFieldJson.edit.$valueSubject.pipe(skip(1),
+                    distinctUntilChanged((a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)),
+                    skip(1)).subscribe((value) => {
                     if (!this.loading) {
                         this.dataService.onChange(this.eruptModel.eruptName, model.fieldName, this.dataHandlerService.eruptValueToObject(this.eruptBuildModel)).subscribe(res => {
                             this.applyFormChange(res.data);

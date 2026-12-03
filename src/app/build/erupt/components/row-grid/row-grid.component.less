@@ -3,46 +3,83 @@
     width: 100%;
 }
 
+// The table is st's: its rows and cells are not of this component, so every rule reaches into it.
+// What a row is (in focus, checked, a mark of the host) and what a cell is (not mounted yet, read
+// only, changed) are classes the cell templates put on them (MarksDirective).
+:host ::ng-deep {
+
+// the last line of a sheet, put there by the host: a row that is not there yet
+.row-grid-add {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 11px;
+    border: solid var(--ant-border-color-split);
+    border-width: 0 1px 1px;
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+    background: var(--erupt-bg-container, #fff);
+
+    &:hover {
+        color: var(--ant-primary-color);
+        background: color-mix(in srgb, var(--erupt-text, #000) 3%, var(--erupt-bg-container, #fff));
+    }
+}
+
+.row-grid-add-off {
+    pointer-events: none;
+}
+
 // every rule of the grid in the app's line color: the compiled ant table keeps a fixed, paler one
 .ant-table-container, table, th, td {
     border-color: var(--ant-border-color-split) !important;
 }
 
-.row-grid-scroll {
-    overflow-x: auto;
-
-    table {
-        width: 100%;
-        table-layout: fixed;
-    }
+// the head alone stands for a grid without rows
+.ant-table-placeholder {
+    display: none;
 }
 
-.row-grid-check {
-    text-align: center;
-    padding: 4px 0 !important;
+// a cell is as wide as its column, whatever its control would like to be
+td > st-td {
+    display: block;
+    min-width: 0;
+}
+
+// the number of a row and its checkbox share one place: the checkbox takes it while the row
+// is pointed at or checked
+.row-grid-mark {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 20px;
+}
+
+.row-grid-tick {
+    display: none;
+}
+
+tr:hover > td .row-grid-tickable, tr.row-grid-checked > td .row-grid-tickable {
+    .row-grid-number {
+        display: none;
+    }
+
+    .row-grid-tick {
+        display: inline-flex;
+    }
 }
 
 .row-grid-index {
     text-align: center;
+}
+
+// (the title of the column keeps the color of the other titles)
+td.row-grid-index {
     color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
 }
 
 .row-grid-operation {
     text-align: center;
     white-space: nowrap;
-    // stays in reach however far the columns scroll
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    background: var(--erupt-bg-container, #fff);
-
-    ::ng-deep button {
-        padding: 0 5px;
-    }
-}
-
-th.row-grid-operation {
-    background: var(--erupt-bg-spotlight, #fafafa);
 }
 
 .row-grid-required {
@@ -64,11 +101,10 @@ tr.row-grid-active > td.row-grid-index {
 // A cell holds the control alone: the column header is its label, so the form-item chrome the
 // field renderer brings along (grid column, label, margins) is flattened
 td.row-grid-cell {
-    padding: 4px !important;
     vertical-align: middle;
 
-    ::ng-deep {
-        > .ant-col {
+    & {
+        > st-td > .ant-col {
             display: block;
             flex: none;
             width: 100%;
@@ -109,11 +145,6 @@ td.row-grid-cell {
 
         .ant-input-group-addon:has(.anticon-copy) {
             display: none;
-
-            + * {
-                border-start-start-radius: var(--ant-border-radius, 6px) !important;
-                border-end-start-radius: var(--ant-border-radius, 6px) !important;
-            }
         }
 
         .se__control {
@@ -133,37 +164,465 @@ td.row-grid-cell {
 
 // a column that shows a value the row's dialog edits
 td.row-grid-view {
-    padding: 4px 8px !important;
-    cursor: pointer;
+    padding: 0 11px !important;
     overflow: hidden;
     white-space: nowrap;
-    text-overflow: ellipsis;
+
+    .row-grid-files {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        min-height: 28px;
+        overflow: hidden;
+    }
+
+    // a file, with the cross that takes it out while the row is pointed at
+    .row-grid-file-item {
+        position: relative;
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        max-width: 100%;
+    }
 
     .row-grid-thumb {
         width: 28px;
         height: 28px;
-        margin-right: 4px;
         border-radius: 4px;
         object-fit: cover;
-        vertical-align: middle;
+        cursor: zoom-in;
     }
 
-    .row-grid-file + .row-grid-file {
-        margin-left: 8px;
+    .row-grid-file {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    .row-grid-blank {
-        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.25));
+    .row-grid-file-item:has(.row-grid-file) + .row-grid-file-item {
+        margin-left: 4px;
+    }
+
+    .row-grid-file-x {
+        // (inside the corner: the cell clips whatever stands out of it)
+        position: absolute;
+        top: 1px;
+        right: 1px;
+        display: none;
+        padding: 2px;
+        font-size: 8px;
+        color: #fff;
+        background: rgba(0, 0, 0, 0.45);
+        border-radius: 50%;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--ant-error-color);
+        }
+    }
+
+    .row-grid-file-item:has(.row-grid-file) .row-grid-file-x {
+        position: static;
+        margin-left: 2px;
+        color: var(--erupt-text-secondary);
+        background: none;
+
+        &:hover {
+            color: var(--ant-error-color);
+        }
+    }
+
+    .row-grid-file-busy {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        color: var(--ant-primary-color);
+    }
+
+    // the cell takes a file: a dashed box after the files, plain until the row is pointed at
+    .row-grid-upload {
+        flex: none;
+        line-height: 0;
+    }
+
+    .row-grid-upload-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        color: var(--erupt-text-secondary);
+        border: 1px dashed var(--erupt-border);
+        border-radius: 4px;
+        cursor: pointer;
+        opacity: 0;
+        transition: color 0.2s, border-color 0.2s;
+
+        &:hover {
+            color: var(--ant-primary-color);
+            border-color: var(--ant-primary-color);
+        }
     }
 }
 
-// a row whose controls are not mounted yet: as tall as a row with them, so the table does not
-// jump when they arrive
+tr:hover, tr:focus-within {
+    > td.row-grid-view .row-grid-file-x {
+        display: inline-flex;
+    }
+
+    > td.row-grid-view .row-grid-upload-btn {
+        opacity: 1;
+    }
+}
+
+// a control just put in its cell is in its state at once: nothing slides or fades into it
+td.row-grid-fresh {
+    &, *, *::before, *::after {
+        transition: none !important;
+    }
+}
+
+// a row whose controls are not mounted yet: its text stands where the text of its controls will,
+// and the row is as tall as with them, so nothing moves when they arrive
 td.row-grid-pending {
-    height: 41px;
-    padding: 4px 15px !important;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-    color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+}
+
+}
+
+// ── A sheet of records. The cell is the box: its control gives up its frame, the grid lines
+// carry the layout and the cell in focus is the one outlined. ──
+:host ::ng-deep {
+    // the lines of a sheet are many and close together: drawn fainter than the rules of the page
+    --row-grid-line: color-mix(in srgb, var(--ant-border-color-split) 55%, var(--erupt-bg-container, #fff));
+
+    .ant-table, .ant-table-container {
+        border-radius: 0 !important;
+    }
+
+    th, td {
+        border-color: var(--row-grid-line) !important;
+    }
+
+    // the frame around the sheet keeps the weight of the page's rules
+    .row-grid-operation {
+        border-right-color: var(--ant-border-color-split) !important;
+    }
+
+    tbody > tr:last-child > td {
+        border-bottom-color: var(--ant-border-color-split) !important;
+    }
+
+    // the head is ruled off from the rows by a line of the page's own weight
+    thead > tr > th {
+        border-bottom-color: var(--ant-border-color-split) !important;
+    }
+
+    thead > tr > th {
+        height: 36px;
+        padding: 0 11px !important;
+        font-weight: 400;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+        background: var(--erupt-bg-spotlight, #fafafa) !important;
+
+        &::before {
+            display: none;
+        }
+    }
+
+    // a title is cut at its edge, and with it the half of the handle that reaches over into the
+    // next column: the handle lies within the title, all of it there to be taken hold of
+    thead > tr > th > .nz-resizable-handle {
+        right: 0;
+    }
+
+    .row-grid-type {
+        width: 14px;
+        margin-right: 6px;
+        text-align: center;
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+    }
+
+    // one background per row, so the columns that stay put while the others scroll cover what
+    // passes under them in the color of their row
+    tbody > tr {
+        --row-grid-bg: var(--erupt-bg-container, #fff);
+
+        &:hover {
+            --row-grid-bg: color-mix(in srgb, var(--erupt-text, #000) 3%, var(--erupt-bg-container, #fff));
+        }
+
+        &.row-grid-checked {
+            --row-grid-bg: color-mix(in srgb, var(--ant-primary-color) 7%, var(--erupt-bg-container, #fff));
+        }
+
+        > td {
+            background: var(--row-grid-bg) !important;
+            transition: none;
+        }
+    }
+
+    // the number column stays in sight, as the operations do (st pins both)
+    .row-grid-index {
+        padding: 0 4px !important;
+        white-space: nowrap;
+    }
+
+    // (the room on either side of the buttons is the table view's as well)
+    .row-grid-operation {
+        padding: 0 14px !important;
+        box-shadow: -1px 0 0 var(--row-grid-line);
+    }
+
+    // a cell holding a value not saved yet: a corner of it is turned down
+    tbody > tr > td.row-grid-changed {
+        position: relative;
+
+        &::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            right: 0;
+            border: 4px solid transparent;
+            border-top-color: var(--ant-primary-color);
+            border-right-color: var(--ant-primary-color);
+            pointer-events: none;
+        }
+    }
+
+    // (as specific as the padding of a cell with a control, stated further down, which it replaces)
+    tbody > tr > td.row-grid-cell.row-grid-pending {
+        height: 37px;
+        padding: 0 12px !important;
+        color: inherit;
+
+        // as its control shows a value that cannot be changed
+        &.row-grid-locked {
+            color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+        }
+
+    }
+
+    tbody > tr:hover .erupt-color-clear, tbody > tr:focus-within .erupt-color-clear {
+        visibility: visible;
+    }
+
+    // a colour as its picker shows it: the swatch, then its code
+    .row-grid-color {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        vertical-align: middle;
+    }
+
+    .row-grid-swatch {
+        width: 24px;
+        height: 24px;
+        border-radius: 4px;
+        box-shadow: inset 0 0 1px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    // the picks of a multiple choice, drawn as the tags of its list will be: where they will stand
+    // (the list has no padding of its own: its tags start 4px into the cell)
+    .row-grid-chips {
+        display: inline-flex;
+        gap: 4px;
+        margin-left: -8px;
+        vertical-align: middle;
+    }
+
+    .row-grid-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        height: 24px;
+        padding: 0 4px 0 8px;
+        line-height: 22px;
+        white-space: nowrap;
+        background: var(--erupt-fill-quaternary, #f5f5f5);
+        border: 1px solid var(--ant-border-color-split-light, rgba(0, 0, 0, 0.06));
+        border-radius: 2px;
+
+        &.row-grid-chip-off {
+            padding-right: 8px;
+            color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+        }
+
+        .row-grid-chip-x {
+            font-size: 10px;
+            color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+        }
+    }
+
+    // (a list in a cell has no room for the count of its picks against a ceiling nobody reaches)
+    nz-select-arrow > span:not([class]) {
+        display: none;
+    }
+
+    // a yes or no is a box in the middle of its cell, drawn or mounted alike
+    tbody > tr > td:has(.row-grid-bool) {
+        text-align: center;
+
+        .row-grid-bool {
+            margin: 0;
+            vertical-align: middle;
+
+            &, * {
+                transition: none !important;
+            }
+        }
+    }
+
+    // a cell that is only read: shaded as a whole, in every state of its row
+    tbody > tr > td.row-grid-locked {
+        background: color-mix(in srgb, var(--erupt-text, #000) 5%, var(--row-grid-bg)) !important;
+        box-shadow: none !important;
+    }
+
+    // a column nobody types into
+    .row-grid-lock {
+        margin-left: 4px;
+        font-size: 12px;
+        color: var(--erupt-text-quaternary, rgba(0, 0, 0, 0.25));
+    }
+
+    td.row-grid-cell {
+        height: 37px;
+        padding: 2px 0 !important;
+
+        &:focus-within {
+            box-shadow: inset 0 0 0 2px var(--ant-primary-color);
+        }
+
+        & {
+            .ant-input, .ant-input-affix-wrapper, .ant-input-number, .ant-input-number-affix-wrapper,
+            .ant-input-group-addon, .ant-picker, .ant-select .ant-select-selector,
+            .ant-color-picker-trigger, .erupt-textarea-shell {
+                border-color: transparent !important;
+                box-shadow: none !important;
+                background: transparent !important;
+            }
+
+            // A value that cannot be changed is told by its cell (row-grid-locked), not by a
+            // greyed-out form control inside it.
+            nz-input-wrapper, .ant-input-group-wrapper, .ant-input-disabled, .ant-input-affix-wrapper-disabled,
+            .ant-input-number-disabled, .ant-picker-disabled, .ant-select-disabled .ant-select-selector {
+                background: transparent !important;
+            }
+
+            // named outright: the shell around a disabled control is greyed too, so there is
+            // nothing to inherit
+            .ant-input-disabled, .ant-input[disabled], .ant-input-number-disabled input, .ant-picker-disabled input,
+            .ant-select-disabled .ant-select-selector, .ant-select-disabled .ant-select-selection-item,
+            .ant-select-selection-item-disabled, textarea[disabled] {
+                color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65)) !important;
+                -webkit-text-fill-color: currentColor;
+            }
+
+            .ant-switch-disabled, .ant-rate-disabled, .ant-radio-wrapper-disabled, .ant-checkbox-wrapper-disabled {
+                opacity: 1;
+            }
+
+            [disabled], [class*="-disabled"], [class*="-disabled"] * {
+                cursor: default !important;
+            }
+
+            // nothing to pick from or clear in a cell that cannot be changed
+            .ant-select-disabled .ant-select-arrow, .ant-picker-disabled .ant-picker-suffix {
+                display: none;
+            }
+
+            // the hints of an empty control only speak up in the cell being edited
+            input::placeholder, textarea::placeholder, .ant-select-selection-placeholder {
+                color: transparent;
+            }
+
+            // the mark beside a value (clear a reference, pick one) is a quiet one
+            .ant-input-group-addon {
+                color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+            }
+
+            // controls that are not a line of text sit where the text of the other cells starts
+            .ant-radio-group, .ant-rate, .erupt-color {
+                padding-left: 11px;
+            }
+
+            // a switch is a mark, not a line of text: it stands in the middle of its cell
+            .bool-switch {
+                text-align: center;
+            }
+
+            // (a swatch sits on the middle of the line, not on its text's baseline, which would add to it)
+            .erupt-color {
+                display: flex;
+                align-items: center;
+            }
+
+            // the swatch and its code start where the text of a cell does, as drawn before the
+            // picker was mounted; the cross to clear it shows on the row being worked in
+            .ant-color-picker-trigger {
+                justify-content: flex-start;
+                padding-left: 0;
+            }
+
+            .erupt-color-clear {
+                visibility: hidden;
+            }
+
+            // the boxes of a multiple choice stand in a row, the select-all first, and those that do
+            // not fit are cut at the edge: the cell is never taller than its line, whatever the options
+            erupt-multi-choice > div {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                overflow: hidden;
+                white-space: nowrap;
+
+                > .ant-checkbox-wrapper {
+                    margin-bottom: 0 !important;
+                }
+
+                .ant-row {
+                    flex-wrap: nowrap;
+                    gap: 12px;
+                }
+
+                .ant-col {
+                    flex: none;
+                    max-width: none;
+                }
+            }
+
+            // the choices of a cell stay on its one line: those that do not fit are cut at its edge
+            .ant-select-multiple .ant-select-selection-overflow {
+                flex-wrap: nowrap;
+                overflow: hidden;
+            }
+
+            .ant-slider {
+                margin: 0 16px;
+            }
+        }
+
+        &:focus-within {
+            input::placeholder, textarea::placeholder, .ant-select-selection-placeholder {
+                color: var(--erupt-text-quaternary, rgba(0, 0, 0, 0.25));
+            }
+        }
+
+        // the arrows and clear marks of a control show with the pointer, not on every row at once
+        &:not(:hover):not(:focus-within) {
+            .ant-select-arrow, .ant-picker-suffix, .ant-input-number-handler-wrap, .ant-input-suffix,
+            .ant-input-group-addon {
+                opacity: 0;
+            }
+        }
+    }
 }

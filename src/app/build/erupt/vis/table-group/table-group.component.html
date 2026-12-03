@@ -26,7 +26,9 @@
             @if (group.expanded) {
                 @if (gi < mounted) {
                     <div class="tg-body">
-                        <st resizable [columns]="groupColumns" [data]="group.rows" [page]="{show: false}"
+                        <st resizable [columns]="groupColumns" [columnStore]="columnStore" [data]="group.rows" [page]="{show: false}"
+                            [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
+                            [rowClassName]="rowClassName" [cellClassName]="cellClassName"
                             size="small" [loading]="loading" [widthMode]="{strictBehavior: 'truncate'}"
                             [scroll]="{x: '100%'}" (change)="onChange($event)"/>
                     </div>

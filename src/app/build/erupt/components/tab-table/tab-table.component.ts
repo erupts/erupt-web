@@ -11,7 +11,7 @@ import {Status} from "../../model/erupt-api.model";
 import {EditType, Scene, SelectMode} from "../../model/erupt.enum";
 import {UiBuildService} from "../../service/ui-build.service";
 import {I18NService} from "@core";
-import {STChange, STColumn, STColumnButton, STComponent} from "@delon/abc/st";
+import {STChange, STColumn, STColumnButton, STComponent} from "@shared/component/st";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {gridFields} from "../../util/sub-row.util";
@@ -44,18 +44,9 @@ export class TabTableComponent implements OnInit, OnChanges {
 
     clientWidth = document.body.clientWidth;
 
-    // false for one tick to rebuild the table: crossing the breakpoint swaps scroll.x, and nz-table
-    // would keep the column widths it measured in the other layout (see TableComponent)
-    stAlive = true;
-
     @HostListener("window:resize")
     onWindowResize() {
-        const wide = this.clientWidth > 768;
         this.clientWidth = document.body.clientWidth;
-        if (wide !== this.clientWidth > 768) {
-            this.stAlive = false;
-            setTimeout(() => this.stAlive = true);
-        }
     }
 
     // rows are typed straight into the table (TabGridComponent) unless the sub model holds a

@@ -1,4 +1,4 @@
-// The buttons of a row, laid out as the table lays out its own: links, a divider between two.
+// The buttons of a row: the links of the table, set apart by room alone.
 .sheet-ops {
     display: inline-flex;
     align-items: center;
@@ -9,12 +9,9 @@
         align-items: center;
         cursor: pointer;
 
-        // ant's vertical divider, drawn by the button so a hidden button leaves none behind
-        + .sheet-btn::before {
-            content: "";
-            height: 0.9em;
-            margin: 0 8px;
-            border-left: 1px solid var(--ant-border-color-split);
+        // room, not a rule, between two buttons: the grid has lines enough
+        + .sheet-btn {
+            margin-left: 12px;
         }
     }
 

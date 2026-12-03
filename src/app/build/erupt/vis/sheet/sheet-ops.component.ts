@@ -1,5 +1,5 @@
 import {Component, EventEmitter, Input, Output} from "@angular/core";
-import {STColumnButton} from "@delon/abc/st";
+import {STColumnButton} from "@shared/component/st";
 
 // what the buttons of a row read of it
 export interface SheetOpsRow {
@@ -29,6 +29,9 @@ export class SheetOpsComponent {
 
     // the user may change the row
     @Input() editable: boolean = false;
+
+    // the pointer came to the buttons: from then on they act (see the template)
+    armed: boolean = false;
 
     @Output() save = new EventEmitter<void>();
 

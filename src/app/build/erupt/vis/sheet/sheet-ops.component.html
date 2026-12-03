@@ -1,63 +1,102 @@
-<!-- The operation column looks and works like the table's: the same link buttons with a divider
-     between them, drawn from the table's own definitions, after the sheet's save and reset. -->
-<span class="sheet-ops">
-    @if (editable) {
-        <!-- the one way a row is saved: nothing leaves the sheet until this is pressed -->
-        <a class="st__btn-text sheet-btn sheet-save" [class.sheet-btn-off]="!row.dirty || row.saving"
-           nz-tooltip [nzTooltipTitle]="'global.save' | translate"
-           (click)="save.emit(); $event.stopPropagation()">
-            <nz-icon [nzType]="row.saving ? 'loading' : 'save'" nzTheme="outline"/>
-        </a>
-    }
-    @if (row.pk != null) {
-        @if (row.dirty) {
-            <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving"
-               nz-tooltip [nzTooltipTitle]="'global.reset' | translate"
-               (click)="revert.emit(); $event.stopPropagation()">
-                <nz-icon nzType="undo" nzTheme="outline"/>
+<!-- The operation column works like the table's: the same link buttons, drawn from the table's
+     own definitions. A row holding changes shows save and reset in their place: the changes are
+     settled first, and the column needs no room kept free for two more buttons. -->
+<span class="sheet-ops" (pointerenter)="armed = true" (focusin)="armed = true" (click)="armed = true">
+    @if (armed) {
+        @if (editable && (row.dirty || row.saving)) {
+            <!-- the one way a row is saved: nothing leaves the sheet until this is pressed. It shows
+                 with the first change, so a row without one has nothing greyed out in it -->
+            <a class="st__btn-text sheet-btn sheet-save" [class.sheet-btn-off]="row.saving"
+               nz-tooltip [nzTooltipTitle]="'global.save' | translate"
+               (click)="save.emit(); $event.stopPropagation()">
+                <nz-icon [nzType]="row.saving ? 'loading' : 'save'" nzTheme="outline"/>
             </a>
         }
-        @for (button of buttons; track $index) {
-            @if (!hidden(button, row)) {
-                @if (button.children?.length) {
-                    <a class="st__btn-text sheet-btn" nz-dropdown [nzDropdownMenu]="more" nzTrigger="click"
-                       nzPlacement="bottomRight" (click)="$event.stopPropagation()">
-                        <span [innerHTML]="text(button, row) | safeHtml"></span>
-                        <nz-icon nzType="down" nzTheme="outline"/>
-                    </a>
-                    <nz-dropdown-menu #more="nzDropdownMenu">
-                        <ul nz-menu>
-                            @for (child of button.children; track $index) {
-                                @if (!hidden(child, row)) {
-                                    <li nz-menu-item [nzDisabled]="!enabled(child, row)"
-                                        nz-popconfirm [nzPopconfirmTitle]="pop(child)" [nzCondition]="!pop(child)"
-                                        (nzOnConfirm)="press(child, row)">
-                                        <span [innerHTML]="text(child, row) | safeHtml"></span>
-                                    </li>
+        @if (row.pk != null) {
+            @if (row.dirty) {
+                <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving"
+                   nz-tooltip [nzTooltipTitle]="'global.reset' | translate"
+                   (click)="revert.emit(); $event.stopPropagation()">
+                    <nz-icon nzType="undo" nzTheme="outline"/>
+                </a>
+            }
+            @for (button of row.dirty || row.saving ? [] : buttons; track $index) {
+                @if (!hidden(button, row)) {
+                    @if (button.children?.length) {
+                        <a class="st__btn-text sheet-btn" nz-dropdown [nzDropdownMenu]="more" nzTrigger="click"
+                           nzPlacement="bottomRight" (click)="$event.stopPropagation()">
+                            <span [innerHTML]="text(button, row) | safeHtml"></span>
+                            <nz-icon nzType="down" nzTheme="outline"/>
+                        </a>
+                        <nz-dropdown-menu #more="nzDropdownMenu">
+                            <ul nz-menu>
+                                @for (child of button.children; track $index) {
+                                    @if (!hidden(child, row)) {
+                                        <li nz-menu-item [nzDisabled]="!enabled(child, row)"
+                                            nz-popconfirm [nzPopconfirmTitle]="pop(child)" [nzCondition]="!pop(child)"
+                                            (nzOnConfirm)="press(child, row)">
+                                            <span [innerHTML]="text(child, row) | safeHtml"></span>
+                                        </li>
+                                    }
                                 }
+                            </ul>
+                        </nz-dropdown-menu>
+                    } @else {
+                        <a class="st__btn-text sheet-btn" [ngClass]="className(button, row)"
+                           [class.sheet-btn-off]="!enabled(button, row)"
+                           nz-tooltip [nzTooltipTitle]="$any(button.tooltip)"
+                           nz-popconfirm [nzPopconfirmTitle]="pop(button)" [nzCondition]="!pop(button)"
+                           (nzOnConfirm)="press(button, row)" (click)="$event.stopPropagation()">
+                            @if (icon(button, row); as i) {
+                                <nz-icon [nzType]="i.type" [nzTheme]="i.theme || 'outline'" [nzTwotoneColor]="i.twoToneColor"/>
                             }
-                        </ul>
-                    </nz-dropdown-menu>
-                } @else {
+                            <span [innerHTML]="text(button, row) | safeHtml"></span>
+                        </a>
+                    }
+                }
+            }
+        } @else {
+            <!-- a draft exists nowhere but here -->
+            <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving"
+               nz-tooltip [nzTooltipTitle]="'global.delete' | translate"
+               (click)="discard.emit(); $event.stopPropagation()">
+                <nz-icon nzType="delete" nzTheme="twotone" nzTwotoneColor="#f00"/>
+            </a>
+        }
+    } @else {
+        <!-- Not pointed at yet: the buttons as they look, and nothing behind them. A tooltip, a
+             question before a delete and a menu each bring a component of their own, which for
+             every button of every row is most of what a row costs to draw; they come with the
+             pointer. -->
+        @if (editable && (row.dirty || row.saving)) {
+            <a class="st__btn-text sheet-btn sheet-save" [class.sheet-btn-off]="row.saving">
+                <nz-icon [nzType]="row.saving ? 'loading' : 'save'" nzTheme="outline"/>
+            </a>
+        }
+        @if (row.pk != null) {
+            @if (row.dirty) {
+                <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving">
+                    <nz-icon nzType="undo" nzTheme="outline"/>
+                </a>
+            }
+            @for (button of row.dirty || row.saving ? [] : buttons; track $index) {
+                @if (!hidden(button, row)) {
                     <a class="st__btn-text sheet-btn" [ngClass]="className(button, row)"
-                       [class.sheet-btn-off]="!enabled(button, row)"
-                       nz-tooltip [nzTooltipTitle]="$any(button.tooltip)"
-                       nz-popconfirm [nzPopconfirmTitle]="pop(button)" [nzCondition]="!pop(button)"
-                       (nzOnConfirm)="press(button, row)" (click)="$event.stopPropagation()">
-                        @if (icon(button, row); as i) {
+                       [class.sheet-btn-off]="!button.children?.length && !enabled(button, row)">
+                        @if (!button.children?.length && icon(button, row); as i) {
                             <nz-icon [nzType]="i.type" [nzTheme]="i.theme || 'outline'" [nzTwotoneColor]="i.twoToneColor"/>
                         }
                         <span [innerHTML]="text(button, row) | safeHtml"></span>
+                        @if (button.children?.length) {
+                            <nz-icon nzType="down" nzTheme="outline"/>
+                        }
                     </a>
                 }
             }
+        } @else {
+            <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving">
+                <nz-icon nzType="delete" nzTheme="twotone" nzTwotoneColor="#f00"/>
+            </a>
         }
-    } @else {
-        <!-- a draft exists nowhere but here -->
-        <a class="st__btn-text sheet-btn" [class.sheet-btn-off]="row.saving"
-           nz-tooltip [nzTooltipTitle]="'global.delete' | translate"
-           (click)="discard.emit(); $event.stopPropagation()">
-            <nz-icon nzType="delete" nzTheme="twotone" nzTwotoneColor="#f00"/>
-        </a>
     }
 </span>

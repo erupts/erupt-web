@@ -1,0 +1,137 @@
+<ng-template #titleTpl let-i let-column="column">
+    @if (i.render) {
+        <ng-template [ngTemplateOutlet]="i.render" [ngTemplateOutletContext]="{ $implicit: column }"/>
+    } @else {
+        <span [innerHTML]="i._text"></span>
+    }
+    @if (i.optional) {
+        <small class="st__head-optional" [innerHTML]="i.optional"></small>
+    }
+    @if (i.optionalHelp) {
+        <nz-icon class="st__head-tip" nz-tooltip [nzTooltipTitle]="i.optionalHelp" nzType="question-circle"/>
+    }
+</ng-template>
+<nz-table #table
+          [nzData]="_data"
+          [(nzPageIndex)]="pi" (nzPageIndexChange)="_change('pi')"
+          [(nzPageSize)]="ps" (nzPageSizeChange)="_change('ps')"
+          [nzTotal]="total"
+          [nzShowPagination]="_isPagination"
+          [nzFrontPagination]="false"
+          [nzBordered]="bordered"
+          [nzSize]="size"
+          [nzLoading]="noColumns || _loading"
+          [nzScroll]="_scroll"
+          [nzVirtualItemSize]="_itemSize"
+          [nzPageSizeOptions]="page.pageSizes!"
+          [nzShowQuickJumper]="page.showQuickJumper"
+          [nzShowSizeChanger]="page.showSize"
+          [nzPaginationPosition]="page.position!"
+          [nzPaginationType]="page.type!"
+          [nzSimple]="page.simple"
+          [nzShowTotal]="totalTpl"
+          [nzWidthConfig]="_widthConfig"
+          [class.st__no-column]="noColumns">
+    <thead>
+        @for (row of _headers; track row) {
+            <tr cdkDropList cdkDropListOrientation="horizontal" [cdkDropListDisabled]="!reorderable"
+                [cdkDropListSortPredicate]="_canDropAt" (cdkDropListDropped)="_dropColumn($event)">
+                @for (h of row; track h; let index = $index; let last = $last) {
+                    @let _c = h.column;
+                    <th cdkDrag cdkDragLockAxis="x" cdkDragPreviewClass="st__col-preview" [cdkDragDisabled]="!_movable(_c)"
+                        [colSpan]="h.colSpan" [rowSpan]="h.rowSpan"
+                        [nzWidth]="$any(_c).width" [nzLeft]="_c._left" [nzRight]="_c._right"
+                        [class]="_c._className"
+                        [attr.data-col]="_c.indexKey" [attr.data-col-index]="index"
+                        [nzShowSort]="_c._sort.enabled" [nzSortDirections]="_c._sort.directions!"
+                        [nzSortOrder]="$any(_c)._sort.default" (nzSortOrderChange)="sort(_c, $event)"
+                        [nzCustomFilter]="!!_c.filter" [class.st__has-filter]="_c.filter"
+                        nz-resizable [nzDisabled]="last || $any(_c).resizable.disabled"
+                        [nzMaxWidth]="$any(_c).resizable.maxWidth" [nzMinWidth]="$any(_c).resizable.minWidth"
+                        [nzBounds]="$any(_c).resizable.bounds" [nzPreview]="$any(_c).resizable.preview"
+                        (nzResize)="colResizing($event, _c)" (nzResizeEnd)="colResize($event, _c)">
+                        @if ($any(!last && !$any(_c).resizable.disabled)) {
+                            <nz-resize-handle nzDirection="right" (click)="$event.stopPropagation()"
+                                              (dblclick)="_resetWidth(_c)"
+                                              (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"/>
+                        }
+                        @if (_c.type === 'checkbox') {
+                            <label nz-checkbox class="st__checkall" [nzDisabled]="_allCheckedDisabled"
+                                   [(ngModel)]="_allChecked" [nzIndeterminate]="_indeterminate"
+                                   (ngModelChange)="checkAll()"></label>
+                        } @else {
+                            <ng-template [ngTemplateOutlet]="titleTpl" [ngTemplateOutletContext]="{ $implicit: _c.title, column: _c }"/>
+                        }
+                        @if (_c.filter) {
+                            <st-filter nz-th-extra [f]="_c.filter!" [locale]="locale()" (handle)="_handleFilter(_c, $event)"/>
+                        }
+                    </th>
+                }
+            </tr>
+        }
+    </thead>
+    <tbody class="st__body" cdkDropList
+           [cdkDropListDisabled]="drag() === null"
+           (cdkDropListDropped)="drag()?.dropped?.($event)"
+           (cdkDropListEntered)="drag()?.entered?.($event)"
+           (cdkDropListExited)="drag()?.exited?.($event)"
+           (cdkDropListSorted)="drag()?.sorted?.($event)">
+        <ng-template #bodyTpl let-i let-index="index">
+            <tr [attr.data-index]="index" [class]="_rowClass(i, index)" cdkDrag
+                (click)="_rowClick($event, i, index, false)" (dblclick)="_rowClick($event, i, index, true)">
+                @for (c of _columns; track cIdx; let cIdx = $index) {
+                    @let editable = _editable(i, c);
+                    <td [nzLeft]="c._left" [nzRight]="c._right" [attr.data-col-index]="cIdx" [class]="_cellClass(i, c)"
+                        [attr.data-no]="c.type === 'checkbox' ? index + 1 : null"
+                        [class.st__cell-editable]="editable" [class.st__cell-editing]="_editingAt(index, cIdx)"
+                        [attr.tabindex]="editable ? 0 : null" (keydown)="_cellKey($event, index, cIdx)"
+                        (dblclick)="editable && editCell(index, cIdx)">
+                        @if (responsive) {
+                            <span class="ant-table-rep__title">
+                                <ng-template [ngTemplateOutlet]="titleTpl" [ngTemplateOutletContext]="{ $implicit: c.title, column: c }"/>
+                            </span>
+                        }
+                        @if (c.type === 'checkbox') {
+                            <!-- the number of the row, for a host that shows it in place of the checkbox -->
+                            <span class="st__no">{{ index + 1 }}</span>
+                        }
+                        <st-td [data]="_data" [i]="i" [index]="index" [c]="c" [cIdx]="cIdx" (n)="_handleTd($event)"/>
+                        @if (editable) {
+                            <nz-icon class="st__cell-edit" nzType="edit"
+                                     (click)="$event.stopPropagation(); editCell(index, cIdx)"/>
+                        }
+                    </td>
+                }
+            </tr>
+        </ng-template>
+        @if (virtualScroll) {
+            <ng-template nz-virtual-scroll let-i let-index="index">
+                <ng-template [ngTemplateOutlet]="bodyTpl" [ngTemplateOutletContext]="{ $implicit: i, index: index }"/>
+            </ng-template>
+        } @else {
+            @for (i of _data; track trackBy($index, i)) {
+                <ng-template [ngTemplateOutlet]="bodyTpl" [ngTemplateOutletContext]="{ $implicit: i, index: $index }"/>
+            }
+        }
+        <!-- rows of the host's own, below the data (a summary) -->
+        @if (!_loading) {
+            <ng-template [ngTemplateOutlet]="body!"/>
+        }
+    </tbody>
+    <ng-template #totalTpl let-range="range" let-total>{{ renderTotal(total, range) }}</ng-template>
+</nz-table>
+<!-- the editor of the cell that is open: drawn by the host, placed at the cell and kept on screen here -->
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="$any(_editOrigin)"
+             [cdkConnectedOverlayOpen]="!!editing && !!_editOrigin && !!cellEditorTpl"
+             [cdkConnectedOverlayPositions]="_editPositions" [cdkConnectedOverlayPush]="true"
+             cdkConnectedOverlayHasBackdrop cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+             [cdkConnectedOverlayDisableClose]="true"
+             (backdropClick)="cancelEdit()" (positionChange)="_editPlaced($event)">
+    <!-- the keys are heard here, not from the overlay: those go to whichever overlay is on top, a tooltip as well -->
+    <div (keydown)="_editKey($event)">
+        <!-- drawn anew for each cell, so nothing of the cell before is left in it -->
+        @for (edit of editing ? [editing] : []; track edit) {
+            <ng-template [ngTemplateOutlet]="cellEditorTpl!" [ngTemplateOutletContext]="{ $implicit: edit }"/>
+        }
+    </div>
+</ng-template>

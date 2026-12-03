@@ -1,0 +1,260 @@
+// The style of erupt's own table (shared/component/st). Variables come from the theme in use.
+@st-prefix: ~'.st';
+
+@{st-prefix} {
+  display: block;
+
+  &__p-left {
+    .@{ant-prefix}-table-pagination {
+      float: none;
+      display: block;
+      text-align: left;
+    }
+  }
+
+  &__p-center {
+    .@{ant-prefix}-table-pagination {
+      float: none;
+      display: block;
+      text-align: center;
+    }
+  }
+  // (a host that wants the number of a row shows it)
+  &__no {
+    display: none;
+  }
+
+  // a button of an icon alone is as wide as the icon: its text, which there is none of, takes no room
+  &__btn-text > span:empty {
+    display: none;
+  }
+
+  &__btn {
+    &-sub {
+      .@{ant-prefix}-menu-title-content {
+        width: 100%;
+      }
+      @{st-prefix}__btn-text {
+        display: block;
+        width: 100%;
+        color: inherit;
+      }
+    }
+
+    &-disabled {
+      @{st-prefix}__btn-text {
+        pointer-events: none;
+        color: @st-btn-disabled-color;
+      }
+    }
+  }
+  // a column is made wider or narrower by its own edge: the handle lies over it and draws nothing
+  .nz-resizable-handle {
+    z-index: 1;
+  }
+
+  // The table may stand inside something resizable that is switched off (the body of a form):
+  // ng-zorro then switches off every handle below it, the columns' as well. A column that may be
+  // sized keeps its own.
+  th.nz-resizable:not(.nz-resizable-disabled) > .nz-resizable-handle {
+    pointer-events: auto;
+  }
+
+  // (the title of a sortable column would otherwise be the box the handle is placed in, short of the edge)
+  .nz-resizable .@{ant-prefix}-table-column-title {
+    position: static;
+  }
+  .@{ant-prefix}-table ~ nz-pagination > .@{ant-prefix}-pagination {
+    margin-bottom: 0;
+  }
+
+  &__filter {
+    &-keyword {
+      padding: @layout-gutter;
+    }
+
+  }
+  &__has-filter {
+    @{st-prefix}__filter {
+      display: inline-flex;
+    }
+  }
+
+  &__head {
+    &-optional,
+    &-tip {
+      margin-left: 2px;
+      color: @st-title-optional-color;
+    }
+  }
+  .@{ant-prefix}-table-thead > tr > th .@{ant-prefix}-table-filter-selected.@{ant-prefix}-table-filter-icon {
+    color: @primary-color;
+  }
+  .text-truncate.@{ant-prefix}-table {
+    &-cell-fix-left-first::after,
+    &-cell-fix-left-last::after {
+      transform: translateX(80%);
+    }
+
+    &-cell-fix-right-first::after,
+    &-cell-fix-right-last::after {
+      transform: translateX(-80%);
+    }
+  }
+
+  &__no-column {
+    .@{ant-prefix}-table {
+      height: @st-no-column-height;
+
+      &-content {
+        display: none;
+      }
+    }
+  }
+
+  @media screen and (min-width: @nz-table-rep-min-width) {
+    &__width {
+      &-strict {
+        .ant-table-content,
+        .ant-table-body {
+          > table {
+            table-layout: fixed !important;
+            overflow-wrap: break-word !important;
+          }
+        }
+      }
+    }
+  }
+
+  // A cell that may be edited takes the focus, as the cell the arrows move from and Enter opens,
+  // and shows a pencil while it is pointed at (a fixed cell is placed already: it sticks)
+  &__cell-editable {
+    cursor: cell;
+
+    &:not(.@{ant-prefix}-table-cell-fix-left):not(.@{ant-prefix}-table-cell-fix-right) {
+      position: relative;
+    }
+
+    &:focus,
+    &@{st-prefix}__cell-editing {
+      outline: 2px solid @primary-color;
+      outline-offset: -2px;
+    }
+
+    @{st-prefix}__cell-edit {
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      padding: 3px;
+      font-size: 12px;
+      color: @text-color-secondary;
+      background: inherit;
+      border-radius: @border-radius-base;
+      transform: translateY(-50%);
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.15s, color 0.15s;
+
+      &:hover {
+        color: @primary-color;
+      }
+    }
+
+    &:hover @{st-prefix}__cell-edit {
+      opacity: 1;
+    }
+  }
+
+  // a title is dragged to another place among the columns: the others make room
+  thead tr.cdk-drop-list-dragging > th:not(.cdk-drag-placeholder) {
+    transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  thead th.cdk-drag-placeholder {
+    opacity: 0.35;
+  }
+
+  // The empty placeholder is as wide as the visible body, whatever width the table last reported:
+  // a stale one leaves it off centre and draws its right border in the middle of the body
+  // (the body is one of three boxes, by whether the table scrolls down, sideways only, or virtually)
+  .@{ant-prefix}-table-body,
+  .@{ant-prefix}-table-content,
+  cdk-virtual-scroll-viewport {
+    container-type: inline-size;
+
+    .@{ant-prefix}-table-expanded-row-fixed {
+      width: 100cqw !important;
+    }
+  }
+
+  .@{ant-prefix}-table-bordered .@{ant-prefix}-table-expanded-row-fixed {
+    width: calc(100cqw + 2px) !important;
+  }
+
+  // The rows of a virtual body are all one height, or there would be no telling how far it
+  // scrolls: no cell wraps. (A fixed cell is not clipped, its shadow lies outside of it)
+  cdk-virtual-scroll-viewport .@{ant-prefix}-table-tbody > tr > td {
+    white-space: nowrap;
+
+    &:not(.@{ant-prefix}-table-cell-fix-left):not(.@{ant-prefix}-table-cell-fix-right) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  // scroll.y = "fill": every box from the table down to its rows may shrink, so the rows give way
+  // (and scroll) when the container has no more room, and nothing is taller than it has to be
+  &__fill {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+
+    nz-table,
+    nz-spin,
+    .@{ant-prefix}-spin-container,
+    .@{ant-prefix}-table,
+    .@{ant-prefix}-table-container,
+    nz-table-inner-scroll {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .@{ant-prefix}-table-header,
+    nz-pagination {
+      flex: none;
+    }
+
+    .@{ant-prefix}-table-body {
+      min-height: 0;
+      max-height: none !important;
+    }
+    // a virtual viewport has no height of its own: it is as tall as all of its rows, or what is left
+    cdk-virtual-scroll-viewport {
+      flex: 0 1 auto;
+      min-height: 0;
+      height: var(--st-rows-height) !important;
+    }
+  }
+}
+
+// the title in hand while it is dragged: it leaves the table, so it carries its own look
+.st__col-preview {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 8px;
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  background: @table-header-bg;
+  border: @border-width-base @border-style-base @border-color-split;
+  box-shadow: @box-shadow-base;
+  cursor: grabbing;
+  opacity: 0.92;
+
+  .nz-resizable-handle,
+  .@{ant-prefix}-table-filter-trigger-container {
+    display: none;
+  }
+}

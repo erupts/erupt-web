@@ -1,13 +1,15 @@
-import {Component, DoCheck, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
-import {STColumnButton} from "@delon/abc/st";
+import {AfterViewChecked, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
+import {STColumnButton} from "@shared/component/st";
 import {DataService} from "@shared/service/data.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
+import {DateEnum, EditType, PagingType} from "../../model/erupt.enum";
 import {FieldVisibility, Power, Vis} from "../../model/erupt.model";
 import {TableStyle} from "../../model/erupt.vo";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {RowGridComponent} from "../../components/row-grid/row-grid.component";
 import {buildTemplate, cloneBuild, GridFields, gridFields, SubRow} from "../../util/sub-row.util";
+import {loadTints, SheetTint, tintClasses} from "./sheet-tint";
 
 // One record under edit. A row without a pk is a draft: typed in, not created yet.
 interface SheetRow extends SubRow {
@@ -17,12 +19,20 @@ interface SheetRow extends SubRow {
     loaded: boolean;
     // the record is being read
     loading?: boolean;
-    // the row is near the viewport: only then are its controls mounted
+    // the row is near the viewport: its record is read, so its controls can come at once
     near?: boolean;
+    // its controls are mounted: the row is worked in, or about to be (the pointer is on it)
+    live?: boolean;
     // what the controls of the cells held when they were last looked at: a cheap sign of a change
     seen?: string;
     // the cells differ from what is stored (`base`)
     dirty: boolean;
+    // the fields whose cells do
+    changed?: Set<string>;
+    // the row of the list with the changes of the cells laid over it, while there are any
+    shown?: any;
+    // the last save did not go through, and nothing was changed since
+    failed?: boolean;
     saving: boolean;
 }
 
@@ -32,10 +42,11 @@ interface SheetRow extends SubRow {
  * validation, DataProxy hooks and approval flows apply unchanged. A new row is a draft until it
  * is saved. Fields too large for a cell are left to the page's edit dialog.
  *
- * Rows are mounted by sight: a record is read, and its controls mounted, while its row is near
- * the viewport; away from it the row shows the text the list delivered, unless it holds changes
- * not saved yet. So a page of hundreds of rows costs one list query, and every check of the page
- * only the rows on screen.
+ * Rows are mounted by need. A row shows the text the list delivered, which in a sheet looks like
+ * its controls at rest; its record is read while it is near the viewport, and its controls take
+ * the place of the text once the pointer is on it or the row beside it is worked in. They stay
+ * until the row scrolls away, unless it holds changes not saved yet. Building the controls is
+ * what a row costs, so a page of hundreds of rows appears and scrolls as plain text does.
  */
 @Component({
     standalone: false,
@@ -43,7 +54,7 @@ interface SheetRow extends SubRow {
     templateUrl: "./sheet.component.html",
     styleUrls: ["./sheet.component.less"]
 })
-export class SheetComponent implements OnInit, OnChanges, DoCheck {
+export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChecked {
 
     @Input() eruptBuildModel: EruptBuildModel;
 
@@ -61,11 +72,17 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
     // the buttons of the table's operation column, drawn here as they are there
     @Input() buttons: STColumnButton[] = [];
 
+    // the coloring rules as the user just changed them; until then, the ones this browser kept
+    @Input() tints: SheetTint[];
+
     // pk of the record to open in the page's edit dialog
     @Output() onEdit = new EventEmitter<any>();
 
     // the list rows of the checked records, for the page's actions on several rows (delete, batch edit, export)
     @Output() onSelectionChange = new EventEmitter<any[]>();
+
+    // a column title asks for an order: field -> asc | desc, empty when it was given up
+    @Output() onSort = new EventEmitter<Record<string, string>>();
 
     // the page's own add dialog is wanted: a required field has no cell to be typed into
     @Output() onAdd = new EventEmitter<void>();
@@ -81,26 +98,85 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
     // bound into the grid, which calls them bare
     readonly rowReadonly = (row: SheetRow) => row.saving || !this.editable(row);
 
-    readonly rowReady = (row: SheetRow) => row.pk == null || row.loaded && (row.near || row.dirty || row.saving);
+    readonly rowReady = (row: SheetRow) => row.pk == null || row.loaded && (row.live || row.dirty || row.saving);
+
+    // the buttons of a row need no record: they show for every row near the viewport
+    readonly rowOperable = (row: SheetRow) => !!row.near || this.rowReady(row);
 
     // a draft is no record yet: nothing the page could act on
     readonly rowSelectable = (row: SheetRow) => row.pk != null;
 
-    // what the list shows for the cell, where it is plain enough to print
+    // What the cell holds: of the record once it is read (the list leaves out what it has no column for)
+    readonly rowValue = (row: SheetRow, field: EruptFieldModel) => row.loaded
+        ? row.build.eruptModel.eruptFieldModelMap.get(field.fieldName)?.eruptFieldJson.edit.$value
+        : row.item?.[field.fieldName];
+
+    // What the list shows for the cell, where it is plain enough to print. A row shows this until
+    // it is worked in, so a date is cut to what its control would show (the list sends ISO text).
     readonly rowText = (row: SheetRow, field: EruptFieldModel) => {
-        const value = row.item?.[field.fieldName];
-        return value == null || typeof value === "object" ? "" : String(value);
+        // the record once it is read: the list may show a value dressed by the model (a DataProxy)
+        const stored = row.loaded ? this.rowValue(row, field) : undefined;
+        let value = stored != null && typeof stored !== "object" ? stored : row.item?.[field.fieldName];
+        if (value == null || typeof value === "object") {
+            // a reference is in the list as the column shown of it (its name), under that column's key
+            value = row.item?.[field.eruptFieldJson.views?.[0]?.column];
+        }
+        if (value == null || typeof value === "object") {
+            return "";
+        }
+        const edit = field.eruptFieldJson.edit;
+        // the list sends what is stored: a switch and a choice show what that stands for
+        if (edit.type === EditType.BOOLEAN && edit.boolType) {
+            return value === true || value === "true" ? edit.boolType.trueText : edit.boolType.falseText;
+        }
+        if (edit.type === EditType.CHOICE) {
+            return field.choiceMap?.get(value + "")?.label ?? String(value);
+        }
+        if (edit.type === EditType.DATE && typeof value === "string") {
+            const length = ({[DateEnum.DATE]: 10, [DateEnum.DATE_TIME]: 19} as Record<string, number>)[edit.dateType?.type];
+            return length ? value.replace("T", " ").slice(0, length) : value;
+        }
+        return String(value);
     };
 
-    readonly rowClass = (row: SheetRow) => row.pk == null ? "sheet-draft" : row.dirty ? "sheet-dirty" : null;
+    // a draft is new as a whole: only a record tells which of its cells moved
+    readonly cellChanged = (row: SheetRow, field: EruptFieldModel) =>
+        row.pk != null && row.dirty && !!row.changed?.has(field.fieldName);
+
+    readonly rowClass = (row: SheetRow) =>
+        (row.pk == null ? "sheet-draft" : row.dirty ? "sheet-dirty" : "") + (row.failed ? " sheet-failed" : "")
+        + " " + tintClasses(this.rules, row.shown ?? row.item);
+
+    // a rule goes by what the row shows: what is stored, under what is being typed into it
+    readonly cellClass = (row: SheetRow, field: EruptFieldModel) =>
+        tintClasses(this.rules, row.shown ?? row.item, field.fieldName);
+
+    private keptTints: SheetTint[];
+
+    private get rules(): SheetTint[] {
+        return this.tints ?? (this.keptTints ??= loadTints(this.eruptName));
+    }
+
+
+    // the columns the table itself sorts by, where the server does the sorting
+    readonly sortable = (field: EruptFieldModel) => this.sorted.has(field.fieldName);
+
+    private sorted = new Set<string>();
 
     private template: string;
 
     // initial values of the next draft, serialized
     private initValue: string;
 
+    // the widest row of buttons on screen, as drawn
+    private opsWidth: number = 0;
+
+    // the buttons are about to be measured
+    private measuring: boolean = false;
+
     constructor(private dataService: DataService,
-                private dataHandler: DataHandlerService) {
+                private dataHandler: DataHandlerService,
+                private host: ElementRef<HTMLElement>) {
     }
 
     private get eruptName(): string {
@@ -115,12 +191,42 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         return this.eruptBuildModel.eruptModel.eruptJson.power;
     }
 
-    // As wide as the buttons a row can show: save and reset, then the table's own. An icon takes
-    // 14px, a label its text, and 17px of divider sits between two buttons.
+    // As wide as the widest row of buttons on screen, so the column holds no room nobody uses;
+    // never narrower than its title. Until a row is drawn, as wide as the buttons are reckoned.
     get operationWidth(): number {
-        const widths = [14, 14, ...this.buttons.map(button =>
-            button.icon ? 14 : 14 * String(typeof button.text === "string" ? button.text : "").replace(/<[^>]*>/g, "").trim().length + 12)];
-        return 22 + widths.reduce((sum, width) => sum + width, 0) + 17 * (widths.length - 1);
+        return Math.max(30 + Math.max(this.opsWidth, this.reckonedOpsWidth), 64);
+    }
+
+    // What the buttons of a row should take: the table's own, or save and reset, which take their
+    // place in a row that holds changes.
+    // An icon takes about 16px, a label its text, and 12px sits between two buttons.
+    private get reckonedOpsWidth(): number {
+        const widths = this.buttons.map(button =>
+            button.icon ? 16 : 14 * String(typeof button.text === "string" ? button.text : "").replace(/<[^>]*>/g, "").trim().length + 12);
+        const own = widths.reduce((sum, width) => sum + width, 0) + 12 * Math.max(widths.length - 1, 0);
+        return Math.max(own, this.rows.some(row => this.editable(row)) ? 44 : 0);
+    }
+
+    // The buttons differ by row and by moment (a reset once a row holds changes, a button a rule
+    // hides), so the column is sized from what is drawn. Its width does not change what is drawn,
+    // so this settles in one pass.
+    // Measured once the check is over, not within it: while a row trades its plain buttons for
+    // the working ones, both sets are in the cell for a moment, and the column would take the
+    // width of the two for good.
+    ngAfterViewChecked() {
+        if (this.measuring) {
+            return;
+        }
+        this.measuring = true;
+        Promise.resolve().then(() => {
+            this.measuring = false;
+            const widest = Math.max(0, ...Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>(".sheet-ops"))
+                .map(ops => ops.offsetWidth));
+            // never narrower again: the column would move under the pointer as rows are saved
+            if (widest > this.opsWidth) {
+                this.opsWidth = widest;
+            }
+        });
     }
 
     get canAdd(): boolean {
@@ -136,6 +242,11 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         this.template = buildTemplate(this.eruptBuildModel);
         const fields = gridFields(this.eruptBuildModel.eruptModel, false);
         this.fields = {cells: fields.cells.filter(f => this.listed(f)), rest: fields.rest};
+        const paging = this.eruptBuildModel.eruptModel.eruptJson.layout?.pagingType;
+        if (!paging || paging === PagingType.BACKEND) {
+            this.sorted = new Set((this.eruptBuildModel.eruptModel.tableColumns || [])
+                .filter(view => view.sortable).map(view => view.column));
+        }
         this.sync();
         if (this.canAdd && this.inlineAdd) {
             this.loadInitValue();
@@ -160,7 +271,14 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
             const seen = this.raw(row);
             if (seen !== row.seen) {
                 row.seen = seen;
-                row.dirty = this.stored(row) !== row.base;
+                // something was changed: the row is no longer the one that was refused
+                row.failed = false;
+                const stored = this.stored(row);
+                row.dirty = stored !== row.base;
+                row.changed = row.dirty ? this.differing(stored, row.base) : null;
+                const values: any[] = row.dirty ? JSON.parse(stored) : null;
+                row.shown = values && Object.assign({}, row.item,
+                    Object.fromEntries(this.fields.cells.map((field, i) => [field.fieldName, values[i]])));
             }
         }
     }
@@ -179,6 +297,8 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         row.saving = true;
         return (row.pk == null ? this.add(data) : this.update(data)).then(ok => ok, () => false).then(ok => {
             row.saving = false;
+            // the message of a refusal goes by; the row keeps saying it is the one, until it is changed
+            row.failed = !ok;
             if (!ok) {
                 return false;
             }
@@ -188,6 +308,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
             } else {
                 // the page reads the list again, which reads this row again too
                 row.dirty = false;
+                row.shown = null;
             }
             return true;
         });
@@ -224,6 +345,8 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
     // back to what is stored
     revert(row: SheetRow) {
         row.dirty = false;
+        row.failed = false;
+        row.shown = null;
         this.load([row]);
     }
 
@@ -290,11 +413,24 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
         this.rows = rows.concat(drafts);
     }
 
-    // rows came near the viewport or left it: a row coming near has its record read (once) and
-    // its controls take the place of the text, a row leaving gives them up again
+    // rows came near the viewport or left it: a row coming near has its record read (once), so
+    // its controls can come the moment they are wanted; a row leaving gives them up again
     seen(moved: { row: SheetRow, near: boolean }[]) {
-        moved.forEach(({row, near}) => row.near = near);
+        moved.forEach(({row, near}) => {
+            row.near = near;
+            if (!near) {
+                row.live = false;
+            }
+        });
         this.load(moved.filter(({row, near}) => near && !row.loaded && !row.loading && row.pk != null).map(({row}) => row));
+    }
+
+    // a row is about to be worked in: its controls are mounted, as soon as its record is here
+    want(row: SheetRow) {
+        row.live = true;
+        if (!row.loaded && !row.loading && row.pk != null) {
+            this.load([row]);
+        }
     }
 
     // Reads records and lays each over its row. The rows that came into sight together are read
@@ -328,6 +464,13 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck {
     private raw(row: SheetRow): string {
         return JSON.stringify(this.fields.cells.map(f =>
             row.build.eruptModel.eruptFieldModelMap.get(f.fieldName).eruptFieldJson.edit.$value ?? null));
+    }
+
+    // the fields two rows of stored values (`stored`) differ in
+    private differing(now: string, base: string): Set<string> {
+        const a: any[] = JSON.parse(now), b: any[] = JSON.parse(base || "[]");
+        return new Set(this.fields.cells.filter((_, i) => JSON.stringify(a[i]) !== JSON.stringify(b[i] ?? null))
+            .map(field => field.fieldName));
     }
 
     // what the cells would store

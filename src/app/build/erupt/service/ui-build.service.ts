@@ -6,7 +6,7 @@ import {CodeEditorComponent} from "../components/code-editor/code-editor.compone
 import {DataService} from "@shared/service/data.service";
 import {Inject, Injectable, TemplateRef} from "@angular/core";
 import {I18NService} from "@core";
-import {STColumn, STData} from "@delon/abc/st";
+import {STColumn, STData} from "@shared/component/st";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzImageService} from "ng-zorro-antd/image";
@@ -33,7 +33,7 @@ export class UiBuildService {
     // Measure the real rendered pixel width of a header title. A fixed per-character
     // estimate is only right for CJK; Latin/Cyrillic glyphs are proportional, which
     // made columns too wide or narrow enough to wrap in non-Chinese locales.
-    private static measureTitle(title: string): number {
+    static measureTitle(title: string): number {
         if (!UiBuildService.measureCtx) {
             UiBuildService.measureCtx = document.createElement("canvas").getContext("2d");
             // .ant-table thead th renders at 14px / font-weight 500
@@ -779,6 +779,7 @@ export class UiBuildService {
             }
             if (cellEditRender && UiBuildService.cellEditable(view)) {
                 obj.render = cellEditRender;
+                obj.editable = true;
                 // a render template bypasses format, so the cell has to rebuild the display
                 // itself and needs to know which view type it is standing in for
                 obj[UiBuildService.VIEW_TYPE_KEY] = view.type;
@@ -836,7 +837,8 @@ export class UiBuildService {
     static readonly VIEW_TYPE_KEY = "__eruptViewType";
 
     // key under which a column carries its header group title
-    static readonly GROUP_KEY = "__eruptGroup";
+    // (the name st folds neighbouring columns by)
+    static readonly GROUP_KEY = "group";
 
     // Folds adjacent columns that share a group into one parent column so st renders a
     // two-level header. The flat list stays the source of truth for column settings; the

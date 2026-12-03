@@ -119,7 +119,7 @@
                         <input nz-input [nzSize]="size" autocomplete="off" nz-tooltip
                                nzTooltipTrigger="focus"
                                nzTooltipPlacement="topLeft"
-                               [nzTooltipTitle]="field.eruptFieldJson.edit.$value"
+                               [nzTooltipTitle]="headless ? null : field.eruptFieldJson.edit.$value"
                                [type]="field.eruptFieldJson.edit.inputType.type"
                                [maxLength]="field.eruptFieldJson.edit.inputType.length"
                                [(ngModel)]="field.eruptFieldJson.edit.$value"

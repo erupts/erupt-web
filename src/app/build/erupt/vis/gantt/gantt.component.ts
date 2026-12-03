@@ -19,7 +19,7 @@ import {FieldVisibility, Vis} from "../../model/erupt.model";
 import moment from 'moment';
 import {lastValueFrom} from "rxjs";
 import {EruptField} from "../../model/erupt-field.model";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {UiBuildService} from "../../service/ui-build.service";
 import {DataService} from "@shared/service/data.service";
 import {NzMessageService} from "ng-zorro-antd/message";

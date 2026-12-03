@@ -63,7 +63,7 @@ import {TooltipComponent, VisualMapComponent} from 'echarts/components';
 import {CanvasRenderer} from 'echarts/renderers';
 import {BaseField, CubeMeta, FieldType} from "../../model/cube.model";
 import {RestPath} from "../../../erupt/model/erupt.enum";
-import {STColumn, STComponent} from "@delon/abc/st";
+import {STColumn, STComponent} from "@shared/component/st";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {CubeDrillDetailComponent} from "../cube-drill-detail/cube-drill-detail.component";
 import {forkJoin} from "rxjs";
