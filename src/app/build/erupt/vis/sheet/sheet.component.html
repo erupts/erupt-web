@@ -6,7 +6,8 @@
                 [selectable]="true" [rowSelectable]="rowSelectable" (selection)="select($any($event))"
                 (rowEdit)="$event.pk != null && onEdit.emit($event.pk)"
                 (enterLast)="enterLast($event)"
-                [sortable]="sortable" (sort)="onSort.emit($event)" [drag]="drag"
+                [sortable]="sortable" (sort)="onSort.emit($event)" [drag]="drag" [scrollY]="scrollY"
+                [rangeEdit]="true" [prepare]="prepare" [addRows]="addRows" [dropRows]="dropRows"
                 [widthKey]="eruptBuildModel.eruptModel.eruptName">
     @if (canAdd) {
         <a class="row-grid-add" (click)="addRow()">

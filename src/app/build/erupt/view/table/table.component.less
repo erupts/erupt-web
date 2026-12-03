@@ -298,6 +298,47 @@
         }
     }
 
+    // The sheet fills the page the same way: its rows scroll under a header that stays, the line
+    // that adds a row stays below them
+    .tc-inner:has(> .tc-body > vis-sheet.tc-sheet-fill) {
+        display: flex;
+        flex-direction: column;
+
+        > .tc-body {
+            display: flex;
+            flex-direction: column;
+            flex: 0 1 auto;
+            min-height: 240px;
+
+            > * {
+                flex: none;
+            }
+
+            > vis-sheet {
+                display: flex;
+                flex-direction: column;
+                flex: 0 1 auto;
+                min-height: 0;
+            }
+
+            > vis-sheet ::ng-deep > erupt-row-grid {
+                display: flex;
+                flex-direction: column;
+                flex: 0 1 auto;
+                min-height: 0;
+
+                > * {
+                    flex: none;
+                }
+
+                > st {
+                    flex: 0 1 auto;
+                    min-height: 0;
+                }
+            }
+        }
+    }
+
     .tc-vis-tabs {
         padding: 8px 0;
     }
@@ -320,6 +361,29 @@
         nz-pagination {
             margin-left: auto;
             flex-shrink: 0;
+        }
+
+        // how fresh the rows are; a click reads them again
+        .tc-fresh {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            font-size: 13px;
+            color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.45));
+
+            &:hover {
+                color: var(--ant-primary-color);
+            }
+
+            + nz-pagination {
+                margin-left: 0;
+            }
+        }
+
+        .tc-fresh-auto {
+            color: var(--ant-primary-color);
         }
     }
 

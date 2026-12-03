@@ -484,6 +484,10 @@ table.column.unpin,取消固定,取消固定,Unpin,Désépingler,固定解除,�
 table.column.reset_width,重置列宽,重置列寬,Reset widths,Réinitialiser largeurs,列幅をリセット,열 너비 초기화,Сбросить ширину,Restablecer anchos,Breiten zurücksetzen,Redefinir larguras,Reset lebar kolom,إعادة ضبط العرض
 table.auto_refresh,自动刷新,自動刷新,Auto refresh,Actualisation auto,自動更新,자동 새로고침,Автообновление,Actualización auto,Auto-Aktualisierung,Atualização auto,Perbarui otomatis,التحديث التلقائي
 table.auto_refresh.off,关闭,關閉,Off,Désactivé,オフ,끄기,Выкл,Desactivado,Aus,Desativado,Nonaktif,إيقاف
+table.fresh.now,刚刚更新,剛剛更新,Updated just now,Mis à jour à l'instant,たった今更新,방금 업데이트됨,Обновлено только что,Actualizado ahora,Gerade aktualisiert,Atualizado agora,Baru saja diperbarui,تم التحديث للتو
+table.fresh.minutes,{} 分钟前更新,{} 分鐘前更新,Updated {} min ago,Mis à jour il y a {} min,{} 分前に更新,{}분 전 업데이트됨,Обновлено {} мин назад,Actualizado hace {} min,Vor {} Min. aktualisiert,Atualizado há {} min,Diperbarui {} menit lalu,تم التحديث قبل {} دقيقة
+table.fresh.at,更新于 {},更新於 {},Updated at {},Mis à jour à {},{} に更新,{}에 업데이트됨,Обновлено в {},Actualizado a las {},Aktualisiert um {},Atualizado às {},Diperbarui pukul {},تم التحديث في {}
+table.fresh.auto,每 {} 自动刷新,每 {} 自動刷新,Refreshing every {},Actualisé toutes les {},{} ごとに自動更新,{}마다 자동 새로고침,Обновление каждые {},Actualizando cada {},Aktualisierung alle {},Atualizando a cada {},Diperbarui tiap {},التحديث كل {}
 ai.chat.wide_mode,展开宽度,展開寬度,Expand Width,Élargir,幅を広げる,너비 확장,Расширить,Expandir ancho,Breite erweitern,Expandir largura,Perluas lebar,توسيع العرض
 ai.chat.narrow_mode,收窄宽度,收窄寬度,Narrow Width,Rétrécir,幅を狭める,너비 축소,Сузить,Reducir ancho,Breite verringern,Reduzir largura,Persempit lebar,تضييق العرض
 ai.chat.yesterday,昨天,昨天,Yesterday,Hier,昨日,어제,Вчера,Ayer,Gestern,Ontem,Kemarin,أمس
@@ -1516,7 +1520,7 @@ home.dark,深色模式,深色模式,Dark mode,Mode sombre,ダークモード,다
 home.light,浅色模式,淺色模式,Light mode,Mode clair,ライトモード,라이트 모드,Светлая тема,Modo claro,Heller Modus,Modo claro,Mode terang,الوضع الفاتح
 home.skin,主题风格,主題風格,Skin,Thème,スキン,스킨,Оформление,Tema,Design,Tema,Tema,المظهر
 home.skin_default,默认,預設,Default,Par défaut,デフォルト,기본,По умолчанию,Predeterminado,Standard,Padrão,Bawaan,الافتراضي
-table.batch_edit,批量修改,批次修改,Batch edit,Modification groupée,一括編集,일괄 편집,Массовое изменение,Edición masiva,Stapelbearbeitung,Edição em lote,Edit massal,تعديل جماعي
+table.batch_set,批量设值,批次設值,Set value,Définir la valeur,一括設定,일괄 값 설정,Задать значение,Asignar valor,Wert setzen,Definir valor,Atur nilai,تعيين قيمة
 table.batch_edit.hint,选中的 {} 条数据的该字段将被设为同一个值,選中的 {} 條資料的該欄位將被設為同一個值,This field of the {} selected rows will be set to the same value,Ce champ des {} lignes sélectionnées prendra la même valeur,選択した {} 件のこのフィールドが同じ値に設定されます,선택한 {}개 행의 이 필드가 같은 값으로 설정됩니다,Это поле у {} выбранных строк получит одно значение,Este campo de las {} filas seleccionadas tendrá el mismo valor,Dieses Feld der {} ausgewählten Zeilen erhält denselben Wert,Este campo das {} linhas selecionadas receberá o mesmo valor,Bidang ini dari {} baris terpilih akan diisi nilai yang sama,سيتم تعيين هذا الحقل لـ {} صفًا محددًا إلى نفس القيمة
 table.batch_edit.field,请选择要修改的字段,請選擇要修改的欄位,Select the field to change,Sélectionnez le champ à modifier,変更するフィールドを選択してください,변경할 필드를 선택하세요,Выберите поле для изменения,Seleccione el campo a modificar,Zu änderndes Feld wählen,Selecione o campo a alterar,Pilih bidang yang akan diubah,اختر الحقل المراد تعديله
 table.batch_edit.select,选中的数据均不可修改,選中的資料均不可修改,None of the selected rows may be edited,Aucune des lignes sélectionnées n'est modifiable,選択した行はいずれも編集できません,선택한 행은 모두 편집할 수 없습니다,Ни одна из выбранных строк не может быть изменена,Ninguna de las filas seleccionadas puede editarse,Keine der ausgewählten Zeilen ist bearbeitbar,Nenhuma das linhas selecionadas pode ser editada,Tidak ada baris terpilih yang dapat diedit,لا يمكن تعديل أي من الصفوف المحددة
@@ -1910,8 +1914,8 @@ exception.403,抱歉，你无权访问该页面,抱歉，你無權訪問該頁�
 exception.404,抱歉，你访问的页面不存在,抱歉，你訪問的頁面不存在,"Sorry, the page you visited does not exist","Désolé, la page que vous avez visitée n'existe pas",申し訳ありませんが、お探しのページは存在しません,죄송합니다. 방문하신 페이지가 존재하지 않습니다,"Извините, запрошенная страница не существует","Lo sentimos, la página que visitó no existe",Die aufgerufene Seite existiert leider nicht,"Desculpe, a página que visitou não existe","Maaf, halaman yang Anda kunjungi tidak ada",عذراً، الصفحة التي زرتها غير موجودة
 exception.500,抱歉，服务器出错了,抱歉，伺服器出錯了,"Sorry, the server is reporting an error","Désolé, le serveur signale une erreur",申し訳ありませんが、サーバーでエラーが発生しました,죄송합니다. 서버에 오류가 발생했습니다,"Извините, на сервере произошла ошибка","Lo sentimos, el servidor ha informado de un error",Der Server meldet leider einen Fehler,"Desculpe, o servidor reportou um erro","Maaf, server melaporkan kesalahan",عذراً، حدث خطأ في الخادم
 exception.back_home,返回首页,返回首頁,Back to home,Retour à l'accueil,ホームに戻る,홈으로 돌아가기,На главную,Volver al inicio,Zur Startseite,Voltar ao início,Kembali ke beranda,العودة إلى الرئيسية
-table.batch_edit,批量编辑,批次編輯,Batch edit,Modifier en lot,一括編集,일괄 편집,Пакетное редактирование,Edición por lotes,Stapelbearbeitung,Edição em lote,Edit massal,تعديل جماعي
-table.batch_edit.exit,退出批量编辑,退出批次編輯,Exit batch edit,Quitter la modification en lot,一括編集を終了,일괄 편집 종료,Выйти из пакетного редактирования,Salir de la edición por lotes,Stapelbearbeitung beenden,Sair da edição em lote,Keluar dari edit massal,الخروج من التعديل الجماعي
+table.sheet_edit,表格编辑,表格編輯,Edit as sheet,Modifier en grille,シートで編集,시트로 편집,Редактировать таблицей,Editar como hoja,Als Tabelle bearbeiten,Editar como planilha,Edit sebagai lembar,تحرير كجدول
+table.sheet_edit.exit,退出表格编辑,退出表格編輯,Exit sheet editing,Quitter la grille,シート編集を終了,시트 편집 종료,Выйти из табличного редактирования,Salir de la hoja,Tabellenbearbeitung beenden,Sair da edição em planilha,Keluar dari edit lembar,الخروج من التحرير كجدول
 sheet.tint,条件着色,條件著色,Coloring,Coloration,色分け,색 지정,Раскраска,Coloreado,Einfärben,Coloração,Pewarnaan,التلوين
 sheet.tint.add,添加规则,新增規則,Add rule,Ajouter une règle,ルールを追加,규칙 추가,Добавить правило,Añadir regla,Regel hinzufügen,Adicionar regra,Tambah aturan,إضافة قاعدة
 sheet.tint.none,暂无着色规则,暫無著色規則,No coloring rules,Aucune règle de coloration,色分けルールなし,색 지정 규칙 없음,Нет правил раскраски,Sin reglas de coloreado,Keine Einfärberegeln,Sem regras de coloração,Belum ada aturan pewarnaan,لا توجد قواعد تلوين
@@ -1925,3 +1929,4 @@ sheet.tint.ink,文字颜色,文字顏色,Text color,Couleur du texte,文字色,�
 sheet.tint.op.BEFORE_TODAY,早于今天,早於今天,Before today,Avant aujourd'hui,今日より前,오늘 이전,До сегодня,Antes de hoy,Vor heute,Antes de hoje,Sebelum hari ini,قبل اليوم
 sheet.tint.op.TODAY,是今天,是今天,Is today,Aujourd'hui,今日,오늘,Сегодня,Hoy,Heute,Hoje,Hari ini,اليوم
 sheet.tint.op.AFTER_TODAY,晚于今天,晚於今天,After today,Après aujourd'hui,今日より後,오늘 이후,После сегодня,Después de hoy,Nach heute,Depois de hoje,Setelah hari ini,بعد اليوم
+row_grid.paste_skipped,内容格式不符、已跳过的单元格：,內容格式不符、已略過的儲存格：,Cells skipped (content did not fit): ,Cellules ignorées (contenu non conforme) : ,形式が合わずスキップしたセル：,형식이 맞지 않아 건너뛴 셀: ,Пропущено ячеек (неверный формат): ,Celdas omitidas (formato no válido): ,Übersprungene Zellen (Format passt nicht): ,Células ignoradas (formato inválido): ,Sel dilewati (format tidak sesuai): ,خلايا تم تخطيها (تنسيق غير مطابق): 

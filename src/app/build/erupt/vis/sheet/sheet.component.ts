@@ -17,8 +17,8 @@ interface SheetRow extends SubRow {
     item?: any;
     // the record has arrived and the controls are mounted; until then the row shows the text of the list
     loaded: boolean;
-    // the record is being read
-    loading?: boolean;
+    // the record is being read, until this settles
+    loading?: Promise<void>;
     // the row is near the viewport: its record is read, so its controls can come at once
     near?: boolean;
     // its controls are mounted: the row is worked in, or about to be (the pointer is on it)
@@ -77,6 +77,9 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     // rows dragged into another order (a model ordered by hand); null where they are not
     @Input() drag: STDragOptions = null;
+
+    // the height the rows scroll in under a header that stays (see the grid)
+    @Input() scrollY: string;
 
     // pk of the record to open in the page's edit dialog
     @Output() onEdit = new EventEmitter<any>();
@@ -403,6 +406,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     discard(row: SheetRow) {
         this.rows = this.rows.filter(r => r !== row);
+        this.grid.forget(row);
     }
 
     // the columns a view lists or leaves out, as its other views do
@@ -448,6 +452,35 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
         this.load(moved.filter(({row, near}) => near && !row.loaded && !row.loading && row.pk != null).map(({row}) => row));
     }
 
+    // Rows the grid is about to write into (a paste, a fill, an undo): their controls are mounted
+    // once their records are here, so what is written is laid over what is stored
+    readonly prepare = (rows: SheetRow[]): Promise<void> => {
+        rows.forEach(row => row.live = true);
+        const reading = rows.filter(row => row.loading).map(row => row.loading);
+        const unread = rows.filter(row => !row.loaded && !row.loading && row.pk != null);
+        return Promise.all([...reading, this.load(unread)]).then(() => undefined);
+    };
+
+    // drafts for a paste that runs past the last row, where rows are added in the sheet
+    readonly addRows = (count: number): SheetRow[] => {
+        if (!this.canAdd || !this.inlineAdd || !this.initValue) {
+            return [];
+        }
+        const made: SheetRow[] = [];
+        for (let i = 0; i < count; i++) {
+            const build = cloneBuild(this.template);
+            this.dataHandler.objectToEruptValue(JSON.parse(this.initValue), build);
+            const row: SheetRow = {build, pk: null, loaded: true, dirty: false, saving: false};
+            row.base = this.stored(row);
+            made.push(row);
+        }
+        // the grid goes on with the same list: the rows are added to it
+        this.rows.push(...made);
+        return made;
+    };
+
+    readonly dropRows = (rows: SheetRow[]) => rows.forEach(row => this.discard(row));
+
     // a row is about to be worked in: its controls are mounted, as soon as its record is here
     want(row: SheetRow) {
         row.live = true;
@@ -458,16 +491,18 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     // Reads records and lays each over its row. The rows that came into sight together are read
     // in one call, so they turn into controls together instead of one request at a time.
-    private load(rows: SheetRow[]) {
+    private load(rows: SheetRow[]): Promise<void> {
         if (!rows.length) {
-            return;
+            return Promise.resolve();
         }
-        rows.forEach(row => row.loading = true);
+        let done: () => void;
+        const reading = new Promise<void>(resolve => done = resolve);
+        rows.forEach(row => row.loading = reading);
         this.dataService.queryEruptDataByIds(this.eruptName, rows.map(row => row.pk)).subscribe({
             next: list => {
                 const records = new Map<string, any>((list || []).map(data => [String(data[this.pkCol]), data]));
                 for (const row of rows) {
-                    row.loading = false;
+                    row.loading = null;
                     const data = records.get(String(row.pk));
                     if (!data || row.dirty) {
                         continue;
@@ -476,11 +511,18 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
                     row.loaded = true;
                     row.seen = this.raw(row);
                     row.base = this.stored(row);
+                    // what is stored now is where the row's history starts
+                    this.grid.forget(row);
                 }
+                done();
             },
             // left as text, and read again the next time they come into sight
-            error: () => rows.forEach(row => row.loading = false)
+            error: () => {
+                rows.forEach(row => row.loading = null);
+                done();
+            }
         });
+        return reading;
     }
 
     // what the controls of the cells hold right now
