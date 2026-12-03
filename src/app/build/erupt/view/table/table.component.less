@@ -466,6 +466,76 @@
         }
     }
 
+    // a phone: one row of actions that scrolls sideways, and a page that scrolls as a whole. Kept out of
+    // ::ng-deep, whose selectors carry no content attribute and would lose to the rules above
+    @media (max-width: 767px) {
+        .tc-toolbar {
+            padding: 6px 10px;
+            gap: 6px;
+            min-height: 36px;
+        }
+
+        .tc-actions {
+            gap: 6px;
+            overflow-x: auto;
+            flex-wrap: nowrap;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+
+            &::-webkit-scrollbar {
+                display: none;
+            }
+
+            > * {
+                flex-shrink: 0;
+            }
+
+            // what a phone switches most, the view and the filter, right after adding, not at the far end
+            > #erupt-btn-add {
+                order: -2;
+            }
+
+            > table-views, > table-filter {
+                order: -1;
+            }
+        }
+
+        .tc-utils {
+            flex-shrink: 0;
+        }
+
+        // at least as tall as the panel, so a short page still has its pager at the bottom
+        .tc-container {
+            height: auto;
+            min-height: 100%;
+            overflow: visible;
+        }
+
+        .tc-inner {
+            flex: 1 0 auto;
+            padding: 8px;
+            overflow: visible;
+        }
+
+        .tc-search {
+            padding: 4px 6px;
+        }
+
+        // the panel scrolls as a whole: the pager stays on its bottom edge while a long page goes by
+        .tc-pagination {
+            height: 36px;
+            position: sticky;
+            bottom: 0;
+            z-index: 3;
+
+            nz-pagination {
+                ::ng-deep .ant-pagination-options {
+                    display: none;
+                }
+            }
+        }
+    }
+
     // ── st table styles ───────────────────────────────────────────
     ::ng-deep {
         // a coloring rule of the user: the row, or one cell of it, in the color of the rule
@@ -565,57 +635,8 @@
                 display: none;
             }
 
-            .tc-toolbar {
-                padding: 6px 10px;
-                gap: 6px;
-                min-height: 36px;
-            }
-
-            .tc-actions {
-                gap: 6px;
-                overflow-x: auto;
-                flex-wrap: nowrap;
-                -webkit-overflow-scrolling: touch;
-                scrollbar-width: none;
-
-                &::-webkit-scrollbar {
-                    display: none;
-                }
-
-                > button, > span, > nz-badge {
-                    flex-shrink: 0;
-                }
-            }
-
-            .tc-utils {
-                flex-shrink: 0;
-            }
-
-            .tc-container {
-                height: auto;
-                overflow: visible;
-            }
-
-            .tc-inner {
-                padding: 8px;
-                overflow: visible;
-            }
-
-            .tc-search {
-                padding: 4px 6px;
-            }
-
-            .tc-pagination {
-                height: 36px;
-
-                nz-pagination {
-                    ::ng-deep .ant-pagination-options {
-                        display: none;
-                    }
-                }
-            }
-
-            st {
+            // the page's own table only: the sheet's grid is an st too, and sizes its columns by the colgroup
+            .tc-table > st {
                 colgroup {
                     display: none;
                 }

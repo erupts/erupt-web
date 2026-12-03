@@ -258,7 +258,8 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
             })),
             {
                 title: {render: this.operationHead}, render: this.operationCell, width: this.operationWidth,
-                className: "row-grid-operation", fixed: "right", resizable: false
+                // a phone has no room to keep it in sight: it scrolls with the row, the cells take the screen
+                className: "row-grid-operation", fixed: window.innerWidth <= 768 ? undefined : "right", resizable: false
             }
         ];
     }
