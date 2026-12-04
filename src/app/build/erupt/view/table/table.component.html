@@ -68,6 +68,12 @@
                                 <i nz-icon nzType="plus" nzTheme="outline"></i>{{ 'table.add'|translate }}
                             </button>
                         }
+                        <!-- editing the records, beside adding them: where its exit stands while the sheet is open -->
+                        @if (batchable && !batch) {
+                            <button nz-button nzSize="small" class="tc-sheet-btn" (click)="enterBatch()">
+                                <i nz-icon nzType="table" nzTheme="outline"></i>{{ 'table.sheet_edit'|translate }}
+                            </button>
+                        }
                         @if (batch) {
                             <button nz-button nzSize="small" nzType="primary" (click)="leaveBatch()">
                                 <i nz-icon nzType="rollback" nzTheme="outline"></i>{{ 'table.sheet_edit.exit'|translate }}
@@ -148,11 +154,6 @@
                         }
                         @if (tintable) {
                             <sheet-tints [eruptModel]="eruptBuildModel.eruptModel" (tintsChange)="setTints($event)"/>
-                        }
-                        @if (batchable && !batch) {
-                            <button nz-button nzSize="small" (click)="enterBatch()">
-                                <i nz-icon nzType="table" nzTheme="outline"></i>{{ 'table.sheet_edit'|translate }}
-                            </button>
                         }
                     </div>
                     <div class="tc-utils">
@@ -435,6 +436,9 @@
                                         @if (view.tableView?.groupField) {
                                             <vis-table-group [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                              [columns]="columns" [columnStore]="columnStore" [loading]="dataPage.querying"
+                                                             [scrollX]="clientWidth > 768 ? tableWidth : '0px'"
+                                                             [bordered]="settingSrv.layout['bordered']"
+                                                             [size]="settingSrv.layout['tableSize'] || TableSize.SMALL"
                                                              [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
                                                              [rowClassName]="tint.row" [cellClassName]="tint.cell"
                                                              (change)="tableDataChange($event)"

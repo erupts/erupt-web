@@ -26,15 +26,20 @@
             @if (group.expanded) {
                 @if (gi < mounted) {
                     <div class="tg-body">
-                        <st resizable [columns]="groupColumns" [columnStore]="columnStore" [data]="group.rows" [page]="{show: false}"
+                        <st resizable [columns]="groupColumns" [columnStore]="columnStore" [data]="group.shown" [page]="{show: false}"
                             [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
                             [rowClassName]="rowClassName" [cellClassName]="cellClassName"
-                            size="small" [loading]="loading" [widthMode]="{strictBehavior: 'truncate'}"
-                            [scroll]="{x: '100%'}" (change)="onChange($event)"/>
+                            [size]="size" [bordered]="bordered" [loading]="loading" [widthMode]="{strictBehavior: 'truncate'}"
+                            [scroll]="{x: scrollX}" (change)="onChange($event, group)"/>
+                        @if (group.shown.length < group.rows.length) {
+                            <a class="tg-more" (click)="showMore(group)">
+                                {{ 'group.show_more' | translate }} ({{ group.rows.length - group.shown.length }})
+                            </a>
+                        }
                     </div>
                 } @else {
                     <!-- placeholder sized like a few rows until this group's table mounts -->
-                    <div class="tg-body tg-pending" [style.height.px]="Math.min(group.rows.length, 5) * 39 + 39"></div>
+                    <div class="tg-body tg-pending" [style.height.px]="Math.min(group.shown.length, 5) * 39 + 39"></div>
                 }
             }
         </div>

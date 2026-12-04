@@ -1,5 +1,5 @@
 import {Component, EventEmitter, Input, OnChanges, OnDestroy, Output, QueryList, SimpleChanges, TemplateRef, ViewChild, ViewChildren} from '@angular/core';
-import {STCellEdit, STCellEditor, STChange, STColumn, STColumnStore, STComponent} from "@shared/component/st";
+import {ST_FIT, STCellEdit, STCellEditor, STChange, STColumn, STColumnStore, STComponent} from "@shared/component/st";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {Vis} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
@@ -16,6 +16,8 @@ export interface TableGroup {
     label: string;
     color?: string;
     rows: any[];
+    // the rows its table renders: the first ones, more on demand, so a big group costs no more than a page
+    shown: any[];
     expanded: boolean;
     // "Title: value" chips, one per column that declares a statistic
     stats: StatChip[];
@@ -29,7 +31,7 @@ export interface StatChip {
 /**
  * The host table split into collapsible sections by `tableView.groupField`. Every
  * section is its own st using the host's columns (operations and formats included,
- * selection columns dropped); column statistics are summed per group in the section
+ * the single-pick column dropped, checked rows adding up over the groups); column statistics are summed per group in the section
  * header and over everything in the footer bar.
  */
 @Component({
@@ -54,6 +56,11 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
     // the table of the first section on screen, for the host's column settings to act on
     @ViewChild(STComponent) st?: STComponent;
     @Input() loading: boolean = false;
+    // the host table's scroll width: each section is as wide as its columns ask for, scrolling sideways past the page
+    @Input() scrollX: string = ST_FIT;
+    // the host table's look, from the layout settings
+    @Input() bordered: boolean = false;
+    @Input() size: 'small' | 'middle' | 'default' = 'small';
     // st change events of every group table, forwarded to the host's tableDataChange
     @Output() change = new EventEmitter<STChange>();
 
@@ -74,14 +81,19 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
         if (changes['columns']) {
             this.buildColumns();
         }
-        if (changes['data'] || changes['vis'] || changes['columns'] || changes['eruptBuildModel']) {
+        if (changes['data'] || changes['vis'] || changes['eruptBuildModel']) {
             this.build();
+        } else if (changes['columns']) {
+            // the same groups under other columns: their tables stay mounted, only the statistics follow
+            for (const group of this.groups) group.stats = this.stats(group.rows);
+            this.totalStats = this.stats(this.data || []);
         }
     }
 
     private buildColumns() {
         this.statColumns = (this.columns || []).filter(c => !!c[UiBuildService.STATISTIC_KEY]);
-        this.groupColumns = (this.columns || []).filter(c => c.type !== 'checkbox' && c.type !== 'radio');
+        // a pick of one row has no meaning across tables; checking rows does, and adds up over the groups
+        this.groupColumns = (this.columns || []).filter(c => c.type !== 'radio');
     }
 
     private build(fetchedChoiceItems?: VL[]) {
@@ -108,6 +120,11 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
             return idField ? (val?.[idField] ?? null) : (val ?? null);
         };
         const choiceLabel = new Map<string, string>(choiceItems.map(vl => [String(vl.value), vl.label]));
+        // a switch reads as its own words, not true / false
+        if (edit?.type === EditType.BOOLEAN) {
+            choiceLabel.set('true', edit.boolType?.trueText ?? 'true');
+            choiceLabel.set('false', edit.boolType?.falseText ?? 'false');
+        }
 
         const defs: { key: any; label: string; color?: string }[] = [];
         const seen = new Set<string>();
@@ -127,13 +144,22 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
             register(key, label);
         }
 
+        // the rows of every group in one pass over the data
+        const buckets = new Map<string, any[]>();
+        for (const row of rows) {
+            const key = keyOf(row);
+            const k = key == null ? '__null__' : String(key);
+            buckets.has(k) ? buckets.get(k).push(row) : buckets.set(k, [row]);
+        }
+        this.checked.clear();
         const collapsed = !!this.vis.tableView.collapsed;
         this.groups = defs.map(def => {
             const k = def.key == null ? '__null__' : String(def.key);
-            const groupRows = rows.filter(row => keyOf(row) == def.key);
+            const groupRows = buckets.get(k) ?? [];
             return {
                 ...def,
                 rows: groupRows,
+                shown: groupRows.slice(0, TableGroupComponent.PAGE),
                 expanded: this.expandedState.get(k) ?? !collapsed,
                 stats: this.stats(groupRows)
             };
@@ -169,11 +195,22 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
 
     private static readonly MOUNT_PER_FRAME = 2;
 
+    // rows a group renders at first, and how many more each "show more" adds
+    private static readonly PAGE = 20;
+
+    showMore(group: TableGroup) {
+        group.shown = group.rows.slice(0, group.shown.length + TableGroupComponent.PAGE * 5);
+    }
+
     @ViewChildren(STComponent) tables: QueryList<STComponent>;
+
+    // the rows checked in each group's table, which the host receives as one selection
+    private checked = new Map<TableGroup, any[]>();
 
     // every group table reports its emptied selection through `change`
     clearSelection() {
         this.tables?.forEach(table => table.clearCheck());
+        this.checked.clear();
     }
 
     ngOnDestroy() {
@@ -214,8 +251,12 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
     }
 
     // a resize only widens the column in the group it happened in; nothing is synced or saved
-    onChange(event: STChange) {
+    onChange(event: STChange, group: TableGroup) {
         if (event.type === 'resize') return;
+        if (event.type === 'checkbox') {
+            this.checked.set(group, event.checkbox ?? []);
+            event = {...event, checkbox: [...this.checked.values()].flat()};
+        }
         this.change.emit(event);
     }
 

@@ -52,11 +52,16 @@ export class SearchComponent implements OnInit, DoCheck {
     constructor(private differs: KeyValueDiffers, private i18n: I18NService) {
     }
 
+    // the conditions the form can draw: a @Search field of a kind it has no input for takes no place in it
     get searchFields() {
         return this.searchEruptModel.eruptFieldModels.filter(
             f => f.eruptFieldJson.edit && f.eruptFieldJson.edit.search.value
+                && SearchComponent.DRAWN_TYPES.includes(this.getDisplayType(f))
         );
     }
+
+    private static readonly DRAWN_TYPES = [EditType.INPUT, EditType.NUMBER, EditType.CHOICE, EditType.TAGS, EditType.DATE,
+        EditType.REFERENCE_TABLE, EditType.BOOLEAN, EditType.AUTO_COMPLETE];
 
     get showToggle(): boolean {
         return this.searchFields.length > this.VISIBLE_COUNT;
@@ -157,6 +162,7 @@ export class SearchComponent implements OnInit, DoCheck {
             case EditType.HTML_EDITOR:
             case EditType.CODE_EDITOR:
             case EditType.AUTO_COMPLETE:
+            case EditType.COLOR:
                 return [
                     {abbr: '=',  label: `= ${this.t('query.op.eq')}`,        value: QueryExpression.EQ},
                     {abbr: '≠',  label: `≠ ${this.t('query.op.neq')}`,       value: QueryExpression.NEQ},
@@ -220,7 +226,8 @@ export class SearchComponent implements OnInit, DoCheck {
 
     getDisplayType(field: EruptFieldModel): EditType {
         const type = field.eruptFieldJson.edit.type;
-        if (type === EditType.TEXTAREA || type === EditType.HTML_EDITOR || type === EditType.CODE_EDITOR || type === EditType.PASSWORD) {
+        if (type === EditType.TEXTAREA || type === EditType.HTML_EDITOR || type === EditType.CODE_EDITOR || type === EditType.PASSWORD
+            || type === EditType.COLOR) {
             return EditType.INPUT;
         }
         if (type === EditType.REFERENCE_TREE) {
