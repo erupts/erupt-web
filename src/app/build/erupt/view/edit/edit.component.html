@@ -1,9 +1,9 @@
 <!-- In side-panel mode the left edge is draggable (nz-resizable); the body delta is translated
      to the modal width by FormModalService. -->
 <div class="erupt-form-body" nz-resizable nzBounds="window" [nzMinWidth]="320"
-     [nzDisabled]="panelMode !== FormPanelMode.SIDE" (nzResize)="onPanelResize($event)">
-  @if (panelMode === FormPanelMode.SIDE) {
-    <nz-resize-handles [nzDirections]="['left']"></nz-resize-handles>
+     [nzDisabled]="panelMode === FormPanelMode.FULL" (nzResizeStart)="onPanelResizeStart($event)" (nzResize)="onPanelResize($event)">
+  @if (panelMode !== FormPanelMode.FULL) {
+    <nz-resize-handles [nzDirections]="panelMode === FormPanelMode.SIDE ? SIDE_HANDLES : CENTER_HANDLES"></nz-resize-handles>
   }
   @if (eruptBuildModel!=null) {
     <nz-spin [nzSpinning]="loading">
