@@ -97,6 +97,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
 
     scroll: { x: string, y?: string } = {x: ST_FIT};
 
+    // the host reads the rows: with none yet the table draws where they will be
+    @Input() loading: boolean = false;
+
     // a row keeps its place in the table (and its controls the focus) however the rows around it change
     readonly trackLine = (_: number, line: STData) => (line["ref"] as RowRef).row;
 

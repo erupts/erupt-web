@@ -9,16 +9,15 @@
     </div>
 
     <div class="drill-content">
-        <nz-spin [nzSpinning]="loading">
             <st #st
                 size="small" [resizable]="true"
                 [data]="drillData"
                 [columns]="stColumns"
+                [loading]="loading"
                 [page]="{show: true,front:true, showSize: true,placement:'center', pageSizes: [10, 20, 50, 100]}"
                 [scroll]="{x: '100%'}"
                 [responsive]="true"
                 [widthMode]="{type: 'strict'}">
             </st>
-        </nz-spin>
     </div>
 </div>

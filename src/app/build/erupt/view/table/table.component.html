@@ -1,81 +1,36 @@
+<!-- The page as it will be, before its model has come: the toolbar, a table filling the room and
+     the bottom bar. It fades in a moment late, so a model that comes at once never flashes it. -->
 @if (!eruptBuildModel) {
     <div class="table-skeleton">
         <div class="sk-toolbar">
-            @for (w of ['64px','52px','68px']; track w) {
-                <div class="sk-bar" [style.width]="w" style="height:22px"></div>
+            <span class="sk-bar sk-primary"></span>
+            @for (w of [72, 56, 64, 52]; track $index) {
+                <span class="sk-bar sk-btn" [style.width.px]="w"></span>
             }
-            <div style="flex:1"></div>
-            @for (i of [1,2,3]; track i) {
-                <div class="sk-bar" style="width:22px;height:22px"></div>
+            <span class="sk-gap"></span>
+            @for (i of [1, 2, 3, 4]; track i) {
+                <span class="sk-bar sk-btn sk-icon"></span>
             }
         </div>
         <div class="sk-body">
             <div class="sk-table">
-                <div class="sk-thead">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:60%;height:12px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:50%;height:12px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:65%;height:12px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:55%;height:12px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:70%;height:12px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:50%;height:12px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:80%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:60%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:75%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:70%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:45%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:65%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:85%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:50%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:80%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:60%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:90%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:45%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:70%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:65%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:80%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:35%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:70%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:75%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:90%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:45%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:60%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:65%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:85%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:50%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:75%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:50%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:85%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:50%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:65%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:70%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:45%;height:13px"></div></div>
-                </div>
-                <div class="sk-row">
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:60%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:3"><div class="sk-bar" style="width:80%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:40%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2.5"><div class="sk-bar" style="width:75%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:2"><div class="sk-bar" style="width:85%;height:13px"></div></div>
-                    <div class="sk-col" style="flex:1.5"><div class="sk-bar" style="width:55%;height:13px"></div></div>
-                </div>
+                @for (r of skeletonRows; track $index; let ri = $index) {
+                    <div class="sk-row" [class.sk-head]="ri === 0">
+                        <span class="sk-cell sk-check"><span class="sk-bar"></span></span>
+                        @for (flex of skeletonCols; track $index; let ci = $index) {
+                            <span class="sk-cell" [style.flex]="flex">
+                                <span class="sk-bar" [style.width.%]="ri ? 35 + (ri * 37 + ci * 23) % 55 : 40"></span>
+                            </span>
+                        }
+                    </div>
+                }
             </div>
+        </div>
+        <div class="sk-foot">
+            <span class="sk-gap"></span>
+            @for (w of [72, 120, 84]; track $index) {
+                <span class="sk-bar" [style.width.px]="w"></span>
+            }
         </div>
     </div>
 }
@@ -474,7 +429,7 @@
                             <ng-template #sheetTpl>
                                 <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [class.tc-sheet-fill]="tableScrollY === 'fill'"
                                            [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
-                                           [tints]="tint.tints" [drag]="sheetDrag" [scrollY]="tableScrollY"
+                                           [tints]="tint.tints" [drag]="sheetDrag" [scrollY]="tableScrollY" [querying]="dataPage.querying"
                                            (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
                                            (onSelectionChange)="handleVisSelectionChange($event)"
                                            [vis]="view"/>

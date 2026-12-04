@@ -9,7 +9,7 @@
 }
 <st [data]="lines" [columns]="columns" [columnStore]="store" [trackBy]="trackLine" [page]="page" [drag]="drag"
     [class.erupt-drag-sort-grid]="!!drag"
-    [bordered]="true" size="small" [responsive]="false" [resizable]="resizable" [scroll]="scroll"
+    [bordered]="true" size="small" [responsive]="false" [resizable]="resizable" [scroll]="scroll" [loading]="loading"
     (change)="onChange($event)"
     (focusin)="activate($event)" (click)="activate($event)" (keydown.enter)="onEnter($event)"/>
 <!-- what the host adds below the rows -->

@@ -200,6 +200,10 @@ export class TableComponent implements OnInit, OnDestroy {
         return Math.max(200, this.clientHeight - 290) + 'px';
     }
 
+    // the rows (the first is the header) and the column widths of the page drawn before its model comes
+    readonly skeletonRows = new Array(30);
+    readonly skeletonCols = [2, 3, 2, 2.5, 2, 1.5];
+
     hideCondition: boolean = false;
 
     alert: Alert;

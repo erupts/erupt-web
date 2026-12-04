@@ -423,6 +423,10 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         }
 
         this.querying = true;
+        // a table knows its columns before its rows: it draws where they will be while they are read
+        if (this.report.type == ReportType.TABLE && !this.stColumns?.length) {
+            this.buildStColumns();
+        }
         let dimensions = [];
         let measures = [];
 
