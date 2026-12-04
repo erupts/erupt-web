@@ -297,6 +297,17 @@
     }
 
     // a hairline between two groups of the toolbar
+    // a secondary action in the primary color: it edits the records, unlike the view settings beside it
+    .tc-sheet-btn {
+        color: var(--ant-primary-color);
+        border-color: var(--ant-primary-color);
+
+        &:hover {
+            color: #fff;
+            background: var(--ant-primary-color);
+        }
+    }
+
     .tc-divider {
         align-self: center;
         flex-shrink: 0;
@@ -373,11 +384,20 @@
 
     // ── Content area container (outside the toolbar) ────────────────────────────
     // takes the room between the toolbar and the pager, and scrolls inside it
+    // The boxes stack with one gap between any two of them, whichever of them a page has (an alert,
+    // the search, the model's own content, the view's tabs and the data); none brings a margin of its own
     .tc-inner {
         flex: 1;
         min-height: 0;
         overflow: auto;
         padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+
+        > * {
+            flex: none;
+        }
     }
 
     // ── Search filter area ────────────────────────────────────────────
@@ -388,13 +408,20 @@
         flex-shrink: 0;
     }
 
-    .tc-alert {
-        padding-bottom: 8px;
-        flex-shrink: 0;
+    // the model's content is its own html: the gap of the stack stands in for the margins it brings
+    .tc-extra ::ng-deep {
+        > :first-child {
+            margin-top: 0 !important;
+        }
+
+        > :last-child {
+            margin-bottom: 0 !important;
+        }
     }
 
-    .tc-extra {
-        flex-shrink: 0;
+    // the search and a table right below it read as one box: they share the line between them
+    .tc-search:not([hidden]) + .tc-body:has(> .tc-table:first-child) {
+        margin-top: -8px;
     }
 
     // ── Data body area ────────────────────────────────────────────
@@ -407,9 +434,6 @@
     // 240px the table stops giving way and the content area scrolls instead. Other views (board,
     // calendar ...) are as tall as they are, so this holds for the table alone.
     .tc-inner:has(> .tc-body > .tc-table > st.st__fill) {
-        display: flex;
-        flex-direction: column;
-
         > .tc-body {
             display: flex;
             flex-direction: column;
@@ -440,9 +464,6 @@
     // The sheet fills the page the same way: its rows scroll under a header that stays, the line
     // that adds a row stays below them
     .tc-inner:has(> .tc-body > vis-sheet.tc-sheet-fill) {
-        display: flex;
-        flex-direction: column;
-
         > .tc-body {
             display: flex;
             flex-direction: column;
@@ -479,7 +500,7 @@
     }
 
     .tc-vis-tabs {
-        padding: 8px 0;
+        margin-bottom: 8px;
     }
 
     // ── Pagination bar ────────────────────────────────────────────────
@@ -739,10 +760,9 @@
             }
         }
 
-        // When the search area is visible, drop the table's top border so it
-        // doesn't stack with .tc-search's bottom border. If there's no search
-        // (or it's hidden), the table keeps its own top border.
-        .tc-search:not([hidden]) ~ .tc-body st .ant-table .ant-table-container {
+        // A table right below the search leaves the line between them to the search's bottom border;
+        // anything in between (the model's content, the view's tabs) and the table keeps its own.
+        .tc-search:not([hidden]) + .tc-body > .tc-table:first-child st .ant-table .ant-table-container {
             border-top: none !important;
         }
 
