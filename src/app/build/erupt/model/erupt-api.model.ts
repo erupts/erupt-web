@@ -4,6 +4,8 @@ export interface EruptApiModel {
     message: string;
     data: any;
     promptWay: PromptWay;
+    // the fields a validation refused, in form order; message repeats the first as the prompt
+    errors?: { field: string, message: string }[];
 }
 
 export interface R<T> {
@@ -12,6 +14,7 @@ export interface R<T> {
     message: string;
     data: T;
     promptWay: PromptWay;
+    errors?: { field: string, message: string }[];
 }
 
 export enum PromptWay {

@@ -141,6 +141,9 @@ export interface Edit {
     $valueDiff?: KeyValueDiffer<any, any>;
     $valueSubject?: Subject<any>
     $value?: any;
+    // a server refusal about this field, shown under it while the value is still the refused one
+    $error?: string;
+    $errorValue?: any;
 
     $viewValue?: any;
     $tempValue?: any;

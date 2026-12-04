@@ -37,7 +37,8 @@ import {NzMessageService} from "ng-zorro-antd/message";
 import {NzUploadFile} from "ng-zorro-antd/upload";
 import {NzImageService} from "ng-zorro-antd/image";
 import {DataHandlerService} from "../../service/data-handler.service";
-import {BehaviorSubject, distinctUntilChanged, skip} from "rxjs";
+import {BehaviorSubject, distinctUntilChanged, skip, Subscription} from "rxjs";
+import {FieldErrors, FieldErrorsEvent} from "@shared/model/field-error";
 import {SignaturePadComponent} from "../signature-pad/signature-pad.component";
 import {AiAssistVariant} from "../ai-assist/ai-assist.component";
 
@@ -141,6 +142,11 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
 
     private host = inject(ElementRef);
 
+    private fieldErrors: Subscription;
+
+    // the fields marked by the last server refusal
+    private marked: Edit[] = [];
+
     constructor(public dataService: DataService,
                 private i18n: I18NService,
                 private differs: KeyValueDiffers,
@@ -168,6 +174,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
 
     ngOnInit() {
         this.eruptModel = this.eruptBuildModel.eruptModel;
+        this.fieldErrors = FieldErrors.changes.subscribe(e => this.showFieldErrors(e));
         let layout = this.eruptModel.eruptJson.layout;
         if (layout && layout.formSize == FormSize.FULL_LINE) {
             this.col = colRules[1];
@@ -551,6 +558,73 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         });
     }
 
+    // a server refusal naming this form's fields: mark each under its control and bring the first on screen
+    private showFieldErrors(e: FieldErrorsEvent) {
+        if (this.headless || e.erupt !== this.eruptModel.eruptName) {
+            return;
+        }
+        this.marked.forEach(edit => delete edit.$error);
+        this.marked = [];
+        let first: EruptFieldModel = null;
+        for (const error of e.errors) {
+            const field = this.errorField(error.field);
+            // a sub-table reports each of its rows: the table keeps the first
+            if (!field || field.eruptFieldJson.edit.$error) {
+                continue;
+            }
+            const edit = field.eruptFieldJson.edit;
+            edit.$error = error.message;
+            edit.$errorValue = edit.$value;
+            this.marked.push(edit);
+            first ??= field;
+        }
+        if (first) {
+            this.locate(first);
+        }
+    }
+
+    // the field a refusal path points at, with its divide and group opened: a path into a COMBINE
+    // reaches the inner field, a sub-table row stops at the table
+    private errorField(path: string): EruptFieldModel {
+        const names = path.split(".");
+        let field = this.eruptModel.eruptFieldModelMap.get(names[0]);
+        if (!field) {
+            return null;
+        }
+        for (let name = this.fieldToGroupMap.get(field.fieldName) || this.divideGroupMap.get(field.fieldName); name;
+             name = this.fieldToGroupMap.get(name) || this.divideGroupMap.get(name)) {
+            this.divideCollapsed[name] = false;
+        }
+        for (let i = 1; i < names.length && field.eruptFieldJson.edit.type === EditType.COMBINE; i++) {
+            const inner = this.eruptBuildModel.combineErupts[field.fieldName]?.eruptFieldModelMap.get(names[i]);
+            if (!inner) {
+                break;
+            }
+            field = inner;
+        }
+        return field;
+    }
+
+    // the server refusal shown under a field, until its value changes
+    fieldError(field: EruptFieldModel): string | null {
+        const edit = field.eruptFieldJson.edit;
+        return edit.$error && edit.$value === edit.$errorValue ? edit.$error : null;
+    }
+
+    // the refusal as a CSS string, which the stylesheet prints under the control; the label above already
+    // names the field, so a message opening with its title loses it
+    fieldErrorCss(field: EruptFieldModel): string | null {
+        let error = this.fieldError(field);
+        if (!error) {
+            return null;
+        }
+        const title = field.eruptFieldJson.edit.title + " ";
+        if (error.startsWith(title)) {
+            error = error.substring(title.length);
+        }
+        return JSON.stringify(error.replace(/\s+/g, " "));
+    }
+
     private isEmptyValue(model: EruptFieldModel): boolean {
         let edit = model.eruptFieldJson.edit;
         if (edit.type === EditType.ATTACHMENT) {
@@ -571,6 +645,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     }
 
     ngOnDestroy(): void {
+        this.fieldErrors?.unsubscribe();
         window.removeEventListener("message", this.onTplMessage);
         clearTimeout(this.tplPushTimer);
         this.tplFrames = [];
