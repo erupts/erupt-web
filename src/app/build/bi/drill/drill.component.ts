@@ -11,7 +11,7 @@ import {NzMessageService} from "ng-zorro-antd/message";
     standalone: false,
     selector: 'erupt-drill',
     templateUrl: './drill.component.html',
-    styles: []
+    styleUrls: ['./drill.component.less']
 })
 export class DrillComponent implements OnInit {
 

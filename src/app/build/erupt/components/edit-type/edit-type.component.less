@@ -51,7 +51,8 @@
             }
         }
 
-        label[nz-checkbox] {
+        // (the boxes of the form's own groups: a table inside the form keeps its own)
+        label[nz-checkbox]:not(st label) {
             max-width: 140px;
             line-height: initial;
             margin-left: 0;
@@ -61,7 +62,7 @@
             text-overflow: ellipsis;
         }
 
-        label[nz-radio] {
+        label[nz-radio]:not(st label) {
             min-width: 120px;
         }
 
