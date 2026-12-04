@@ -1,3 +1,4 @@
+key,zh-CN,zh-TW,en-US,fr-FR,ja-JP,ko-KR,ru-RU,es-ES,de-DE,pt-PT,id-ID,ar-SA
 Y,是,是,Yes,est,はい、,네,эт,es,ist,é,adalah,هو
 N,否,否,No,oui,いいえ、,아니오,нет,si,Oder,não,"Tidak,",لا
 finish,完成,完成,Finish,L’achèvement du,完了,완성,законч,completar,Weg!,terminar,selesai,إنجاز
@@ -188,7 +189,6 @@ table.flow_settings.disabled,已停用,已停用,Disabled,Désactivé,無効,비
 table.flow_settings.empty,该表尚未配置审批流程,該表尚未配置審批流程,No approval flow on this table yet,Aucun flux d'approbation sur cette table,このテーブルには承認フローがありません,이 테이블에는 승인 흐름이 없습니다,У таблицы пока нет согласования,Esta tabla aún no tiene flujo de aprobación,Für diese Tabelle gibt es noch keinen Genehmigungsablauf,Esta tabela ainda não tem fluxo de aprovação,Tabel ini belum memiliki alur persetujuan,لا يوجد مسار موافقة لهذا الجدول بعد
 table.flow_settings.new,新建审批流程,新建審批流程,New approval flow,Nouveau flux d'approbation,承認フローを作成,새 승인 흐름,Новое согласование,Nuevo flujo de aprobación,Neuer Genehmigungsablauf,Novo fluxo de aprovação,Alur persetujuan baru,مسار موافقة جديد
 table.flow_records,审批记录,審批記錄,Approval history,Historique des approbations,承認履歴,승인 기록,История согласований,Historial de aprobaciones,Genehmigungsverlauf,Histórico de aprovações,Riwayat persetujuan,سجل الموافقات
-key,zh-CN,zh-TW,en-US,fr-FR,ja-JP,ko-KR,ru-RU,es-ES,de-DE,pt-PT,id-ID,ar-SA
 START,发起流程,發起流程,Start Process,Démarrer le processus,プロセスを開始,프로세스 시작,Начать процесс,Iniciar proceso,Prozess starten,Iniciar processo,Mulai Proses,بدء العملية
 USER_APPROVAL,或签审批,或簽審批,Sequential Approval,Approbation Séquentielle,順次承認,순차 승인,Последовательное утверждение,Aprobación Secuencial,Sequentielle Genehmigung,Aprovação Sequencial,Persetujuan Berurutan,الموافقة التسلسلية
 USER_APPROVAL_PARALLEL,会签审批,會簽審批,Parallel Approval,Approbation Parallèle,並列承認,병렬 승인,Параллельное утверждение,Aprobación Paralela,Parallele Genehmigung,Aprovação Paralela,Persetujuan Paralel,الموافقة المتوازية
