@@ -1,4 +1,3 @@
-key,zh-CN,zh-TW,en-US,fr-FR,ja-JP,ko-KR,ru-RU,es-ES,de-DE,pt-PT,id-ID,ar-SA
 Y,是,是,Yes,est,はい、,네,эт,es,ist,é,adalah,هو
 N,否,否,No,oui,いいえ、,아니오,нет,si,Oder,não,"Tidak,",لا
 finish,完成,完成,Finish,L’achèvement du,完了,완성,законч,completar,Weg!,terminar,selesai,إنجاز
@@ -32,7 +31,6 @@ global.delete.hint.check,请选中要删除的数据,請選中要刪除的數據
 global.reset_pwd,修改密码,修改密碼,Change pwd,Chg pwd,パス変更,비밀번호수정,Измени код.,Camb pwd,Codes ändern.,Alterar sua senha,Ubah sandi,تعديل كلمة المرور
 global.logout,退出登录,退出登錄,Log out,Déconnexion du login,ログアウト,로그인종료,Выход из системы.,Salir del login,Und loggen sie sich nicht ein.,Sair do login,Log masuk keluar,خروج تسجيل الدخول
 global.search.hint,搜索菜单、标签页、命令,搜尋選單、標籤頁、命令,"Search menus, tabs, commands","Rechercher menus, onglets, commandes",メニュー・タブ・コマンドを検索,"메뉴, 탭, 명령 검색","Поиск меню, вкладок, команд","Buscar menús, pestañas, comandos","Menüs, Tabs, Befehle suchen","Procurar menus, separadores, comandos","Cari menu, tab, perintah",ابحث في القوائم والعلامات والأوامر
-global.refresh,刷新,刷新,Refresh,Actualiser,リフレッシュ,새로고침,Обновить,Actualizar,Aktualisieren,Atualizar,Segarkan,تحديث
 global.save_only,保存,保存,Save,Sauvegarder,保存,저장,Сохранить,Guardar,Speichern,Salvar,Simpan,حفظ
 global.save_close,保存并关闭,保存並關閉,Save & Close,Sauvegarder et fermer,保存して閉じる,저장 후 닫기,Сохранить и закрыть,Guardar y cerrar,Speichern und schließen,Salvar e fechar,Simpan dan tutup,حفظ وإغلاق
 global.confirm_logout,退出登录，是否继续?,退出系統，是否繼續?,Are you sure to log out and exit the system?,Sûr de se déconnecter et quitter le système?,ログアウトしてシステムを終了しますか？,로그아웃하고시스템을종료하시겠습니까?,"Вы уверены, что система списана и выведена из строя?",¿Seguro de salir y salir del sistema?,Und steigen sie aus Oder nicht?,Sair do login. Deseja continuar?,"Log keluar, apakah akan terus?",خروج تسجيل الدخول، هل تستمر؟
@@ -220,7 +218,7 @@ SUB_FLOW,子流程,子流程,Sub Flow,Sous-flux,サブフロー,서브 플로,П
 FLOW_TODO,待办,待辦,Todo,À faire,やること,할 일,Сделать,Por hacer,Machen,Fazer,Yang harus dilakukan,للقيام
 FLOW_DONE,已办,已辦,Done,Fait,完了,완료,Выполнено,Hecho,Erledigt,Concluído,Selesai,تم
 CREATED,已创建,已創建,Created,Créé,作成済,생성됨,Создано,Creado,Erstellt,Criado,Dibuat,تم الإنشاء
-CC,抄送我,抄送我,CC Me,Me mettre en CC,私にCC,나에게 참조,Отправить копию мне,CC a mí,CC mich,CC para mim,CC saya,نسخة لي
+CC_ME,抄送我,抄送我,CC Me,Me mettre en CC,私にCC,나에게 참조,Отправить копию мне,CC a mí,CC mich,CC para mim,CC saya,نسخة لي
 ASSIGNEE,办理,辦理,Assignee,Assigné,担当者,담당자,Исполнитель,Asignado,Zuständiger,Responsável,Penanggung jawab,المكلف
 ORG,组织,組織,Organization,Organisation,組織,조직,Организация,Organización,Organisation,Organização,Organisasi,منظمة
 USER,用户,用戶,User,Utilisateur,ユーザー,사용자,Пользователь,Usuario,Benutzer,Utilizador,Pengguna,مستخدم
@@ -965,12 +963,7 @@ flow.approval.type.sequential,顺序审批,順序審批,Sequential Approval,Appr
 flow.approval.type.any,任意人审批,任意人審批,Any Approver,N'importe quel approbateur,誰でも承認,임의 승인자,Любой утверждающий,Cualquier aprobador,Beliebiger Genehmiger,Qualquer aprovador,Persetuju Mana Saja,أي معتمد
 flow.approval.type.percent,按比例审批,按比例審批,Percentage Approval,Approbation par pourcentage,割合で承認,비율 승인,Пропорциональное одобрение,Aprobación por porcentaje,Prozentuale Genehmigung,Aprovação por percentagem,Persetujuan Persentase,موافقة بالنسبة
 flow.approval.self,由提交人自己审批,由提交人自己審批,Approved by submitter,Approuvé par le demandeur,提出者自身が承認,제출자가 직접 승인,Одобрено самим заявителем,Aprobado por el solicitante,Durch Antragsteller genehmigt,Aprovado pelo próprio solicitante,Disetujui oleh pengaju sendiri,الموافقة من قبل مقدم الطلب
-flow.approval.skip,跳过,跳過,Skip,Ignorer,スキップ,건너뛰기,Пропустить,Omitir,Überspringen,Pular,Lewati,تخطي
 flow.approval.to_admin,转交给管理员,轉交給管理員,Transfer to Admin,Transférer à l'admin,管理者に転送,관리자에게 이관,Передать администратору,Transferir al administrador,An Admin übergeben,Transferir para admin,Transfer ke Admin,نقل إلى المشرف
-flow.approval.allow_transfer,允许转交,允許轉交,Allow Transfer,Autoriser le transfert,転送を許可,이관 허용,Разрешить передачу,Permitir transferencia,Übergabe erlauben,Permitir transferência,Izinkan Transfer,السماح بالنقل
-flow.approval.allow_add_sign,允许加签,允許加簽,Allow Add Sign,Autoriser l'ajout de signature,署名追加を許可,서명 추가 허용,Разрешить добавление подписи,Permitir añadir firma,Unterschrift hinzufügen erlauben,Permitir adicionar assinatura,Izinkan Tambah Tanda Tangan,السماح بإضافة توقيع
-flow.approval.allow_cc,允许抄送,允許抄送,Allow CC,Autoriser la copie,CCを許可,참조 허용,Разрешить копирование,Permitir copia,CC erlauben,Permitir cópia,Izinkan CC,السماح بالنسخ
-flow.approval.allow_return,允许退回,允許退回,Allow Return,Autoriser le retour,差し戻しを許可,반려 허용,Разрешить возврат,Permitir devolución,Rückgabe erlauben,Permitir devolução,Izinkan Pengembalian,السماح بالإرجاع
 flow.approval.need_signature,审批同意时需手写签名,審批同意時需手寫簽名,Require handwritten signature on approval,Signature manuscrite requise,承認時に手書き署名が必要,승인 시 수기 서명 필요,Требуется рукописная подпись при одобрении,Firma manuscrita requerida al aprobar,Handschriftliche Unterschrift bei Genehmigung,Assinatura manuscrita necessária na aprovação,Tanda tangan tulis tangan diperlukan saat persetujuan,مطلوب التوقيع اليدوي عند الموافقة
 flow.approval.need_opinion,提交审批需填写审批意见,提交審批需填寫審批意見,Comment required when submitting approval,Commentaire requis lors de la soumission,提出時にコメント必須,승인 제출 시 의견 필수,Комментарий обязателен при подаче,Comentario requerido al enviar,Kommentar bei Einreichung erforderlich,Comentário obrigatório ao enviar,Komentar wajib saat mengajukan,التعليق مطلوب عند تقديم الموافقة
 flow.upms.count_prefix,共,共,Total,Total,合計,총,Всего,Total,Gesamt,Total,Total,المجموع
@@ -992,8 +985,6 @@ flow.node.cc_label,抄送人,抄送人,CC Recipient,Destinataire CC,CC受信者,
 flow.node.start_label,发起人,發起人,Initiator,Initiateur,発起人,발기인,Инициатор,Iniciador,Initiator,Iniciador,Pemrakarsa,المبادر
 flow.node.sub_label,子流程,子流程,Sub Process,Sous-processus,サブプロセス,하위 프로세스,Подпроцесс,Subproceso,Teilprozess,Sub-processo,Sub Proses,العملية الفرعية
 flow.node.flex_label,自由节点,自由節點,Free Node,Nœud libre,自由ノード,자유 노드,Свободный узел,Nodo libre,Freier Knoten,Nó livre,Node Bebas,عقدة حرة
-flow.node.add_approver,添加审批人,添加審批人,Add Approver,Ajouter un approbateur,承認者を追加,승인자 추가,Добавить утверждающего,Añadir aprobador,Genehmiger hinzufügen,Adicionar aprovador,Tambah Persetuju,إضافة معتمد
-flow.node.delete_approver,删除审批人,刪除審批人,Delete Approver,Supprimer l'approbateur,承認者を削除,승인자 삭제,Удалить утверждающего,Eliminar aprobador,Genehmiger löschen,Excluir aprovador,Hapus Persetuju,حذف المعتمد
 flow.node.hours_then,小时后,小時後,hours later,heures plus tard,時間後,시간 후,через часов,horas después,Stunden später,horas depois,jam kemudian,ساعات لاحقاً
 flow.node.set_approver,设置审核人,設置審核人,Set Approver,Définir l'approbateur,承認者を設定,승인자 설정,Установить утверждающего,Establecer aprobador,Genehmiger festlegen,Definir aprovador,Tetapkan Persetuju,تعيين المعتمد
 flow.node.auto_approve,自动审核通过,自動審核通過,Auto Approve,Approbation automatique,自動承認,자동 승인,Автоматическое одобрение,Aprobación automática,Automatische Genehmigung,Aprovação automática,Persetujuan Otomatis,موافقة تلقائية

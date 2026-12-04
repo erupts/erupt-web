@@ -5,6 +5,7 @@ import {STComponent} from "./st.component";
 export * from "./st.interfaces";
 export {STComponent, ST_FILL, ST_FIT} from "./st.component";
 export {localColumnStore} from "./st-column-state";
+export {titleTextWidth} from "./st-column-source";
 export {STWidgetRegistry} from "./st-widget";
 
 const COMPONENTS = [STComponent, STWidgetHostDirective];

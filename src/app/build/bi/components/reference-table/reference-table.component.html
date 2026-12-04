@@ -8,7 +8,7 @@
     @if (columns && columns.length > 0) {
       <st #st [columns]="columns" [virtualScroll]="data.length > 50 ? '600px' : null"
         [data]="data" [loading]="loading" [ps]="100" [page]="biTable.page"
-        [scroll]="{x: (clientWidth > 768 ? columns.length * 200 : 0) + 'px', y: '560px'}"
+        [scroll]="{x: clientWidth > 768 ? 'fit' : '0px', y: '560px'}"
         [bordered]="settingSrv.layout['bordered']" (change)="change($event)"
         [resizable]="false"
         [size]="'small'">

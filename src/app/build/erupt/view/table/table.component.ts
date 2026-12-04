@@ -55,7 +55,8 @@ import {
     STPage,
     STWidthMode,
     ST_FILL,
-    ST_FIT
+    ST_FIT,
+    titleTextWidth
 } from "@shared/component/st";
 import {PageDescMode} from "@shared/component/page-desc/page-desc.component";
 import {CodeEditorComponent} from "../../components/code-editor/code-editor.component";
@@ -1348,16 +1349,19 @@ export class TableComponent implements OnInit, OnDestroy {
             }
         };
         const rows = this.dataPage.data || [];
-        // before the first rows arrive: the buttons no condition can hide
+        // Until rows have been seen (loading, or nothing found) every button is counted, the room the
+        // rows will most likely ask for; it is not kept, so the first rows size the column for good
         const widest = rows.length ? Math.max(...rows.map(row => plain.filter(b => shown(b, row)).length))
-            : plain.filter(b => !b.iif || b.iifBehavior === "disabled").length;
-        this.operatorSlots = Math.max(this.operatorSlots, widest);
+            : this.operatorSlots || plain.length;
+        rows.length && (this.operatorSlots = Math.max(this.operatorSlots, widest));
+        const seen = rows.length ? this.operatorSlots : widest;
         // 27px per icon button (the icon and the room to the next), 60px more for the "more" dropdown, which holds a slot of its own unless cells wrap;
         // when cells wrap the column only has to fit one line of icons, the rest flow down, while truncating
         // tables keep the full row width or they would lose actions to the ellipsis
-        const slots = wrap ? Math.min(this.operatorSlots, TableComponent.ONE_LINE_OPERATORS)
-            : this.operatorSlots + (fold ? 1 : 0) + (this.eruptBuildModel.eruptModel.tags?.size || 0);
-        return Math.max(slots, 1) * 27 + 19 + (fold ? 60 : 0);
+        const slots = wrap ? Math.min(seen, TableComponent.ONE_LINE_OPERATORS)
+            : seen + (fold ? 1 : 0) + (this.eruptBuildModel.eruptModel.tags?.size || 0);
+        // never narrower than its title in the language shown
+        return Math.max(Math.max(slots, 1) * 27 + 19 + (fold ? 60 : 0), titleTextWidth(this.i18n.fanyi("table.operation")) + 26);
     }
 
     // Resize the operation column to the rows now on screen; a width set on the model stays as it is

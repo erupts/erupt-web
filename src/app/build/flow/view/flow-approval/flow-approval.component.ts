@@ -51,7 +51,7 @@ export class FlowApprovalComponent implements OnInit, OnDestroy {
     readonly views: ViewCard[] = [
         {view: ApprovalView.TODO, label: 'FLOW_TODO'},
         {view: ApprovalView.DONE, label: 'FLOW_DONE'},
-        {view: ApprovalView.CC, label: 'CC'},
+        {view: ApprovalView.CC, label: 'CC_ME'},
         {view: ApprovalView.CREATED, label: 'CREATED'},
     ];
 
