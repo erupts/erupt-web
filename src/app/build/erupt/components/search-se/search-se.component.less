@@ -17,7 +17,6 @@
     padding: 0 8px 0 10px;
     line-height: 32px;
     color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
-    transition: color 0.2s;
 }
 
 // a set condition is marked by a dot just before its title, drawn outside the title's width
@@ -40,12 +39,9 @@
     }
 }
 
-.se-active .se-label {
-    color: var(--ant-primary-color);
-
-    .se-name::before {
-        background: var(--ant-primary-color);
-    }
+// the title itself stays as it is: only the dot tells a set condition
+.se-active .se-name::before {
+    background: var(--ant-primary-color);
 }
 
 .se-required {
