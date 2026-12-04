@@ -194,6 +194,8 @@ export class DefaultInterceptor implements HttpInterceptor {
                             nzTitle: this.i18n.fanyi("login_expire.tip"),
                             nzOkText: this.i18n.fanyi("login_expire.retry"),
                             nzOnOk: () => {
+                                // the session is gone: drop its token, or the login page sends us straight back
+                                this.tokenService.clear();
                                 this.goTo("/passport/login");
                                 this.modal.closeAll();
                             },

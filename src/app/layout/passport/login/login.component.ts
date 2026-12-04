@@ -132,6 +132,13 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
     }
 
     ngOnInit(): void {
+        // already signed in: nothing to do here, back to the app. An SSO callback still lands here, and every
+        // way to this page for a session that ended (logout, an expired token) clears the token first
+        const params = this.route.snapshot.queryParams;
+        if (!this.modelFun && this.tokenService.get()?.token && !params["ssoTicket"] && !params["ssoError"]) {
+            this.router.navigateByUrl("/").then();
+            return;
+        }
         if (EruptAppData.get().loginPagePath) {
             window.location.href = EruptAppData.get().loginPagePath;
         }
