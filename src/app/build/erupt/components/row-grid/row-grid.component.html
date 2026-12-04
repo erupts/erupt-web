@@ -61,6 +61,10 @@
 <ng-template #cell let-line let-col="column">
     @let row = line.ref.row;
     @let f = fieldOf(col);
+    @if (f && rangeEdit) {
+        <!-- which field the cell is, for the range: the columns may be moved and hidden -->
+        <i hidden class="rg-at" [attr.data-f]="f.fieldName"></i>
+    }
     @if (!f) {
     } @else if (viewOnly(f)) {
         <!-- the files themselves, alike before and after the row is read; once it is, they are

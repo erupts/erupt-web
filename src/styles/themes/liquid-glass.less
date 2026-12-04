@@ -390,6 +390,25 @@ html.liquid-glass {
     .ant-dropdown-menu-submenu-title:hover {
         background-color: var(--lg-hover);
     }
+
+    /* The submenu a collapsed rail pops out: delon paints it with the aside
+     * background, which this skin clears for the sidebar panel — on its own over
+     * the page it needs a pane of glass of its own, dense enough to read on. */
+    .sidebar-nav__floating {
+        overflow: hidden;
+        border: 1px solid var(--lg-hairline);
+        border-radius: var(--lg-radius);
+        background-image: var(--lg-sheen);
+        background-color: var(--lg-fold-tint);
+        backdrop-filter: var(--lg-blur);
+        -webkit-backdrop-filter: var(--lg-blur);
+        box-shadow: var(--lg-shadow), var(--lg-specular);
+
+        .sidebar-nav__item-link {
+            margin: 1px 4px;
+            border-radius: var(--lg-radius-sm);
+        }
+    }
 }
 
 /* Reduced motion — the pills stop animating for users who ask */

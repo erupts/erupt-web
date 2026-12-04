@@ -1,4 +1,4 @@
-import {AfterViewInit, ApplicationRef, Component, DoCheck, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, TemplateRef, ViewChild} from "@angular/core";
+import {AfterViewChecked, AfterViewInit, ApplicationRef, Component, DoCheck, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, TemplateRef, ViewChild} from "@angular/core";
 import {DA_SERVICE_TOKEN} from "@delon/auth";
 import {NzImageService} from "ng-zorro-antd/image";
 import {NzMessageService} from "ng-zorro-antd/message";
@@ -12,6 +12,8 @@ import {UiBuildService} from "../../service/ui-build.service";
 import {GRID_VIEW_TYPES, GridFields, SubRow} from "../../util/sub-row.util";
 import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {EruptApiModel, Status} from "../../model/erupt-api.model";
+import {DataHandlerService} from "../../service/data-handler.service";
+import {fillValues, GridBounds, GridCell, GridChange, GridClip, GridStep, isBlock, parseTsv, storedToText, textToStored, toTsv} from "./grid-range";
 
 // a file shown in an attachment cell
 export interface GridFile {
@@ -69,7 +71,7 @@ class RowRef {
     templateUrl: "./row-grid.component.html",
     styleUrls: ["./row-grid.component.less"]
 })
-export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestroy {
+export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked, DoCheck, OnDestroy {
 
     // what a user makes of the columns (their widths, their order) is remembered under (the model
     // of the rows); without it that lasts as long as the grid
@@ -87,7 +89,13 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
 
     readonly page: STPage = {show: false, front: false};
 
-    readonly scroll = {x: ST_FIT};
+    // The height the rows scroll in under a header that stays (a length, or "fill" for the room the
+    // page leaves); none: the grid is as tall as its rows
+    @Input() set scrollY(y: string) {
+        this.scroll = y ? {x: ST_FIT, y} : {x: ST_FIT};
+    }
+
+    scroll: { x: string, y?: string } = {x: ST_FIT};
 
     // a row keeps its place in the table (and its controls the focus) however the rows around it change
     readonly trackLine = (_: number, line: STData) => (line["ref"] as RowRef).row;
@@ -195,6 +203,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
     private readonly images = inject(NzImageService);
     private readonly msg = inject(NzMessageService);
     private readonly i18n = inject(I18NService);
+    private readonly dataHandler = inject(DataHandlerService);
     readonly uploadUrl = RestPath.file + "/upload/";
 
     constructor(private host: ElementRef<HTMLElement>, private zone: NgZone, private app: ApplicationRef) {
@@ -218,6 +227,10 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
         if (shape !== this.shape) {
             this.shape = shape;
             this.columns = this.layColumns();
+        }
+        if (this.rangeEdit) {
+            this.track();
+            this.boxed = this.box();
         }
     }
 
@@ -288,6 +301,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
     // The pointer is followed outside the zone: it crosses many elements on its way, and the page
     // is only checked when it comes to a row that has no controls yet.
     ngAfterViewInit() {
+        if (this.rangeEdit) {
+            this.listen();
+        }
         if (!this.rowWanted.observed) {
             return;
         }
@@ -301,6 +317,8 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
 
     ngOnDestroy() {
         this.observer?.disconnect();
+        this.unlisten.forEach(off => off());
+        this.frame?.remove();
     }
 
     private settling: boolean = false;
@@ -449,7 +467,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
     // and a cell with its control mounted
     cellMarks(row: SubRow, field: EruptFieldModel): string {
         return (this.locked(row, field) ? "row-grid-locked" : "") + (this.cellChanged(row, field) ? " row-grid-changed" : "")
-            + " " + (this.cellClass(row, field) || "");
+            + (this.inRange(row, field) ? " row-grid-in-range" : "") + " " + (this.cellClass(row, field) || "");
     }
 
     // A yes or no is a box to tick, whatever the form draws for it (a switch, two buttons): the
@@ -656,4 +674,429 @@ export class RowGridComponent implements OnInit, AfterViewInit, DoCheck, OnDestr
         });
     }
 
+
+    // #region range editing: cells are picked, copied, pasted, cleared and filled as in a
+    // spreadsheet, and undone. Only the values of the cells change; the host saves its rows as ever.
+
+    @Input() rangeEdit: boolean = false;
+
+    // the host reads the records of rows about to be written into and mounts their controls
+    @Input() prepare: (rows: SubRow[]) => Promise<void> = () => Promise.resolve();
+
+    // drafts for a paste running past the last row (none where the host adds no rows), and taking them away
+    @Input() addRows: (count: number) => SubRow[] = () => [];
+    @Input() dropRows: (rows: SubRow[]) => void = () => undefined;
+
+    // the cell a range starts from and the one it reaches to, drawn while the grid is worked in
+    private anchor: GridCell<SubRow> = null;
+    private reach: GridCell<SubRow> = null;
+    private ranging: boolean = false;
+    // a range of several cells: what is tinted
+    private boxed: { rows: Set<SubRow>, fields: Set<string> } = null;
+
+    private undoes: GridStep<SubRow>[] = [];
+    private redoes: GridStep<SubRow>[] = [];
+
+    // What each row with controls held at the last check, as the controls hold it and as stored. Every
+    // change is found by comparing: what the next check finds belongs to `making` when the grid
+    // wrote it (a paste), is history replayed (an undo), or else was typed.
+    private snaps = new Map<SubRow, { raw: Record<string, string>, stored: Record<string, any> }>();
+    private making: GridStep<SubRow> | "replay" = null;
+
+    // what the grid copied last: a paste of the same text takes its values (a reference) as they were
+    private clip: GridClip = null;
+
+    // the outline of the range with its fill handle, and of the cells a fill reaches
+    private frame: HTMLElement;
+    private fillFrame: HTMLElement;
+    private unlisten: (() => void)[] = [];
+
+    private get tracked(): string[] {
+        return this.fields.cells.filter(field => !this.viewOnly(field)).map(field => field.fieldName);
+    }
+
+    private model(name: string): EruptFieldModel {
+        return this.fields.cells.find(field => field.fieldName === name);
+    }
+
+    // the host read the row anew: its history starts from what it holds now
+    forget(row: SubRow) {
+        this.snaps.delete(row);
+        const keep = (steps: GridStep<SubRow>[]) => steps
+            .map(step => ({...step, changes: step.changes.filter(change => change.row !== row)}))
+            .filter(step => step.changes.length || step.added?.length);
+        this.undoes = keep(this.undoes);
+        this.redoes = keep(this.redoes);
+    }
+
+    private snapshot(row: SubRow) {
+        const stored = this.dataHandler.eruptValueToObject(row.build);
+        const snap = {raw: {} as Record<string, string>, stored: {} as Record<string, any>};
+        for (const name of this.tracked) {
+            snap.raw[name] = JSON.stringify(this.field(row, this.model(name)).eruptFieldJson.edit.$value ?? null);
+            snap.stored[name] = stored[name] ?? null;
+        }
+        return snap;
+    }
+
+    private track() {
+        const changes: GridChange<SubRow>[] = [];
+        for (const row of this.rows) {
+            const snap = this.rowReady(row) && this.snaps.get(row);
+            if (!snap) {
+                this.rowReady(row) && this.snaps.set(row, this.snapshot(row));
+                continue;
+            }
+            const now = this.snapshot(row);
+            if (this.tracked.every(name => now.raw[name] === snap.raw[name])) {
+                continue;
+            }
+            this.tracked.filter(name => JSON.stringify(now.stored[name]) !== JSON.stringify(snap.stored[name]))
+                .forEach(field => changes.push({row, field, before: snap.stored[field], after: now.stored[field]}));
+            this.snaps.set(row, now);
+        }
+        const making = this.making;
+        this.making = null;
+        const last = this.undoes[this.undoes.length - 1];
+        if (making === "replay") {
+            return;
+        } else if (making) {
+            (changes.length || making.added?.length) && this.push({...making, changes});
+        } else if (changes.length === 1 && last?.typed && last.changes.length === 1
+            && last.changes[0].row === changes[0].row && last.changes[0].field === changes[0].field) {
+            // the keystrokes in one cell are one step
+            last.changes[0].after = changes[0].after;
+            this.redoes = [];
+        } else if (changes.length) {
+            this.push({changes, typed: true});
+        }
+    }
+
+    private push(step: GridStep<SubRow>) {
+        this.undoes = [...this.undoes.slice(-99), step];
+        this.redoes = [];
+    }
+
+    // a value into a cell, the way a loaded record puts it there (a list or an object as the cell's own copy)
+    private write(row: SubRow, name: string, value: any) {
+        this.snaps.has(row) || this.snaps.set(row, this.snapshot(row));
+        const field = this.field(row, this.model(name));
+        value == null ? field.eruptFieldJson.edit.$value = null
+            : this.dataHandler.objectToEruptFieldValue(field, {[name]: typeof value === "object" ? JSON.parse(JSON.stringify(value)) : value});
+    }
+
+    // values into the cells the user may change, as one step of the history
+    private apply(writes: { row: SubRow, field: string, value: any }[], added?: SubRow[]) {
+        writes.filter(({row, field}) => !this.locked(row, this.model(field)) && this.tracked.includes(field))
+            .forEach(({row, field, value}) => this.write(row, field, value));
+        this.making = {changes: [], added};
+    }
+
+    async undo(redo: boolean = false) {
+        let step = (redo ? this.redoes : this.undoes).pop();
+        if (!step) {
+            return;
+        }
+        if (redo && step.added?.length) {
+            // the rows the step added went with its undo: new ones take their place
+            const again = this.addRows(step.added.length);
+            step = {...step, added: again, changes: step.changes.map(change => ({...change, row: again[step.added.indexOf(change.row)] ?? change.row}))};
+        }
+        const changes = step.changes.filter(change => change.row && this.rows.includes(change.row));
+        await this.prepare([...new Set(changes.map(change => change.row))]);
+        (redo ? changes : [...changes].reverse()).forEach(change => this.write(change.row, change.field, redo ? change.after : change.before));
+        this.making = "replay";
+        if (!redo && step.added?.length) {
+            this.dropRows(step.added);
+        }
+        (redo ? this.undoes : this.redoes).push(step);
+        // the cells changed become the range, so an undo shows what it undid
+        const cols = this.columnOrder();
+        const rows = changes.map(change => this.rows.indexOf(change.row)).filter(i => i >= 0);
+        const at = changes.map(change => cols.indexOf(change.field)).filter(i => i >= 0);
+        if (rows.length && at.length) {
+            this.pick({row: this.rows[Math.min(...rows)], field: cols[Math.min(...at)]}, {row: this.rows[Math.max(...rows)], field: cols[Math.max(...at)]});
+        }
+    }
+
+    // the fields of the columns as they are laid out (a user moves and hides columns)
+    private columnOrder(): string[] {
+        const tr = this.host.nativeElement.querySelector("tbody > tr[data-index]");
+        const names = tr ? Array.from(tr.querySelectorAll<HTMLElement>("i.rg-at")).map(mark => mark.dataset["f"]) : [];
+        return names.length ? names : this.fields.cells.map(field => field.fieldName);
+    }
+
+    // the range as the rows and the fields it spans, with where they start among all
+    private bounds(): GridBounds<SubRow> {
+        const cols = this.columnOrder();
+        const r = [this.rows.indexOf(this.anchor?.row), this.rows.indexOf(this.reach?.row)];
+        const c = [cols.indexOf(this.anchor?.field), cols.indexOf(this.reach?.field)];
+        if ([...r, ...c].some(i => i < 0)) {
+            return null;
+        }
+        const r0 = Math.min(...r), c0 = Math.min(...c);
+        return {r0, c0, cols, rows: this.rows.slice(r0, Math.max(...r) + 1), fields: cols.slice(c0, Math.max(...c) + 1)};
+    }
+
+    private pick(anchor: GridCell<SubRow>, reach: GridCell<SubRow> = anchor, grab: boolean = true) {
+        this.anchor = anchor;
+        this.reach = reach;
+        if (grab) {
+            // the range takes the keys: the control in focus lets go of them, and no text stays selected
+            this.host.nativeElement.focus({preventScroll: true});
+            window.getSelection()?.removeAllRanges();
+        }
+        this.ranging = true;
+    }
+
+    // the cell an element of the grid is in, and the cell of the table a cell is drawn in
+    private cellAt(element: Element): GridCell<SubRow> {
+        const td = element?.closest?.("td");
+        const mark = td?.querySelector<HTMLElement>("i.rg-at");
+        const row = this.rows[+td?.closest<HTMLElement>("tr[data-index]")?.dataset["index"]];
+        return row && mark?.closest("td") === td && this.host.nativeElement.contains(td) ? {row, field: mark.dataset["f"]} : null;
+    }
+
+    private tdOf(cell: GridCell<SubRow>): HTMLElement {
+        return this.host.nativeElement.querySelector(`tbody > tr[data-index="${this.rows.indexOf(cell.row)}"] i.rg-at[data-f="${CSS.escape(cell.field)}"]`)
+            ?.closest("td");
+    }
+
+    private listen() {
+        const host = this.host.nativeElement;
+        host.tabIndex = -1;
+        const on = (type: string, handler: (event: any) => void, capture = false) => {
+            host.addEventListener(type, handler, capture);
+            this.unlisten.push(() => host.removeEventListener(type, handler, capture));
+        };
+        this.zone.runOutsideAngular(() => {
+            on("mousedown", event => this.press(event), true);
+            on("keydown", event => this.key(event));
+            on("copy", event => this.copy(event, false));
+            on("cut", event => this.copy(event, true));
+            on("paste", event => this.paste(event));
+            // a control taking the focus makes its cell the range; the focus leaving the grid (not
+            // for a panel a control opened) hides it
+            on("focusin", event => {
+                const cell = this.cellAt(event.target);
+                cell && (cell.row !== this.anchor?.row || cell.field !== this.anchor?.field) && this.zone.run(() => this.pick(cell, cell, false));
+            });
+            on("focusout", event => {
+                const next = event.relatedTarget as HTMLElement;
+                !host.contains(next) && !next?.closest(".cdk-overlay-container") && this.zone.run(() => this.ranging = false);
+            });
+        });
+    }
+
+    // the pointer followed until it is let go
+    private follow(move: (event: MouseEvent) => void, up: () => void) {
+        const end = () => {
+            document.removeEventListener("mousemove", move);
+            document.removeEventListener("mouseup", end);
+            this.host.nativeElement.classList.remove("row-grid-ranging");
+            up();
+        };
+        this.host.nativeElement.classList.add("row-grid-ranging");
+        document.addEventListener("mousemove", move);
+        document.addEventListener("mouseup", end);
+    }
+
+    // A press picks a cell, a drag on from it the cells it crosses; Shift reaches from the range's first
+    private press(event: MouseEvent) {
+        const cell = event.button === 0 && this.cellAt(event.target as Element);
+        if (!cell) {
+            return;
+        }
+        if (event.shiftKey && this.anchor) {
+            event.preventDefault();
+            this.zone.run(() => this.pick(this.anchor, cell));
+            return;
+        }
+        this.zone.run(() => this.pick(cell, cell, false));
+        this.follow(m => {
+            const over = this.cellAt(m.target as Element);
+            if (over && (over.row !== this.reach.row || over.field !== this.reach.field)) {
+                m.preventDefault();
+                this.zone.run(() => this.pick(cell, over));
+            }
+        }, () => undefined);
+    }
+
+    private key(event: KeyboardEvent) {
+        const mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase(), target = event.target as HTMLElement;
+        const onGrid = target === this.host.nativeElement;
+        const moves: Record<string, number[]> = {arrowup: [-1, 0], arrowdown: [1, 0], arrowleft: [0, -1], arrowright: [0, 1]};
+        let act: () => void;
+        if (mod && (key === "z" || key === "y")) {
+            // text typed into a control keeps its own undo
+            const typing = target.matches("textarea, input:not([type=checkbox]):not([type=radio])") && !target.closest(".ant-select, .ant-picker");
+            act = !onGrid && typing ? null : () => this.undo(key === "y" || event.shiftKey);
+        } else if (!onGrid || !this.anchor) {
+            act = null;
+        } else if (mod && key === "a") {
+            act = () => this.pick({row: this.rows[0], field: this.columnOrder()[0]},
+                {row: this.rows[this.rows.length - 1], field: this.columnOrder().slice(-1)[0]});
+        } else if (key === "escape") {
+            act = () => this.reach = this.anchor;
+        } else if (key === "delete" || key === "backspace") {
+            act = () => this.clear();
+        } else if (key === "enter" || key === "f2") {
+            act = () => this.editCell();
+        } else if (moves[key]) {
+            act = () => this.move(moves[key][0], moves[key][1], event.shiftKey);
+        }
+        if (act) {
+            event.preventDefault();
+            this.zone.run(act);
+        }
+    }
+
+    // the arrows move the range by a cell, with Shift the cell it reaches to
+    private move(dr: number, dc: number, extend: boolean) {
+        const cols = this.columnOrder(), from = extend ? this.reach : this.anchor;
+        const clamp = (i: number, length: number) => Math.min(Math.max(i, 0), length - 1);
+        const cell = {row: this.rows[clamp(this.rows.indexOf(from.row) + dr, this.rows.length)], field: cols[clamp(cols.indexOf(from.field) + dc, cols.length)]};
+        this.pick(extend ? this.anchor : cell, cell);
+        this.tdOf(cell)?.scrollIntoView({block: "nearest", inline: "nearest"});
+    }
+
+    // Enter on the range: the control of its first cell takes the keys
+    private editCell() {
+        const td = this.tdOf(this.anchor);
+        this.reach = this.anchor;
+        if (td) {
+            this.rowReady(this.anchor.row) || this.rowWanted.emit(this.anchor.row);
+            this.focus(this.rows.indexOf(this.anchor.row), Array.from(td.parentElement.children).indexOf(td));
+        }
+    }
+
+    private async clear() {
+        const b = this.bounds();
+        if (b) {
+            await this.prepare(b.rows);
+            this.apply(b.rows.flatMap(row => b.fields.map(field => ({row, field, value: null}))));
+        }
+    }
+
+    // the range as text a spreadsheet takes (within a control, copying is the control's own)
+    private copy(event: ClipboardEvent, cut: boolean) {
+        const b = event.target === this.host.nativeElement && this.bounds();
+        if (!b || !event.clipboardData) {
+            return;
+        }
+        const values = b.rows.map(row => {
+            const stored = this.rowReady(row) ? this.dataHandler.eruptValueToObject(row.build) : null;
+            return b.fields.map(name => stored ? stored[name] ?? null : undefined);
+        });
+        const text = toTsv(b.rows.map((row, i) => b.fields.map((name, j) => values[i][j] === undefined
+            ? this.rowText(row, this.model(name)) ?? "" : storedToText(values[i][j], this.field(row, this.model(name)), this.model(name)))));
+        event.clipboardData.setData("text/plain", text);
+        event.preventDefault();
+        this.clip = {text, values};
+        cut && this.zone.run(() => this.clear());
+    }
+
+    // A paste on the range, or of several cells into a control, from the range's first cell on.
+    // One value on a range of many fills them all; rows past the last are added.
+    private paste(event: ClipboardEvent) {
+        const text = event.clipboardData?.getData("text/plain") ?? "";
+        const cell = event.target === this.host.nativeElement ? this.anchor : isBlock(text) && this.cellAt(event.target as Element);
+        if (cell) {
+            event.preventDefault();
+            this.zone.run(() => this.pasteText(text, cell === this.anchor ? this.bounds() : (this.pick(cell), this.bounds())));
+        }
+    }
+
+    private async pasteText(text: string, b: GridBounds<SubRow>) {
+        const cells = parseTsv(text), single = cells.length === 1 && cells[0].length === 1;
+        const own = this.clip?.text === text.replace(/\r\n?/g, "\n") ? this.clip.values : null;
+        const height = single ? b.rows.length : cells.length;
+        const fields = single ? b.fields : b.cols.slice(b.c0, b.c0 + Math.max(...cells.map(line => line.length)));
+        const added = this.addRows(Math.max(b.r0 + height - this.rows.length, 0));
+        const rows = this.rows.slice(b.r0, b.r0 + height);
+        await this.prepare(rows);
+        let skipped = 0;
+        const writes = rows.flatMap((row, i) => fields.map((field, j) => {
+            const [y, x] = single ? [0, 0] : [i, j];
+            const value = own?.[y]?.[x] !== undefined ? own[y][x]
+                : cells[y]?.[x] === undefined ? undefined : textToStored(cells[y][x], this.field(row, this.model(field)), this.model(field));
+            skipped += value === undefined && cells[y]?.[x] !== undefined && this.tracked.includes(field) ? 1 : 0;
+            return {row, field, value};
+        })).filter(write => write.value !== undefined);
+        this.apply(writes, added.length ? added : undefined);
+        rows.length && this.pick({row: rows[0], field: fields[0]}, {row: rows[rows.length - 1], field: fields[fields.length - 1]});
+        skipped && this.msg.warning(this.i18n.fanyi("row_grid.paste_skipped") + skipped);
+    }
+
+    // The fill handle dragged down or up: the cells it reaches continue the range's own
+    private startFill(event: MouseEvent) {
+        event.preventDefault();
+        event.stopPropagation();
+        const b = this.bounds(), r1 = b && b.r0 + b.rows.length - 1;
+        let to: number = null;
+        b && this.follow(m => {
+            const r = this.rows.indexOf(this.cellAt(document.elementFromPoint(m.clientX, m.clientY))?.row);
+            to = r > r1 || r >= 0 && r < b.r0 ? r : null;
+            this.outline(true, to == null ? null : {...b, rows: this.rows.slice(Math.min(to, b.r0), Math.max(to, r1) + 1)});
+        }, () => {
+            this.outline(true, null);
+            to != null && this.zone.run(() => this.fill(b, to));
+        });
+    }
+
+    private async fill(b: GridBounds<SubRow>, to: number) {
+        const up = to < b.r0;
+        // the nearest first
+        const targets = up ? this.rows.slice(to, b.r0).reverse() : this.rows.slice(b.r0 + b.rows.length, to + 1);
+        await this.prepare([...b.rows, ...targets]);
+        const source = b.rows.map(row => this.dataHandler.eruptValueToObject(row.build));
+        this.apply(b.fields.flatMap(field => {
+            const values = fillValues(source.map(stored => stored[field] ?? null), targets.length, up);
+            return targets.map((row, k) => ({row, field, value: values[k]}));
+        }));
+        const all = up ? [targets[targets.length - 1], b.rows[b.rows.length - 1]] : [b.rows[0], targets[targets.length - 1]];
+        this.pick({row: all[0], field: b.fields[0]}, {row: all[1], field: b.fields[b.fields.length - 1]});
+    }
+
+    ngAfterViewChecked() {
+        this.rangeEdit && this.outline(false, this.ranging ? this.bounds() : null);
+    }
+
+    // An outline around cells, drawn in the box the table's body scrolls in: it scrolls with them
+    // and slides under the columns pinned to the sides
+    private outline(fill: boolean, b: GridBounds<SubRow>) {
+        const first = b && this.tdOf({row: b.rows[0], field: b.fields[0]});
+        const last = b && this.tdOf({row: b.rows[b.rows.length - 1], field: b.fields[b.fields.length - 1]});
+        const box = first?.closest<HTMLElement>(".ant-table-body, .ant-table-content");
+        if (!this.frame && box) {
+            this.frame = Object.assign(document.createElement("div"), {className: "row-grid-range", innerHTML: `<div class="row-grid-fill"></div>`});
+            this.fillFrame = Object.assign(document.createElement("div"), {className: "row-grid-range row-grid-fill-range"});
+            this.zone.runOutsideAngular(() => this.frame.firstChild.addEventListener("mousedown", (e: MouseEvent) => this.startFill(e)));
+        }
+        const frame = fill ? this.fillFrame : this.frame;
+        if (!frame || !last || !box) {
+            frame && (frame.style.display = "none");
+            return;
+        }
+        if (frame.parentElement !== box) {
+            box.appendChild(frame);
+            getComputedStyle(box).position === "static" && (box.style.position = "relative");
+        }
+        const a = first.getBoundingClientRect(), z = last.getBoundingClientRect(), at = box.getBoundingClientRect();
+        Object.assign(frame.style, {
+            display: "block", width: z.right - a.left + "px", height: z.bottom - a.top + "px",
+            left: a.left - at.left + box.scrollLeft + "px", top: a.top - at.top + box.scrollTop + "px"
+        });
+    }
+
+    inRange(row: SubRow, field: EruptFieldModel): boolean {
+        return !!this.boxed && this.boxed.rows.has(row) && this.boxed.fields.has(field.fieldName);
+    }
+
+    private box() {
+        const b = this.ranging && this.bounds();
+        return b && (b.rows.length > 1 || b.fields.length > 1) ? {rows: new Set(b.rows), fields: new Set(b.fields)} : null;
+    }
+
+    // #endregion
 }

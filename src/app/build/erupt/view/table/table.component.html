@@ -128,7 +128,7 @@
                         }
                         @if (batchEditPower() && selectedRows.length > 0) {
                             <button nz-button nzSize="small" id="erupt-btn-batch-edit" (click)="batchEdit()">
-                                <i nz-icon nzType="form" nzTheme="outline"></i>{{ 'table.batch_edit'|translate }}
+                                <i nz-icon nzType="edit" nzTheme="outline"></i>{{ 'table.batch_set'|translate }}
                             </button>
                         }
                         @if (selectedRows.length == 1) {
@@ -195,12 +195,12 @@
                         @if (batch) {
                             <button nz-button nzSize="small" nzType="primary" (click)="leaveBatch()">
                                 <i nz-icon nzType="rollback" nzTheme="outline"></i>
-                                {{ 'table.batch_edit.exit'|translate }}
+                                {{ 'table.sheet_edit.exit'|translate }}
                             </button>
                         } @else if (batchable) {
                             <button nz-button nzSize="small" (click)="enterBatch()">
-                                <i nz-icon nzType="form" nzTheme="outline"></i>
-                                {{ 'table.batch_edit'|translate }}
+                                <i nz-icon nzType="table" nzTheme="outline"></i>
+                                {{ 'table.sheet_edit'|translate }}
                             </button>
                         }
                         @if (sortFields.length) {
@@ -472,9 +472,9 @@
                         <!-- ── Data area ── -->
                         <div class="tc-body">
                             <ng-template #sheetTpl>
-                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData"
+                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [class.tc-sheet-fill]="tableScrollY === 'fill'"
                                            [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
-                                           [tints]="tint.tints" [drag]="sheetDrag"
+                                           [tints]="tint.tints" [drag]="sheetDrag" [scrollY]="tableScrollY"
                                            (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
                                            (onSelectionChange)="handleVisSelectionChange($event)"
                                            [vis]="view"/>
@@ -570,7 +570,7 @@
 
                 <!-- ── Bottom bar: a bar of the page like the toolbar, below the scrolling content.
                      What the page holds right now on the left (unsaved rows, checked rows), the pager on the right. ── -->
-                @if (pagerShown() || selectedRows.length > 0 || unsaved > 0) {
+                @if (pagerShown() || selectedRows.length > 0 || unsaved > 0 || loadedAt) {
                     <div class="tc-pagination">
                         <div class="tc-status">
                             @if (unsaved > 0) {
@@ -591,6 +591,12 @@
                                 </span>
                             }
                         </div>
+                        @if (loadedAt) {
+                            <a class="tc-fresh" [class.tc-fresh-auto]="autoRefreshSeconds" (click)="query()"
+                               nz-tooltip [nzTooltipTitle]="loadedAt | date: 'yyyy-MM-dd HH:mm:ss'">
+                                <nz-icon nzType="reload" nzTheme="outline" [nzSpin]="dataPage.querying"/>{{ freshness }}
+                            </a>
+                        }
                         @if (pagerShown()) {
                             <nz-pagination nzShowSizeChanger nzShowQuickJumper
                                            [nzPageIndex]="dataPage.pi" [nzShowTotal]="totalTemplate"

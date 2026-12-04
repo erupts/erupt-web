@@ -1,6 +1,13 @@
 :host {
     display: block;
     width: 100%;
+    // the grid takes the keys of a range of cells: no ring of its own
+    outline: none;
+}
+
+// a range is being dragged out: no text is selected on the way
+:host.row-grid-ranging {
+    user-select: none;
 }
 
 // The table is st's: its rows and cells are not of this component, so every rule reaches into it.
@@ -625,4 +632,39 @@ td.row-grid-pending {
             }
         }
     }
+
+// the cells of a range of several, and the outline drawn around the range with its fill handle
+td.row-grid-in-range {
+    background-color: color-mix(in srgb, var(--ant-primary-color) 8%, var(--erupt-bg-container, #fff)) !important;
+}
+
+.row-grid-range {
+    position: absolute;
+    z-index: 1;
+    display: none;
+    box-sizing: border-box;
+    border: 2px solid var(--ant-primary-color);
+    pointer-events: none;
+}
+
+.row-grid-fill {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 8px;
+    height: 8px;
+    background: var(--ant-primary-color);
+    border: 1px solid var(--erupt-bg-container, #fff);
+    cursor: crosshair;
+    pointer-events: auto;
+}
+
+// the cells a fill reaches, while its handle is dragged
+.row-grid-fill-range {
+    border-style: dashed;
+
+    .row-grid-fill {
+        display: none;
+    }
+}
 }

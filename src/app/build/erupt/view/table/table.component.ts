@@ -272,6 +272,11 @@ export class TableComponent implements OnInit, OnDestroy {
 
     refreshTimeInterval: any;
 
+    // when the rows shown were read, and a clock that moves the "minutes ago" of the bottom bar on
+    loadedAt: number = null;
+    private clock: number = Date.now();
+    private clockTimer = setInterval(() => this.clock = Date.now(), 20000);
+
     autoRefreshSeconds: number = 0;
 
     existMultiRowFoldButtons: boolean = false;
@@ -497,6 +502,7 @@ export class TableComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {
         this.deepLink$?.unsubscribe();
         this.refreshTimeInterval && clearInterval(this.refreshTimeInterval);
+        clearInterval(this.clockTimer);
         document.removeEventListener('fullscreenchange', this.fullscreenChange);
         this.el.nativeElement.removeEventListener('mousedown', this.dragHandleFilter, true);
         this._resizeCleanup?.();
@@ -941,6 +947,7 @@ export class TableComponent implements OnInit, OnDestroy {
             this.dataService.queryEruptTableData(this.eruptBuildModel.eruptModel.eruptName, this.dataPage.url,
                 this.buildQueryBody(), this.header).subscribe(page => {
                 this.dataPage.querying = false;
+                this.loadedAt = this.clock = Date.now();
                 this.dataPage.data = page.list || [];
                 this.dataPage.total = page.total;
                 this.alert = page.alert;
@@ -1805,6 +1812,20 @@ export class TableComponent implements OnInit, OnDestroy {
         return this.sheetView?.unsaved.length || 0;
     }
 
+    // How fresh the rows are: refreshed on its own every so often, or read so long ago
+    get freshness(): string {
+        if (this.autoRefreshSeconds) {
+            const every = this.autoRefreshSeconds < 60 ? this.autoRefreshSeconds + "s" : this.autoRefreshSeconds / 60 + "min";
+            return this.i18n.fanyi("table.fresh.auto").replace("{}", every);
+        }
+        const minutes = Math.floor((this.clock - this.loadedAt) / 60000);
+        if (minutes < 1) {
+            return this.i18n.fanyi("table.fresh.now");
+        }
+        return minutes < 60 ? this.i18n.fanyi("table.fresh.minutes").replace("{}", minutes + "")
+            : this.i18n.fanyi("table.fresh.at").replace("{}", new Date(this.loadedAt).toTimeString().slice(0, 5));
+    }
+
     pagerShown(): boolean {
         return this.dataPage.showPagination && this.dataPage?.total > 0 && !this.fullLoadVis()
             && (this.vis.length > 0 || this.eruptBuildModel.eruptModel.eruptJson.visRawTable !== false);
@@ -1937,7 +1958,7 @@ export class TableComponent implements OnInit, OnDestroy {
             nzDraggable: true,
             nzKeyboard: true,
             nzMaskClosable: false,
-            nzTitle: this.i18n.fanyi("table.batch_edit"),
+            nzTitle: this.i18n.fanyi("table.batch_set"),
             nzOkText: this.i18n.fanyi("global.ok"),
             nzCancelText: this.i18n.fanyi("global.cancel"),
             nzContent: BatchEditComponent,
