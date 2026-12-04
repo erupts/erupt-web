@@ -57,7 +57,7 @@
                 <div class="tc-toolbar">
                     @if (linkTree && treeCollapsed) {
                         <button nz-button nzType="text" nzSize="small"
-                                nz-tooltip [nzTooltipTitle]="'global.expand'|translate"
+                                nz-tooltip [nzTooltipTitle]="'global.expand'|translate" [attr.aria-label]="'global.expand'|translate"
                                 (click)="toggleTreeCollapsed()">
                             <i nz-icon nzType="menu-unfold" nzTheme="outline"></i>
                         </button>
@@ -68,95 +68,20 @@
                                 <i nz-icon nzType="plus" nzTheme="outline"></i>{{ 'table.add'|translate }}
                             </button>
                         }
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.add && eruptBuildModel.eruptModel.eruptJson.power.copy && selectedRows.length === 1) {
-                            <button nz-button nzSize="small" (click)="duplicateRow()" id="erupt-btn-copy">
-                                <i nz-icon nzType="copy" nzTheme="outline"></i>{{ 'global.copy'|translate }}
-                            </button>
-                        }
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.delete) {
-                            @if (selectedRows.length > 0) {
-                                <button nz-button nzSize="small" nzDanger [nzLoading]="deleting" id="erupt-btn-delete"
-                                        (click)="delRows()">
-                                    <i nz-icon nzType="delete" nzTheme="outline"></i>{{ 'table.delete'|translate }}
-                                </button>
-                            }
-                        }
-                        @if (batchEditPower() && selectedRows.length > 0) {
-                            <button nz-button nzSize="small" id="erupt-btn-batch-edit" (click)="batchEdit()">
-                                <i nz-icon nzType="edit" nzTheme="outline"></i>{{ 'table.batch_set'|translate }}
-                            </button>
-                        }
-                        @if (selectedRows.length == 1) {
-                            @if (canPrint(eruptBuildModel.eruptModel.eruptJson.power)) {
-                                <button nz-button nzSize="small" id="erupt-btn-print"
-                                        [nzLoading]="printLoading" (click)="printSelectedRows()">
-                                    <i nz-icon nzType="printer" nzTheme="outline"></i>{{ 'global.print'|translate }}
-                                </button>
-                            }
-                        }
-                        @if (hasPrintConfig) {
-                            <button nz-button nzSize="small" [nzLoading]="printConfigLoading"
-                                    (click)="managePrintConfig()">
-                                <i nz-icon nzType="setting" nzTheme="outline"></i>{{ 'print.layout'|translate }}
-                            </button>
-                        }
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.export) {
-                            <nz-badge [nzCount]="selectedRows.length" [nzShowZero]="false" nzSize="small">
-                                <!-- compact space joins the two buttons (flex, so no whitespace line box pushes them down) -->
-                                <nz-space-compact nzSize="small">
-                                    <button nz-button nzSize="small" (click)="exportExcel()"
-                                            id="erupt-btn-export" [nzLoading]="downloading">
-                                        <i nz-icon nzType="download" nzTheme="outline"></i>{{ 'table.download'|translate }}
-                                    </button>
-                                    @if (tableFormats.length > 1) {
-                                        <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="exportMenu" nzPlacement="bottomRight">
-                                            <i nz-icon nzType="ellipsis"></i>
-                                        </button>
-                                    }
-                                </nz-space-compact>
-                            </nz-badge>
-                            <nz-dropdown-menu #exportMenu="nzDropdownMenu">
-                                <ul nz-menu>
-                                    @for (f of tableFormats; track f.format) {
-                                        <li nz-menu-item (click)="exportExcel(f.format)">
-                                            <i nz-icon nzType="file" nzTheme="outline"></i>
-                                            &nbsp;{{ f.name }}
-                                        </li>
-                                    }
-                                </ul>
-                            </nz-dropdown-menu>
-                        }
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.importable) {
-                            <nz-space-compact nzSize="small">
-                                <button nz-button nzSize="small" (click)="importableExcel()" id="erupt-btn-importable">
-                                    <i nz-icon nzType="import" nzTheme="outline"></i>{{ 'table.import'|translate }}
-                                </button>
-                                <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="menu1" nzPlacement="bottomRight">
-                                    <i nz-icon nzType="ellipsis"></i>
-                                </button>
-                            </nz-space-compact>
-                            <nz-dropdown-menu #menu1="nzDropdownMenu">
-                                <ul nz-menu>
-                                    <li nz-menu-item (click)="downloadExcelTemplate()">
-                                        <i nz-icon nzType="build" nzTheme="outline"></i>
-                                        &nbsp;{{ 'table.download_template'|translate }}
-                                    </li>
-                                </ul>
-                            </nz-dropdown-menu>
-                        }
-                        @if (tintable) {
-                            <sheet-tints [eruptModel]="eruptBuildModel.eruptModel" (tintsChange)="setTints($event)"/>
-                        }
                         @if (batch) {
                             <button nz-button nzSize="small" nzType="primary" (click)="leaveBatch()">
-                                <i nz-icon nzType="rollback" nzTheme="outline"></i>
-                                {{ 'table.sheet_edit.exit'|translate }}
+                                <i nz-icon nzType="rollback" nzTheme="outline"></i>{{ 'table.sheet_edit.exit'|translate }}
                             </button>
-                        } @else if (batchable) {
-                            <button nz-button nzSize="small" (click)="enterBatch()">
-                                <i nz-icon nzType="table" nzTheme="outline"></i>
-                                {{ 'table.sheet_edit'|translate }}
-                            </button>
+                        }
+                        <ng-container [ngTemplateOutlet]="opButtons" [ngTemplateOutletContext]="{$implicit: toolbarOps}"/>
+                        <ng-container [ngTemplateOutlet]="flow.pending"/>
+                        <!-- shaping what the table shows: which view, which rows, in what order, in which colors -->
+                        <span class="tc-divider"></span>
+                        @if (viewsReady) {
+                            <table-views [eruptName]="eruptBuildModel.eruptModel.eruptName" [views]="savedViews"
+                                         [active]="activeView" [modified]="viewModified" [snapshot]="viewSnapshot"
+                                         [eruptModel]="eruptBuildModel.eruptModel" [layoutable]="layoutable"
+                                         (viewsChange)="viewsChange($event)" (pick)="pickView($event)"/>
                         }
                         @if (sortFields.length) {
                             <nz-badge [nzCount]="selectedSorts.length" [nzShowZero]="false" nzSize="small">
@@ -165,73 +90,52 @@
                                         [nzPopoverContent]="sortPopoverContent"
                                         nzPopoverTrigger="click"
                                         nzPopoverPlacement="bottomLeft"
-                                        [style.border-color]="selectedSorts.length?'var(--ant-primary-color-hover)':null"
-                                        [style.color]="selectedSorts.length?'var(--ant-primary-color)':null">
+                                        [class.tc-on]="selectedSorts.length">
                                     <i nz-icon nzType="swap" nzTheme="outline" style="transform:rotateZ(90deg)"></i>
                                     {{ 'global.sort'|translate }}
                                 </button>
                             </nz-badge>
                             <ng-template #sortPopoverContent>
-                                <div style="width: 400px;">
-                                    <div
-                                        style="border: 1px solid #d9d9d9; border-radius: 4px; padding: 8px; background: #fafafa; max-height: 400px; overflow-y: auto;">
+                                <div class="tc-sort">
+                                    <div class="tc-sort-box">
                                         <div cdkDropList (cdkDropListDropped)="onSortDrop($event)">
                                             @for (sort of selectedSorts; track sort; let i = $index) {
-                                                <div cdkDrag
-                                                     style="display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 4px; background: #fff; border: 1px solid #e8e8e8; border-radius: 4px; cursor: move;">
-                                                    <i nz-icon nzType="holder" nzTheme="outline"
-                                                       style="color: #8c8c8c; font-size: 16px; flex-shrink: 0;"></i>
-                                                    <nz-select [(ngModel)]="sort.field"
-                                                               style="flex: 1; min-width: 120px;"
-                                                               nzShowSearch
-                                                               [nzDisabled]="true"
-                                                               [nzPlaceHolder]="i18n.fanyi('table.sort.select_field')"
-                                                               nzSize="small">
+                                                <div cdkDrag class="tc-sort-row">
+                                                    <i nz-icon nzType="holder" nzTheme="outline" class="tc-grip"></i>
+                                                    <nz-select [(ngModel)]="sort.field" class="tc-sort-field" nzShowSearch [nzDisabled]="true"
+                                                               [nzPlaceHolder]="i18n.fanyi('table.sort.select_field')" nzSize="small">
                                                         @for (field of sortFields; track field) {
-                                                            <nz-option [nzValue]="field"
-                                                                       [nzLabel]="field.title"></nz-option>
+                                                            <nz-option [nzValue]="field" [nzLabel]="field.title"></nz-option>
                                                         }
                                                     </nz-select>
-                                                    <nz-radio-group nzSize="small" [(ngModel)]="sort.direction"
-                                                                    style="flex-shrink: 0;">
+                                                    <nz-radio-group nzSize="small" [(ngModel)]="sort.direction" class="tc-sort-dir">
                                                         @if (isNumericOrDateType(sort.field)) {
-                                                            <label nz-radio-button [nzValue]="SortType.ASC">0 →
-                                                                9</label>
-                                                            <label nz-radio-button [nzValue]="SortType.DESC">9 →
-                                                                0</label>
-                                                        }
-                                                        @if (!isNumericOrDateType(sort.field)) {
-                                                            <label nz-radio-button [nzValue]="SortType.ASC">A →
-                                                                Z</label>
-                                                            <label nz-radio-button [nzValue]="SortType.DESC">Z →
-                                                                A</label>
+                                                            <label nz-radio-button [nzValue]="SortType.ASC">0 → 9</label>
+                                                            <label nz-radio-button [nzValue]="SortType.DESC">9 → 0</label>
+                                                        } @else {
+                                                            <label nz-radio-button [nzValue]="SortType.ASC">A → Z</label>
+                                                            <label nz-radio-button [nzValue]="SortType.DESC">Z → A</label>
                                                         }
                                                     </nz-radio-group>
-                                                    <button nz-button nzType="text" nzSize="small"
-                                                            (click)="removeSortField(i)"
-                                                            style="color: #ff4d4f; padding: 0 4px; flex-shrink: 0;">
+                                                    <button nz-button nzType="text" nzSize="small" nzDanger class="tc-sort-remove"
+                                                            [attr.aria-label]="'global.delete'|translate" (click)="removeSortField(i)">
                                                         <i nz-icon nzType="close" nzTheme="outline"></i>
                                                     </button>
                                                 </div>
-                                            }
-                                            @if (selectedSorts.length === 0) {
-                                                <div style="text-align: center; color: #8c8c8c; padding: 40px 20px;">
-                                                    {{ 'table.sort.not_field' | translate }}
-                                                </div>
+                                            } @empty {
+                                                <div class="tc-sort-empty">{{ 'table.sort.not_field' | translate }}</div>
                                             }
                                         </div>
-                                        <div style="margin-top: 8px; border-top: 1px solid #e8e8e8; padding-top: 8px;">
-                                            <nz-select [(ngModel)]="tempSelectedField"
-                                                       (ngModelChange)="onFieldSelectChange($event)"
-                                                       [nzPlaceHolder]="i18n.fanyi('table.sort.select_field')"
-                                                       nzShowSearch style="width: 100%;">
+                                        <div class="tc-sort-add">
+                                            <nz-select [(ngModel)]="tempSelectedField" (ngModelChange)="onFieldSelectChange($event)"
+                                                       [nzPlaceHolder]="i18n.fanyi('table.sort.select_field')" nzShowSearch>
                                                 @for (field of getAvailableFields(); track field) {
                                                     <nz-option [nzValue]="field" [nzLabel]="field.title"></nz-option>
                                                 }
                                             </nz-select>
                                         </div>
                                     </div>
-                                    <div style="display: flex; justify-content: flex-end; padding-top: 8px; gap: 8px;">
+                                    <div class="tc-sort-foot">
                                         <button nz-button nzSize="small" (click)="showSortPopover = false">
                                             {{ 'global.cancel'|translate }}
                                         </button>
@@ -242,160 +146,210 @@
                                 </div>
                             </ng-template>
                         }
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.query) {
-                            <button nz-button nzSize="small" [nzLoading]="dataPage.querying" id="erupt-btn-query"
-                                    (click)="ask()">
-                                <i nz-icon nzType="search" nzTheme="outline"></i>{{ 'table.query'|translate }}
-                            </button>
+                        @if (tintable) {
+                            <sheet-tints [eruptModel]="eruptBuildModel.eruptModel" (tintsChange)="setTints($event)"/>
                         }
-                        <ng-container [ngTemplateOutlet]="flow.actions"></ng-container>
-                        @if (eruptBuildModel.eruptModel.eruptJson.rowOperation) {
-                            @for (item of eruptBuildModel.eruptModel.eruptJson.rowOperation; track item.code) {
-                                @if (item.mode != operationMode.SINGLE && !item.fold) {
-                                    <button nz-button nzSize="small" nzType="dashed"
-                                            [nz-tooltip]="item.tip" (click)="createOperator(item)">
-                                        @if (item.icon) {
-                                            <i class="fa" [ngClass]="item.icon"></i>&nbsp;
-                                        }
-                                        <span>{{ item.title }}</span>
-                                    </button>
-                                }
-                            }
-                            @if (existMultiRowFoldButtons) {
-                                <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="moreButtons"
-                                        nzPlacement="bottomRight">
-                                    <i nz-icon nzType="ellipsis"></i>
-                                </button>
-                                <nz-dropdown-menu #moreButtons="nzDropdownMenu">
-                                    <ul nz-menu>
-                                        @for (item of eruptBuildModel.eruptModel.eruptJson.rowOperation; track item) {
-                                            @if (item.mode != operationMode.SINGLE && item.fold) {
-                                                <li nz-menu-item [nz-tooltip]="item.tip" (click)="createOperator(item)">
-                                                    @if (item.icon) {
-                                                        <i class="fa" [ngClass]="item.icon"
-                                                           style="margin-right:8px"></i>
-                                                    }
-                                                    <span>{{ item.title }}</span>
-                                                </li>
-                                            }
-                                        }
-                                    </ul>
-                                </nz-dropdown-menu>
-                            }
+                        @if (batchable && !batch) {
+                            <button nz-button nzSize="small" (click)="enterBatch()">
+                                <i nz-icon nzType="table" nzTheme="outline"></i>{{ 'table.sheet_edit'|translate }}
+                            </button>
                         }
                     </div>
                     <div class="tc-utils">
+                        <!-- named after what the user may do: download alone is one button, import alone or both a menu -->
+                        @let canExport = eruptBuildModel.eruptModel.eruptJson.power.export;
+                        @let canImport = eruptBuildModel.eruptModel.eruptJson.power.importable;
+                        @if (canExport && !canImport && tableFormats.length <= 1) {
+                            <button nz-button nzSize="small" (click)="exportExcel()" id="erupt-btn-export" [nzLoading]="downloading">
+                                <i nz-icon nzType="download" nzTheme="outline"></i>{{ 'table.download'|translate }}
+                            </button>
+                        } @else if (canExport || canImport) {
+                            <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="ioMenu" nzPlacement="bottomRight"
+                                    id="erupt-btn-io" [nzLoading]="downloading">
+                                <i nz-icon [nzType]="canExport && canImport ? 'swap' : canExport ? 'download' : 'import'" nzTheme="outline"></i>
+                                {{ (canExport && canImport ? 'table.import_export' : canExport ? 'table.download' : 'table.import')|translate }}
+                                <i nz-icon nzType="down" nzTheme="outline" class="tc-caret"></i>
+                            </button>
+                            <nz-dropdown-menu #ioMenu="nzDropdownMenu">
+                                <ul nz-menu>
+                                    @if (eruptBuildModel.eruptModel.eruptJson.power.export) {
+                                        @for (f of exportFormats(); track f.format) {
+                                            <li nz-menu-item (click)="exportExcel(f.format)" [id]="$first ? 'erupt-btn-export' : null">
+                                                <i nz-icon nzType="download" nzTheme="outline" style="margin-right:8px"></i>
+                                                <span>{{ 'table.download'|translate }}{{ f.name ? ' · ' + f.name : '' }}</span>
+                                            </li>
+                                        }
+                                    }
+                                    @if (eruptBuildModel.eruptModel.eruptJson.power.importable) {
+                                        @if (eruptBuildModel.eruptModel.eruptJson.power.export) {
+                                            <li nz-menu-divider></li>
+                                        }
+                                        <li nz-menu-item (click)="importableExcel()" id="erupt-btn-importable">
+                                            <i nz-icon nzType="import" nzTheme="outline" style="margin-right:8px"></i>
+                                            <span>{{ 'table.import'|translate }}</span>
+                                        </li>
+                                        <li nz-menu-item (click)="downloadExcelTemplate()">
+                                            <i nz-icon nzType="build" nzTheme="outline" style="margin-right:8px"></i>
+                                            <span>{{ 'table.download_template'|translate }}</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </nz-dropdown-menu>
+                        }
+                        <!-- what is set up rather than used day to day: shown only when one of them is there -->
+                        @if (hasPrintConfig || flow.flowConfigurable) {
+                            <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="moreMenu" nzPlacement="bottomRight"
+                                    nz-tooltip [nzTooltipTitle]="'global.more'|translate" [attr.aria-label]="'global.more'|translate"
+                                    [nzLoading]="printConfigLoading">
+                                <i nz-icon nzType="ellipsis" nzTheme="outline"></i>
+                            </button>
+                            <nz-dropdown-menu #moreMenu="nzDropdownMenu">
+                                <ul nz-menu>
+                                    @if (hasPrintConfig) {
+                                        <li nz-menu-item (click)="managePrintConfig()">
+                                            <i nz-icon nzType="printer" nzTheme="outline" style="margin-right:8px"></i>
+                                            <span>{{ 'print.layout'|translate }}</span>
+                                        </li>
+                                    }
+                                    @if (flow.flowConfigurable) {
+                                        <li nz-menu-item (click)="flow.openSettings()" id="erupt-btn-flow-settings">
+                                            <i nz-icon nzType="apartment" nzTheme="outline" style="margin-right:8px"></i>
+                                            <span>{{ 'table.flow_settings'|translate }}</span>
+                                        </li>
+                                    }
+                                </ul>
+                            </nz-dropdown-menu>
+                        }
+                        <span class="tc-divider"></span>
                         <erupt-page-desc [desc]="eruptBuildModel.eruptModel.eruptJson.desc"
                                          [key]="eruptBuildModel.eruptModel.eruptName"
                                          [mode]="PageDescMode.ICON"></erupt-page-desc>
                         @if (isAiEnabled) {
                             <button nz-button nzSize="small"
                                     nz-tooltip [nzTooltipTitle]="'AI'|translate"
-                                    [style.border-color]="showAiPanel ? 'var(--ant-primary-color-hover)' : null"
-                                    [style.color]="showAiPanel ? 'var(--ant-primary-color)' : null"
+                                    [class.tc-on]="showAiPanel" [attr.aria-label]="'AI'|translate"
                                     (click)="toggleAiPanel()">
                                 <i nz-icon [nzType]="AI_ICON"></i>
                             </button>
                         }
-                        <button nz-button nzSize="small"
-                                nz-tooltip [nzTooltipTitle]="'global.refresh'|translate"
-                                [nzLoading]="dataPage.querying" (click)="query()">
-                            <i nz-icon nzType="reload" nzTheme="outline"></i>
-                        </button>
-                        <button nz-button nzSize="small" style="margin-left:-1px"
-                                nz-dropdown [nzDropdownMenu]="autoRefreshMenu" nzPlacement="bottomRight"
-                                nz-tooltip [nzTooltipTitle]="'table.auto_refresh'|translate"
-                                [style.border-color]="autoRefreshSeconds ? 'var(--ant-primary-color-hover)' : null"
-                                [style.color]="autoRefreshSeconds ? 'var(--ant-primary-color)' : null">
-                            <i nz-icon nzType="history" nzTheme="outline"></i>
+                        <!-- a click refreshes; hovering offers the timer, whose interval shows on the button while it runs -->
+                        <button nz-button nzSize="small" (click)="query()" [class.tc-on]="autoRefreshSeconds"
+                                nz-dropdown [nzDropdownMenu]="autoRefreshMenu" nzTrigger="hover" nzPlacement="bottomRight"
+                                [attr.aria-label]="'global.refresh'|translate">
+                            <i nz-icon nzType="reload" nzTheme="outline" [nzSpin]="dataPage.querying"></i>
+                            @if (autoRefreshSeconds) {
+                                <span class="tc-refresh-every">{{ refreshEvery(autoRefreshSeconds) }}</span>
+                            }
                         </button>
                         <nz-dropdown-menu #autoRefreshMenu="nzDropdownMenu">
                             <ul nz-menu>
+                                <li nz-menu-item (click)="query()">
+                                    <i nz-icon nzType="reload" nzTheme="outline" style="margin-right:8px"></i>{{ 'global.refresh'|translate }}
+                                </li>
+                                <li nz-menu-divider></li>
+                                <li nz-menu-group [nzTitle]="('table.auto_refresh'|translate) + (autoRefreshSeconds ? ': ' + refreshEvery(autoRefreshSeconds) : '')"></li>
                                 <li nz-menu-item [nzSelected]="autoRefreshSeconds === 0"
                                     (click)="setAutoRefresh(0)">{{ 'table.auto_refresh.off'|translate }}
                                 </li>
-                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 10" (click)="setAutoRefresh(10)">
-                                    10s
-                                </li>
-                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 30" (click)="setAutoRefresh(30)">
-                                    30s
-                                </li>
-                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 60" (click)="setAutoRefresh(60)">
-                                    1min
-                                </li>
-                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 300"
-                                    (click)="setAutoRefresh(300)">5min
-                                </li>
+                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 10" (click)="setAutoRefresh(10)">{{ refreshEvery(10) }}</li>
+                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 30" (click)="setAutoRefresh(30)">{{ refreshEvery(30) }}</li>
+                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 60" (click)="setAutoRefresh(60)">{{ refreshEvery(60) }}</li>
+                                <li nz-menu-item [nzSelected]="autoRefreshSeconds === 300" (click)="setAutoRefresh(300)">{{ refreshEvery(300) }}</li>
                             </ul>
                         </nz-dropdown-menu>
                         <button nz-button nzSize="small" class="hidden-mobile"
-                                nz-tooltip [nzTooltipTitle]="'global.fullscreen'|translate"
+                                nz-tooltip [nzTooltipTitle]="'global.fullscreen'|translate" [attr.aria-label]="'global.fullscreen'|translate"
                                 (click)="toggleFullscreen()">
                             <i nz-icon [nzType]="isFullscreen ? 'fullscreen-exit' : 'fullscreen'" nzTheme="outline"></i>
                         </button>
                         @if (eruptBuildModel.eruptModel.eruptJson.power.query) {
-                            <button nz-button nzSize="small" class="hidden-mobile"
-                                    nz-popover [(nzPopoverVisible)]="showColCtrl"
-                                    [nzPopoverContent]="tableColumnCtrl"
-                                    nzPopoverTrigger="click" id="table-column-ctrl"
-                                    nzPopoverOverlayClassName="col-ctrl-popover"
-                                    nz-tooltip [nzTooltipTitle]="'table.column.ctrl'|translate">
-                                <i nz-icon nzType="table" nzTheme="outline"></i>
-                            </button>
-                            <ng-template #tableColumnCtrl>
-                                <div style="width: 240px;">
-                                    <div style="max-height: 360px; overflow-y: auto;">
-                                        <div cdkDropList (cdkDropListDropped)="onColumnDrop($event)">
-                                            @for (col of columnListForCtrl; track col.key) {
-                                                <div cdkDrag
-                                                     style="display: flex; align-items: center; gap: 6px; padding: 5px 4px; border-radius: 4px; cursor: move; user-select: none;"
-                                                     (mouseenter)="$event.currentTarget['style'].background='#f5f5f5'"
-                                                     (mouseleave)="$event.currentTarget['style'].background=''">
-                                                    <i nz-icon nzType="holder" nzTheme="outline"
-                                                       style="color: #bfbfbf; flex-shrink: 0; font-size: 14px;"></i>
-                                                    <label nz-checkbox [ngModel]="col.show"
-                                                           (ngModelChange)="showColumn(col, $event)"
-                                                           style="flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; min-width: 0;">
-                                                        {{ col.title | nzEllipsis:12:'...' }}
-                                                    </label>
-                                                    <button nz-button nzType="text" nzSize="small"
-                                                            [nz-tooltip]="getColumnPinTooltip(col)"
-                                                            (click)="cycleColumnPin(col); $event.stopPropagation()"
-                                                            style="flex-shrink: 0; padding: 0 2px; width: 22px;"
-                                                            [style.color]="col.fixed ? 'var(--ant-primary-color)' : '#d9d9d9'">
-                                                        <i nz-icon nzType="pushpin"
-                                                           [nzTheme]="col.fixed ? 'fill' : 'outline'"
-                                                           [style.transform]="col.fixed === 'right' ? 'scaleX(-1)' : ''"></i>
-                                                    </button>
-                                                </div>
-                                            }
-                                        </div>
-                                    </div>
-                                    <div
-                                        style="border-top: 1px solid #f0f0f0; padding: 6px 8px 4px; text-align: right;">
-                                        <a nz-button nzType="link" nzSize="small" style="padding: 0;"
-                                           (click)="resetColumnWidths(); showColCtrl=false">
-                                            {{ 'table.column.reset_width'|translate }}
-                                        </a>
-                                    </div>
-                                </div>
-                            </ng-template>
                             @if (hasSearchFields) {
-                                <button class="hidden-mobile" nz-button nzSize="small"
-                                        (click)="toggleCondition()"
-                                        [style.border-color]="hasActiveConditions && hideCondition ? 'var(--ant-primary-color)' : null"
-                                        [style.color]="hasActiveConditions && hideCondition ? 'var(--ant-primary-color)' : null">
-                                    <i nz-icon [nzType]="hideCondition?'caret-down':'caret-up'" nzTheme="outline"></i>
-                                </button>
-                                <button nz-button nzSize="small"
-                                        (click)="clearCondition()" id="erupt-btn-reset"
-                                        [disabled]="dataPage.querying">
-                                    {{ 'table.reset'|translate }}
-                                </button>
+                                <nz-badge class="hidden-mobile" [nzDot]="hasActiveConditions && hideCondition">
+                                    <button nz-button nzSize="small" (click)="toggleCondition()"
+                                            nz-tooltip [nzTooltipTitle]="(hideCondition ? 'table.search.show' : 'table.search.hide')|translate"
+                                            [attr.aria-label]="(hideCondition ? 'table.search.show' : 'table.search.hide')|translate"
+                                            [class.tc-on]="!hideCondition">
+                                        <i nz-icon nzType="control" nzTheme="outline"></i>
+                                    </button>
+                                </nz-badge>
                             }
                         }
                     </div>
                 </div>
+
+                <!-- ── Selection bar: a row of its own, there only while rows are checked, tinted as a whole so
+                     everything on it reads as what the checked rows allow ── -->
+                @if (selectedRows.length > 0) {
+                    <div class="tc-selection">
+                        <span class="tc-selection-count">
+                            <i nz-icon nzType="check-square" nzTheme="outline"></i>
+                            {{ ('table.selected'|translate).replace('{}', selectedRows.length + '') }}
+                        </span>
+                        @if (eruptBuildModel.eruptModel.eruptJson.power.add && eruptBuildModel.eruptModel.eruptJson.power.copy && selectedRows.length === 1) {
+                            <button nz-button nzSize="small" (click)="duplicateRow()" id="erupt-btn-copy">
+                                <i nz-icon nzType="copy" nzTheme="outline"></i>{{ 'global.copy'|translate }}
+                            </button>
+                        }
+                        @if (batchEditPower()) {
+                            <button nz-button nzSize="small" id="erupt-btn-batch-edit" (click)="batchEdit()">
+                                <i nz-icon nzType="edit" nzTheme="outline"></i>{{ 'table.batch_set'|translate }}
+                            </button>
+                        }
+                        @if (selectedRows.length === 1 && canPrint(eruptBuildModel.eruptModel.eruptJson.power)) {
+                            <button nz-button nzSize="small" id="erupt-btn-print"
+                                    [nzLoading]="printLoading" (click)="printSelectedRows()">
+                                <i nz-icon nzType="printer" nzTheme="outline"></i>{{ 'global.print'|translate }}
+                            </button>
+                        }
+                        @if (eruptBuildModel.eruptModel.eruptJson.power.export) {
+                            <button nz-button nzSize="small" [nzLoading]="downloading" (click)="exportExcel()">
+                                <i nz-icon nzType="download" nzTheme="outline"></i>{{ 'table.download'|translate }}
+                            </button>
+                        }
+                        @if (eruptBuildModel.eruptModel.eruptJson.power.delete) {
+                            <button nz-button nzSize="small" nzDanger [nzLoading]="deleting" id="erupt-btn-delete"
+                                    (click)="delRows()">
+                                <i nz-icon nzType="delete" nzTheme="outline"></i>{{ 'table.delete'|translate }}
+                            </button>
+                        }
+                        <ng-container [ngTemplateOutlet]="opButtons" [ngTemplateOutletContext]="{$implicit: selectionOps}"/>
+                        <a class="tc-selection-clear" (click)="clearSelection()">{{ 'table.unselect'|translate }}</a>
+                    </div>
+                }
+
+                <!-- the model's own operations of a bar: the unfolded as buttons, the folded behind one menu -->
+                <ng-template #opButtons let-ops>
+                    @for (item of ops; track item.code) {
+                        @if (!item.fold) {
+                            <button nz-button nzSize="small" [nz-tooltip]="item.tip" (click)="createOperator(item)">
+                                @if (item.icon) {
+                                    <i class="fa" [ngClass]="item.icon"></i>&nbsp;
+                                }
+                                <span>{{ item.title }}</span>
+                            </button>
+                        }
+                    }
+                    @if (hasFold(ops)) {
+                        <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="moreButtons"
+                                nzPlacement="bottomRight">
+                            <i nz-icon nzType="ellipsis"></i>
+                        </button>
+                        <nz-dropdown-menu #moreButtons="nzDropdownMenu">
+                            <ul nz-menu>
+                                @for (item of ops; track item.code) {
+                                    @if (item.fold) {
+                                        <li nz-menu-item [nz-tooltip]="item.tip" (click)="createOperator(item)">
+                                            @if (item.icon) {
+                                                <i class="fa" [ngClass]="item.icon" style="margin-right:8px"></i>
+                                            }
+                                            <span>{{ item.title }}</span>
+                                        </li>
+                                    }
+                                }
+                            </ul>
+                        </nz-dropdown-menu>
+                    }
+                </ng-template>
 
                 <div class="tc-inner">
                     <!-- ── Search conditions area ── -->
@@ -417,7 +371,25 @@
                                               (collapsedChange)="onSearchFieldsCollapsedChange($event)"
                                               (operatorChange)="saveSearchOperators()"
                                               [autoQuery]="eruptBuildModel.eruptModel.eruptJson.layout?.autoQuery"
-                                              (autoSearch)="ask(1)"/>
+                                              (autoSearch)="ask(1)" [actions]="searchActions"/>
+                                <ng-template #searchActions>
+                                    @if (saveViewShown) {
+                                        <button nz-button nzSize="small" (click)="saveView()"
+                                                nz-tooltip [nzTooltipTitle]="(saveOverView ? 'table.view.save' : 'table.view.save_as')|translate">
+                                            <i nz-icon nzType="save" nzTheme="outline"></i>{{ 'table.condition.save_view'|translate }}
+                                        </button>
+                                    }
+                                    <button nz-button nzSize="small" (click)="clearCondition()" id="erupt-btn-reset"
+                                            [disabled]="dataPage.querying">
+                                        <i nz-icon nzType="undo" nzTheme="outline"></i>{{ 'table.reset'|translate }}
+                                    </button>
+                                    @if (eruptBuildModel.eruptModel.eruptJson.power.query) {
+                                        <button nz-button nzType="primary" nzSize="small" [nzLoading]="dataPage.querying"
+                                                id="erupt-btn-query" (click)="ask()">
+                                            <i nz-icon nzType="search" nzTheme="outline"></i>{{ 'table.query'|translate }}
+                                        </button>
+                                    }
+                                </ng-template>
                             </div>
                         }
                         @if (extraContent) {
@@ -427,7 +399,7 @@
                         <!-- ── Data area ── -->
                         <div class="tc-body">
                             <ng-template #sheetTpl>
-                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [class.tc-sheet-fill]="tableScrollY === 'fill'"
+                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [headTools]="colCtrlBtn" [class.tc-sheet-fill]="tableScrollY === 'fill'"
                                            [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
                                            [tints]="tint.tints" [drag]="sheetDrag" [scrollY]="tableScrollY" [querying]="dataPage.querying"
                                            (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
@@ -436,77 +408,77 @@
                             </ng-template>
                             @if (batch) {
                                 <ng-container [ngTemplateOutlet]="sheetTpl"/>
-                            } @else if (vis.length) {
-                                @if (visOptions.length > 1) {
+                            } @else if (vis.length || customVis) {
+                                @if (visOptions.length > 1 && !customVis) {
                                     <div class="tc-vis-tabs">
                                         <nz-segmented [nzOptions]="visOptions"
                                                       [ngModel]="selectedVisIndex"
                                                       (ngModelChange)="pickVis($event)"/>
                                     </div>
                                 }
-                                @if (vis[selectedVisIndex]?.type == VisType.CARD) {
+                                @if (view?.type == VisType.CARD) {
                                     @if (!dataPage.data || dataPage.data.length == 0) {
                                         <div style="background: #fff; padding: 32px;">
                                             <nz-empty nzNotFoundImage="simple"/>
                                         </div>
                                     }
                                 }
-                                @switch (vis[selectedVisIndex]?.type) {
+                                @switch (view?.type) {
                                     @case (VisType.CARD) {
                                         <vis-card [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                   (onEdit)="onEdit($event)"
                                                   (onSelectionChange)="handleVisSelectionChange($event)"
                                                   [selectionMode]="_reference ? _reference.mode : null"
-                                                  [vis]="vis[selectedVisIndex]"/>
+                                                  [vis]="view"/>
                                     }
                                     @case (VisType.TABLE) {
-                                        @if (vis[selectedVisIndex].tableView?.groupField) {
+                                        @if (view.tableView?.groupField) {
                                             <vis-table-group [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                              [columns]="columns" [columnStore]="columnStore" [loading]="dataPage.querying"
                                                              [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
                                                              [rowClassName]="tint.row" [cellClassName]="tint.cell"
                                                              (change)="tableDataChange($event)"
-                                                             [vis]="vis[selectedVisIndex]"/>
+                                                             [vis]="view"/>
                                         } @else {
                                             <ng-container [ngTemplateOutlet]="eruptTable"></ng-container>
                                         }
                                     }
                                     @case (VisType.BOARD) {
                                         <vis-board [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                   (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
+                                                   (onEdit)="onEdit($event)" [vis]="view"/>
                                     }
                                     @case (VisType.CALENDAR) {
                                         <vis-calendar [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                      (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
+                                                      (onEdit)="onEdit($event)" [vis]="view"/>
                                     }
                                     @case (VisType.GANTT) {
                                         <vis-gantt [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                    (onEdit)="onEdit($event)"
                                                    (onSelectionChange)="handleVisSelectionChange($event)"
                                                    [selectionMode]="_reference ? _reference.mode : null"
-                                                   [vis]="vis[selectedVisIndex]"/>
+                                                   [vis]="view"/>
                                     }
                                     @case (VisType.TIMELINE) {
                                         <vis-timeline [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                      (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
+                                                      (onEdit)="onEdit($event)" [vis]="view"/>
                                     }
                                     @case (VisType.MAP) {
                                         <vis-map [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
-                                                 (onEdit)="onEdit($event)" [vis]="vis[selectedVisIndex]"/>
+                                                 (onEdit)="onEdit($event)" [vis]="view"/>
                                     }
                                     @case (VisType.SHEET) {
                                         <ng-container [ngTemplateOutlet]="sheetTpl"/>
                                     }
                                     @case (VisType.CUBE) {
                                         <vis-cube [eruptBuildModel]="eruptBuildModel" [conditions]="cubeConditions"
-                                                  [vis]="vis[selectedVisIndex]"/>
+                                                  [vis]="view"/>
                                     }
                                     @case (VisType.TPL) {
                                         <nz-spin [nzSpinning]="!getVisTplData()"
-                                                 [ngStyle]="{height: vis[selectedVisIndex].tplView.height || ((525 + (clientHeight - 814)) + 'px')}">
+                                                 [ngStyle]="{height: view.tplView.height || ((525 + (clientHeight - 814)) + 'px')}">
                                             @if (getVisTplData()) {
                                                 <erupt-iframe
-                                                    [url]="dataService.getEruptVisTpl(eruptBuildModel.eruptModel.eruptName, vis[selectedVisIndex].code)"
+                                                    [url]="dataService.getEruptVisTpl(eruptBuildModel.eruptModel.eruptName, view.code)"
                                                     height="100%" width="'100%'"/>
                                             }
                                         </nz-spin>
@@ -516,7 +488,7 @@
                                     }
                                 }
                             }
-                            @if (!batch && !vis.length && eruptBuildModel.eruptModel.eruptJson.visRawTable !== false) {
+                            @if (!batch && !vis.length && !customVis && eruptBuildModel.eruptModel.eruptJson.visRawTable !== false) {
                                 <ng-container [ngTemplateOutlet]="eruptTable"></ng-container>
                             }
                         </div>
@@ -525,7 +497,7 @@
 
                 <!-- ── Bottom bar: a bar of the page like the toolbar, below the scrolling content.
                      What the page holds right now on the left (unsaved rows, checked rows), the pager on the right. ── -->
-                @if (pagerShown() || selectedRows.length > 0 || unsaved > 0 || loadedAt) {
+                @if (pagerShown() || unsaved > 0 || loadedAt) {
                     <div class="tc-pagination">
                         <div class="tc-status">
                             @if (unsaved > 0) {
@@ -537,12 +509,6 @@
                                         }
                                         {{ 'table.save_all'|translate }}</a>
                                     <a [class.tc-status-off]="sheetView.savingAll" (click)="sheetView.revertAll()">{{ 'table.reset_all'|translate }}</a>
-                                </span>
-                            }
-                            @if (selectedRows.length > 0) {
-                                <span class="tc-status-item">
-                                    {{ ('table.selected'|translate).replace('{}', selectedRows.length + '') }}
-                                    <a (click)="clearSelection()">{{ 'table.unselect'|translate }}</a>
                                 </span>
                             }
                         </div>
@@ -750,4 +716,41 @@
     </div>
 </ng-template>
 
+<!-- The column settings live with the columns: a gear at the end of the table's head (the operation
+     column's, or the last column's where rows have no operations), and of the sheet's -->
+<ng-template #colCtrlBtn>
+    <a class="erupt-col-ctrl" nz-popover [nzPopoverContent]="tableColumnCtrl" nzPopoverTrigger="click"
+       nzPopoverPlacement="bottomRight" nzPopoverOverlayClassName="col-ctrl-popover"
+       nz-tooltip [nzTooltipTitle]="'table.column.ctrl'|translate" [attr.aria-label]="'table.column.ctrl'|translate"
+       (click)="$event.stopPropagation()">
+        <i nz-icon nzType="setting" nzTheme="outline"></i>
+    </a>
+</ng-template>
+<ng-template #colCtrlHead let-column>
+    <span [innerHTML]="column.title._text ?? column.title.text"></span>
+    <ng-container [ngTemplateOutlet]="colCtrlBtn"/>
+</ng-template>
+    <ng-template #tableColumnCtrl>
+        <div class="tc-cols">
+            <div class="tc-cols-list" cdkDropList (cdkDropListDropped)="onColumnDrop($event)">
+                @for (col of columnListForCtrl; track col.key) {
+                    <div cdkDrag class="tc-cols-row">
+                        <i nz-icon nzType="holder" nzTheme="outline" class="tc-grip"></i>
+                        <label nz-checkbox class="tc-cols-name" [ngModel]="col.show" (ngModelChange)="showColumn(col, $event)">
+                            {{ col.title | nzEllipsis:12:'...' }}
+                        </label>
+                        <button nz-button nzType="text" nzSize="small" class="tc-cols-pin" [class.tc-cols-pinned]="col.fixed"
+                                [nz-tooltip]="getColumnPinTooltip(col)" [attr.aria-label]="getColumnPinTooltip(col)"
+                                (click)="cycleColumnPin(col); $event.stopPropagation()">
+                            <i nz-icon nzType="pushpin" [nzTheme]="col.fixed ? 'fill' : 'outline'"
+                               [style.transform]="col.fixed === 'right' ? 'scaleX(-1)' : ''"></i>
+                        </button>
+                    </div>
+                }
+            </div>
+            <div class="tc-cols-foot">
+                <a (click)="resetColumnWidths()">{{ 'table.column.reset_width'|translate }}</a>
+            </div>
+        </div>
+    </ng-template>
 <erupt-flow-model #flow (ready)="onFlowReady()" (changed)="query()"></erupt-flow-model>

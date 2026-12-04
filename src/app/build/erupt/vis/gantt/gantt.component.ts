@@ -347,6 +347,17 @@ export class GanttComponent implements OnChanges, OnInit {
         return this.eruptBuildModel.eruptModel.eruptFieldModelMap.get(field).eruptFieldJson;
     }
 
+    // a choice shows its label, a switch its own texts, an empty value the unset group
+    private groupTitle(field: string, value: any): string {
+        if (value == null || value === '') return this.i18n.fanyi('group.unset');
+        const model = this.eruptBuildModel.eruptModel.eruptFieldModelMap.get(field);
+        const label = model?.choiceMap?.get(String(value))?.label;
+        if (label != null) return label;
+        const bool = model?.eruptFieldJson.edit?.boolType;
+        if (typeof value === 'boolean' && bool) return value ? bool.trueText : bool.falseText;
+        return String(value);
+    }
+
     private convertDataToGanttItems(): void {
         if (!this.data || !this.data.length) {
             this.items = [];
@@ -360,7 +371,7 @@ export class GanttComponent implements OnChanges, OnInit {
                 if (!group) {
                     group = {
                         id: d[ganttView.groupField],
-                        title: d[ganttView.groupField] || 'No Group',
+                        title: this.groupTitle(ganttView.groupField, d[ganttView.groupField]),
                     }
                     this.groups.push(group);
                 }

@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, ViewChild} from "@angular/core";
+import {AfterViewChecked, Component, DoCheck, ElementRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, TemplateRef, ViewChild} from "@angular/core";
 import {STColumnButton, STDragOptions, titleTextWidth} from "@shared/component/st";
 import {I18NService} from "@core";
 import {DataService} from "@shared/service/data.service";
@@ -84,6 +84,9 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
 
     // the page reads its records: bars where the rows will be, or a spinner over the rows there are
     @Input() querying: boolean = false;
+
+    // what the host puts at the end of the head (the gear of the column settings)
+    @Input() headTools: TemplateRef<any>;
 
     // pk of the record to open in the page's edit dialog
     @Output() onEdit = new EventEmitter<any>();

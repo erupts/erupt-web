@@ -11,6 +11,9 @@ export class SearchSeComponent implements OnInit {
 
     @Input() field: EruptFieldModel;
 
+    // the condition holds a value and narrows the query
+    @Input() active: boolean = false;
+
     constructor() {
     }
 

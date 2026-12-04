@@ -1,12 +1,11 @@
-<div style="display: flex;margin:4px 0">
-    <div style="display: flex;justify-content:flex-end">
-        <label style="line-height: 32px;width: 90px;text-align: left;" class="ellipsis">
-            <span style="color: #f00">{{field.eruptFieldJson.edit.search.notNull ? '*' : ''}}</span>
-            <span style="margin:0 3px" [title]="field.eruptFieldJson.edit.title">{{field.eruptFieldJson.edit.title}} :</span>
-            &nbsp;
-        </label>
-    </div>
-    <div style="flex: 1 0 0;width: 100%;">
-        <ng-content></ng-content>
-    </div>
+<div class="se" [class.se-active]="active">
+  <label class="se-label" [title]="field.eruptFieldJson.edit.title">
+    @if (field.eruptFieldJson.edit.search.notNull) {
+      <span class="se-required">*</span>
+    }
+    <span class="se-name"><span class="se-title">{{ field.eruptFieldJson.edit.title }}</span></span>
+  </label>
+  <div class="se-control">
+    <ng-content></ng-content>
+  </div>
 </div>

@@ -125,6 +125,11 @@
     ::ng-deep .ant-table-wrapper {
         margin: 0;
     }
+
+    // the group draws the frame: the page's table rule would draw a second one inside it
+    ::ng-deep st .ant-table .ant-table-container {
+        border: none;
+    }
 }
 
 // ── Grand total ───────────────────────────────────────────────────

@@ -1921,3 +1921,62 @@ sheet.tint.op.BEFORE_TODAY,早于今天,早於今天,Before today,Avant aujourd'
 sheet.tint.op.TODAY,是今天,是今天,Is today,Aujourd'hui,今日,오늘,Сегодня,Hoy,Heute,Hoje,Hari ini,اليوم
 sheet.tint.op.AFTER_TODAY,晚于今天,晚於今天,After today,Après aujourd'hui,今日より後,오늘 이후,После сегодня,Después de hoy,Nach heute,Depois de hoje,Setelah hari ini,بعد اليوم
 row_grid.paste_skipped,内容格式不符、已跳过的单元格：,內容格式不符、已略過的儲存格：,Cells skipped (content did not fit): ,Cellules ignorées (contenu non conforme) : ,形式が合わずスキップしたセル：,형식이 맞지 않아 건너뛴 셀: ,Пропущено ячеек (неверный формат): ,Celdas omitidas (formato no válido): ,Übersprungene Zellen (Format passt nicht): ,Células ignoradas (formato inválido): ,Sel dilewati (format tidak sesuai): ,خلايا تم تخطيها (تنسيق غير مطابق): 
+table.view,视图,檢視,Views,Vues,ビュー,보기,Представления,Vistas,Ansichten,Vistas,Tampilan,طرق العرض
+table.view.default,默认视图,預設檢視,Default view,Vue par défaut,デフォルトビュー,기본 보기,Вид по умолчанию,Vista predeterminada,Standardansicht,Vista predefinida,Tampilan default,العرض الافتراضي
+table.view.shared,共享视图,共享檢視,Shared views,Vues partagées,共有ビュー,공유 보기,Общие представления,Vistas compartidas,Geteilte Ansichten,Vistas partilhadas,Tampilan bersama,طرق العرض المشتركة
+table.view.mine,我的视图,我的檢視,My views,Mes vues,マイビュー,내 보기,Мои представления,Mis vistas,Meine Ansichten,As minhas vistas,Tampilan saya,طرق العرض الخاصة بي
+table.view.save,保存当前视图,儲存目前檢視,Save changes to view,Enregistrer la vue,ビューに保存,보기에 저장,Сохранить в представление,Guardar cambios en la vista,Änderungen speichern,Guardar alterações na vista,Simpan perubahan tampilan,حفظ التغييرات في العرض
+table.view.save_as,另存为新视图,另存為新檢視,Save as new view,Enregistrer comme nouvelle vue,新しいビューとして保存,새 보기로 저장,Сохранить как новое,Guardar como nueva vista,Als neue Ansicht speichern,Guardar como nova vista,Simpan sebagai tampilan baru,حفظ كعرض جديد
+table.view.rename,视图设置,檢視設定,View settings,Paramètres de la vue,ビューの設定,보기 설정,Настройки вида,Ajustes de la vista,Ansichtseinstellungen,Definições da vista,Pengaturan tampilan,إعدادات العرض
+table.view.delete_hint,确认删除此视图？,確認刪除此檢視？,Delete this view?,Supprimer cette vue ?,このビューを削除しますか？,이 보기를 삭제할까요?,Удалить это представление?,¿Eliminar esta vista?,Diese Ansicht löschen?,Eliminar esta vista?,Hapus tampilan ini?,حذف هذا العرض؟
+table.view.modified,视图有未保存的修改,檢視有未儲存的修改,The view has unsaved changes,La vue a des modifications non enregistrées,ビューに未保存の変更があります,보기에 저장되지 않은 변경 사항이 있습니다,В представлении есть несохранённые изменения,La vista tiene cambios sin guardar,Die Ansicht hat ungespeicherte Änderungen,A vista tem alterações por guardar,Tampilan memiliki perubahan yang belum disimpan,يحتوي العرض على تغييرات غير محفوظة
+table.view.name,视图名称,檢視名稱,View name,Nom de la vue,ビュー名,보기 이름,Название представления,Nombre de la vista,Name der Ansicht,Nome da vista,Nama tampilan,اسم العرض
+table.view.share,共享给所有能打开此表格的人,共享給所有能開啟此表格的人,Share with everyone who can open this table,Partager avec tous ceux qui peuvent ouvrir ce tableau,この表を開けるすべての人と共有,이 표를 열 수 있는 모든 사람과 공유,Поделиться со всеми пользователями таблицы,Compartir con todos los que pueden abrir esta tabla,Mit allen Nutzern dieser Tabelle teilen,Partilhar com todos os que podem abrir esta tabela,Bagikan dengan semua yang dapat membuka tabel ini,المشاركة مع كل من يمكنه فتح هذا الجدول
+table.layout,布局,版面,Layout,Disposition,レイアウト,레이아웃,Макет,Diseño,Layout,Esquema,Tata letak,التخطيط
+table.layout.none,不设置（沿用模型视图）,不設定（沿用模型檢視）,None (the model's views),Aucune (vues du modèle),なし（モデルのビュー）,없음(모델 보기),Нет (виды модели),Ninguno (vistas del modelo),Keines (Ansichten des Modells),Nenhum (vistas do modelo),Tidak ada (tampilan model),لا شيء (عروض النموذج)
+table.layout.pick,选择字段,選擇欄位,Pick a field,Choisir un champ,フィールドを選択,필드 선택,Выберите поле,Elija un campo,Feld wählen,Escolha um campo,Pilih kolom,اختر حقلًا
+table.layout.TABLE,表格,表格,Table,Tableau,テーブル,표,Таблица,Tabla,Tabelle,Tabela,Tabel,جدول
+table.layout.CARD,卡片,卡片,Cards,Cartes,カード,카드,Карточки,Tarjetas,Karten,Cartões,Kartu,بطاقات
+table.layout.BOARD,看板,看板,Board,Tableau Kanban,ボード,보드,Доска,Tablero,Board,Quadro,Papan,لوحة
+table.layout.CALENDAR,日历,日曆,Calendar,Calendrier,カレンダー,캘린더,Календарь,Calendario,Kalender,Calendário,Kalender,تقويم
+table.layout.GANTT,甘特图,甘特圖,Gantt,Gantt,ガント,간트,Гант,Gantt,Gantt,Gantt,Gantt,جانت
+table.layout.TIMELINE,时间线,時間軸,Timeline,Chronologie,タイムライン,타임라인,Хронология,Cronología,Zeitleiste,Cronologia,Linimasa,خط زمني
+table.layout.MAP,地图,地圖,Map,Carte,地図,지도,Карта,Mapa,Karte,Mapa,Peta,خريطة
+table.layout.SHEET,电子表格,試算表,Sheet,Feuille,シート,시트,Лист,Hoja,Blatt,Folha,Lembar,ورقة
+table.layout.groupField,分组字段,分組欄位,Group by,Grouper par,グループ,그룹 기준,Группировать по,Agrupar por,Gruppieren nach,Agrupar por,Kelompokkan,تجميع حسب
+table.layout.swimlaneField,泳道字段,泳道欄位,Swimlanes by,Couloirs par,スイムレーン,스윔레인 기준,Дорожки по,Carriles por,Bahnen nach,Faixas por,Jalur menurut,المسارات حسب
+table.layout.sumField,汇总字段,彙總欄位,Sum of,Somme de,合計,합계,Сумма,Suma de,Summe von,Soma de,Jumlah,مجموع
+table.layout.wipLimit,每列上限,每欄上限,Cards per column,Cartes par colonne,列ごとの上限,열당 카드 수,Карточек в колонке,Tarjetas por columna,Karten pro Spalte,Cartões por coluna,Kartu per kolom,بطاقات لكل عمود
+table.layout.collapsed,默认折叠,預設摺疊,Start collapsed,Replié au départ,最初は折りたたむ,접힌 상태로 시작,Свернуть сразу,Empezar plegado,Eingeklappt starten,Começar recolhido,Mulai terlipat,البدء مطويًا
+table.layout.coverField,封面字段,封面欄位,Cover,Couverture,カバー,표지,Обложка,Portada,Titelbild,Capa,Sampul,الغلاف
+table.layout.coverEffect,封面效果,封面效果,Cover fit,Ajustement,カバー表示,표지 맞춤,Вписать обложку,Ajuste de portada,Bildanpassung,Ajuste da capa,Penyesuaian sampul,ملاءمة الغلاف
+table.layout.layout,排列方式,排列方式,Arrangement,Disposition des cartes,配置,배치,Расположение,Disposición,Anordnung,Disposição,Susunan,الترتيب
+table.layout.dateField,日期字段,日期欄位,Date,Date,日付,날짜,Дата,Fecha,Datum,Data,Tanggal,التاريخ
+table.layout.endDateField,结束日期字段,結束日期欄位,End date,Date de fin,終了日,종료일,Дата окончания,Fecha de fin,Enddatum,Data de fim,Tanggal akhir,تاريخ الانتهاء
+table.layout.startDateField,开始日期字段,開始日期欄位,Start date,Date de début,開始日,시작일,Дата начала,Fecha de inicio,Startdatum,Data de início,Tanggal mulai,تاريخ البدء
+table.layout.colorField,颜色字段,顏色欄位,Color,Couleur,色,색상,Цвет,Color,Farbe,Cor,Warna,اللون
+table.layout.mode,显示方式,顯示方式,Display,Affichage,表示,표시,Отображение,Visualización,Darstellung,Apresentação,Tampilan,العرض
+table.layout.progressField,进度字段,進度欄位,Progress,Progression,進捗,진행률,Прогресс,Progreso,Fortschritt,Progresso,Kemajuan,التقدم
+table.layout.milestoneField,里程碑字段,里程碑欄位,Milestone,Jalon,マイルストーン,마일스톤,Веха,Hito,Meilenstein,Marco,Tonggak,معلم رئيسي
+table.layout.descending,最新在前,最新在前,Newest first,Plus récents d'abord,新しい順,최신순,Сначала новые,Más recientes primero,Neueste zuerst,Mais recentes primeiro,Terbaru dulu,الأحدث أولًا
+table.layout.locationField,位置字段,位置欄位,Location,Emplacement,位置,위치,Местоположение,Ubicación,Standort,Localização,Lokasi,الموقع
+table.layout.lngField,经度字段,經度欄位,Longitude,Longitude,経度,경도,Долгота,Longitud,Längengrad,Longitude,Bujur,خط الطول
+table.layout.latField,纬度字段,緯度欄位,Latitude,Latitude,緯度,위도,Широта,Latitud,Breitengrad,Latitude,Lintang,خط العرض
+table.layout.cluster,聚合邻近标记,聚合鄰近標記,Cluster nearby markers,Regrouper les marqueurs proches,近くのマーカーをまとめる,가까운 마커 묶기,Группировать метки,Agrupar marcadores cercanos,Nahe Marker bündeln,Agrupar marcadores próximos,Gabungkan penanda terdekat,تجميع العلامات القريبة
+table.layout.coverEffect.FIT,完整显示,完整顯示,Fit,Ajuster,全体表示,맞춤,Вписать,Ajustar,Einpassen,Ajustar,Pas,ملاءمة
+table.layout.coverEffect.CLIP,裁剪填充,裁剪填滿,Fill,Remplir,トリミング,채우기,Заполнить,Rellenar,Füllen,Preencher,Isi,تعبئة
+table.layout.layout.GRID,网格,網格,Grid,Grille,グリッド,그리드,Сетка,Cuadrícula,Raster,Grelha,Kisi,شبكة
+table.layout.layout.MASONRY,瀑布流,瀑布流,Masonry,Mosaïque,メイソンリー,메이슨리,Плитка,Mampostería,Mauerwerk,Mosaico,Masonry,بناء متدرج
+table.layout.mode.MONTH,月,月,Month,Mois,月,월,Месяц,Mes,Monat,Mês,Bulan,شهر
+table.layout.mode.WEEK,周,週,Week,Semaine,週,주,Неделя,Semana,Woche,Semana,Minggu,أسبوع
+table.layout.mode.YEAR,年,年,Year,Année,年,년,Год,Año,Jahr,Ano,Tahun,سنة
+table.layout.mode.LEFT,左侧,左側,Left,Gauche,左,왼쪽,Слева,Izquierda,Links,Esquerda,Kiri,يسار
+table.layout.mode.ALTERNATE,交替,交替,Alternate,Alterné,交互,교대,Чередовать,Alternar,Abwechselnd,Alternado,Bergantian,تبادلي
+table.layout.mode.RIGHT,右侧,右側,Right,Droite,右,오른쪽,Справа,Derecha,Rechts,Direita,Kanan,يمين
+table.condition.more,更多条件,更多條件,More,Plus,もっと見る,더보기,Ещё,Más,Mehr,Mais,Lainnya,المزيد
+table.condition.less,收起,收合,Less,Moins,閉じる,접기,Свернуть,Menos,Weniger,Menos,Ringkas,أقل
+table.condition.hidden_active,折叠中有已设置的条件,摺疊中有已設定的條件,Set conditions are folded away,Des conditions définies sont repliées,折りたたまれた条件が設定されています,접힌 조건이 설정되어 있습니다,Заданные условия свёрнуты,Hay condiciones definidas ocultas,Gesetzte Bedingungen sind eingeklappt,Há condições definidas ocultas,Ada kondisi tersembunyi yang diatur,هناك شروط محددة مطوية
+table.import_export,导入导出,匯入匯出,Import / Export,Importer / Exporter,インポート / エクスポート,가져오기 / 내보내기,Импорт / Экспорт,Importar / Exportar,Import / Export,Importar / Exportar,Impor / Ekspor,استيراد / تصدير
+table.search.show,显示搜索,顯示搜尋,Show search,Afficher la recherche,検索を表示,검색 표시,Показать поиск,Mostrar búsqueda,Suche anzeigen,Mostrar pesquisa,Tampilkan pencarian,إظهار البحث
+table.search.hide,隐藏搜索,隱藏搜尋,Hide search,Masquer la recherche,検索を隠す,검색 숨기기,Скрыть поиск,Ocultar búsqueda,Suche ausblenden,Ocultar pesquisa,Sembunyikan pencarian,إخفاء البحث
+table.condition.save_view,保存视图,儲存檢視,Save view,Enregistrer la vue,ビューを保存,보기 저장,Сохранить вид,Guardar vista,Ansicht speichern,Guardar vista,Simpan tampilan,حفظ العرض

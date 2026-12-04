@@ -18,6 +18,7 @@ export class RestPath {
     public static comment: string = RestPath.erupt + "/comment";
     public static revision: string = RestPath.erupt + "/revision";
     public static share: string = RestPath.erupt + "/share";
+    public static tableView: string = RestPath.erupt + "/table-view";
 }
 
 export enum EditType {

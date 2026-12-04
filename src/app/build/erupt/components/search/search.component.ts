@@ -1,4 +1,4 @@
-import {Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, ViewChildren} from '@angular/core';
+import {Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
 import {EruptModel} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
 import {colRules} from "@shared/model/util.model";
@@ -37,6 +37,9 @@ export class SearchComponent implements OnInit, DoCheck {
     // @Layout(autoQuery): a changed pick-type condition queries the table on its own
     @Input() autoQuery: boolean = false;
 
+    // the host's own buttons (a reset), on the right of the footer line
+    @Input() actions?: TemplateRef<void>;
+
     @Output() autoSearch = new EventEmitter<void>();
 
     // Pick-type conditions as last seen, so only a real change triggers autoSearch
@@ -57,6 +60,25 @@ export class SearchComponent implements OnInit, DoCheck {
 
     get showToggle(): boolean {
         return this.searchFields.length > this.VISIBLE_COUNT;
+    }
+
+    // a condition takes part in the query: a null test always, otherwise once it holds a value
+    hasValue(field: EruptFieldModel): boolean {
+        if (this.isNullOp(field)) return true;
+        const edit = field.eruptFieldJson.edit;
+        const filled = (v: any) => Array.isArray(v) ? v.length > 0 : v != null && v !== '';
+        return filled(edit.$value) || filled(edit.$l_val) || filled(edit.$r_val);
+    }
+
+    // set conditions folded away, so a collapsed panel does not hide what narrows the table
+    get hiddenActiveCount(): number {
+        return this.collapsed ? this.searchFields.slice(this.VISIBLE_COUNT).filter(f => this.hasValue(f)).length : 0;
+    }
+
+    // few conditions leave room on their row: the buttons close it instead of opening a footer line
+    get inlineActions(): boolean {
+        return !!this.actions && this.searchFields.length < this.VISIBLE_COUNT
+            && !this.searchFields.some(f => f.eruptFieldJson.edit.type === EditType.TAGS);
     }
 
     isVisible(field: any): boolean {

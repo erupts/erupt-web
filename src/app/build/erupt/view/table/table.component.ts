@@ -12,6 +12,7 @@ import {MenuService, SettingsService} from "@delon/theme";
 import {EditTypeComponent} from "../../components/edit-type/edit-type.component";
 import {EditComponent} from "../edit/edit.component";
 import {SearchComponent} from "../../components/search/search.component";
+import {TableViewsComponent} from "./table-views.component";
 import {FormAction, FormModalService, FormNavigator} from "../../service/form-modal.service";
 import {RecordCommentComponent} from "../../components/record-comment/record-comment.component";
 import {RecordRevisionComponent} from "../../components/record-revision/record-revision.component";
@@ -76,6 +77,8 @@ import {SheetComponent} from "../../vis/sheet/sheet.component";
 import {CardComponent} from "../../vis/card/card.component";
 import {GanttComponent} from "../../vis/gantt/gantt.component";
 import {TableGroupComponent} from "../../vis/table-group/table-group.component";
+import {layoutVis} from "./table-layout";
+import {TableView, TableViewConfig} from "../../model/table-view.model";
 import {eruptToPrintVars, PrintTemplate, PrintVar} from "@shared/component/print-template/print-template";
 import {printHtml, printPageCss} from "@shared/util/print.util";
 
@@ -137,6 +140,8 @@ export class TableComponent implements OnInit, OnDestroy {
     @ViewChild("st", {static: false})
     st: STComponent;
 
+    @ViewChild(TableViewsComponent) tableViews: TableViewsComponent;
+
     @ViewChild(SearchComponent)
     searchComponent: SearchComponent;
 
@@ -176,7 +181,12 @@ export class TableComponent implements OnInit, OnDestroy {
 
     operationMode = OperationMode;
 
-    showColCtrl: boolean = false;
+    // the gear of the column settings, and the head of the last column that carries it
+    @ViewChild("colCtrlBtn", {static: true})
+    colCtrlBtn: TemplateRef<any>;
+
+    @ViewChild("colCtrlHead", {static: true})
+    colCtrlHead: TemplateRef<any>;
 
     deleting: boolean = false;
 
@@ -284,7 +294,10 @@ export class TableComponent implements OnInit, OnDestroy {
 
     autoRefreshSeconds: number = 0;
 
-    existMultiRowFoldButtons: boolean = false;
+    // the model's operations beside the rows: those that need none on the toolbar, those on checked rows on the selection bar
+    toolbarOps: RowOperation[] = [];
+
+    selectionOps: RowOperation[] = [];
 
     tableWidth: string;
 
@@ -324,8 +337,11 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // the view on screen
     get view(): Vis {
-        return this.batch ? TableComponent.BATCH_VIS : this.vis?.[this.selectedVisIndex];
+        return this.batch ? TableComponent.BATCH_VIS : this.customVis ?? this.vis?.[this.selectedVisIndex];
     }
+
+    // the layout the active saved view carries, shown in place of the model's views
+    customVis: Vis | null = null;
 
     // offered where records may be edited and the page is not a sheet already
     get batchable(): boolean {
@@ -646,11 +662,18 @@ export class TableComponent implements OnInit, OnDestroy {
         this.eruptBuildModel = null;
         this.searchErupt = null;
         this.hasSearchFields = false;
-        this.existMultiRowFoldButtons = false;
+        this.toolbarOps = [];
+        this.selectionOps = [];
         this.sortFields = [];
         this.selectedSorts = [];
         this.tempSelectedField = null;
         this.showSortPopover = false;
+        this.savedViews = [];
+        this.activeView = null;
+        this.customVis = null;
+        this.viewColumns = null;
+        this.viewModified = false;
+        this.viewsReady = false;
         this.header = req.header;
         this.dataPage.url = req.url;
         observable.subscribe(eb => {
@@ -673,13 +696,9 @@ export class TableComponent implements OnInit, OnDestroy {
                         this.visOptions = [];
                     }
                 }
-                eb.eruptModel.eruptJson.rowOperation.forEach((item) => {
-                    if (item.mode != OperationMode.SINGLE) {
-                        if (item.fold) {
-                            this.existMultiRowFoldButtons = true;
-                        }
-                    }
-                })
+                const ops = eb.eruptModel.eruptJson.rowOperation || [];
+                this.toolbarOps = ops.filter(op => op.mode === OperationMode.BUTTON);
+                this.selectionOps = ops.filter(op => op.mode === OperationMode.MULTI || op.mode === OperationMode.MULTI_ONLY);
 
                 for (let eruptFieldModel of eb.eruptModel.eruptFieldModels) {
                     for (let view of eruptFieldModel.eruptFieldJson.views) {
@@ -811,11 +830,14 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (dt) {
                     this.showTable = !dt.dependNode;
                     if (dt.dependNode) {
+                        this.loadViews(eb.eruptModel.eruptName, () => null);
                         return;
                     }
                 }
-                this.query(1);
-                this.openDeepLink();
+                this.loadViews(eb.eruptModel.eruptName, () => {
+                    this.query(1);
+                    this.openDeepLink();
+                });
             }
         );
     }
@@ -856,7 +878,8 @@ export class TableComponent implements OnInit, OnDestroy {
             relativeTo: this.route,
             queryParams: {
                 [TableComponent.SEARCH_PARAM]: state ? JSON.stringify(state) : null,
-                [TableComponent.NODE_PARAM]: node?.length ? node[0] : null
+                [TableComponent.NODE_PARAM]: node?.length ? node[0] : null,
+                [TableComponent.VIEW_PARAM]: this.activeView ? String(this.activeView.id) : null
             },
             queryParamsHandling: "merge",
             replaceUrl: true
@@ -914,7 +937,8 @@ export class TableComponent implements OnInit, OnDestroy {
             condition: this.dataHandler.buildSearchConditions(this.searchErupt),
             pageIndex: this.dataPage.pi,
             pageSize: this.fullLoadVis() ? 1000 : this.dataPage.ps,
-            vis: this.vis[this.selectedVisIndex]?.code,
+            // a saved view's own layout is no @Vis: the model's view filters stay out of it
+            vis: this.customVis ? undefined : this.vis[this.selectedVisIndex]?.code,
             sort: null
         };
         const linkTree = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
@@ -935,7 +959,7 @@ export class TableComponent implements OnInit, OnDestroy {
         if (!this.eruptBuildModel.power.query) {
             return Promise.resolve([]);
         }
-        if (!this.vis.length && this.eruptBuildModel.eruptModel.eruptJson.visRawTable === false) {
+        if (!this.vis.length && !this.customVis && this.eruptBuildModel.eruptModel.eruptJson.visRawTable === false) {
             return Promise.resolve([]);
         }
         this.dataPage.pi = page || this.dataPage.pi;
@@ -945,6 +969,7 @@ export class TableComponent implements OnInit, OnDestroy {
         this.flow.refresh();
         this.dataPage.querying = true;
         this.syncUrl();
+        this.refreshViewModified();
         this.setVisTplData(null)
         // a fresh array each query so the cube view re-runs its charts on the new search
         this.cubeConditions = this.dataHandler.buildSearchConditions(this.searchErupt);
@@ -957,7 +982,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 this.dataPage.total = page.total;
                 this.alert = page.alert;
                 this.extraContent = page.extraContent;
-                if (this.vis[this.selectedVisIndex]?.type == VisType.TPL) {
+                if (this.view?.type == VisType.TPL) {
                     this.setVisTplData(this.dataPage.data);
                 }
                 this.fitOperatorColumn();
@@ -1315,6 +1340,12 @@ export class TableComponent implements OnInit, OnDestroy {
                 buttons: tableOperators,
                 resizable: false
             });
+        }
+        // the column settings open from the head of the last column, which is the operation column where there is one
+        const last = _columns[_columns.length - 1];
+        if (last) {
+            const title = typeof last.title === "string" ? {text: last.title} : {...(last.title || {})};
+            last.title = {...title, render: this.colCtrlHead};
         }
         this.columns = _columns;
         // a width set on the model stays as it is; otherwise the table is as wide as its columns ask for
@@ -1823,7 +1854,7 @@ export class TableComponent implements OnInit, OnDestroy {
     // How fresh the rows are: refreshed on its own every so often, or read so long ago
     get freshness(): string {
         if (this.autoRefreshSeconds) {
-            const every = this.autoRefreshSeconds < 60 ? this.autoRefreshSeconds + "s" : this.autoRefreshSeconds / 60 + "min";
+            const every = this.refreshEvery(this.autoRefreshSeconds);
             return this.i18n.fanyi("table.fresh.auto").replace("{}", every);
         }
         const minutes = Math.floor((this.clock - this.loadedAt) / 60000);
@@ -1949,6 +1980,15 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // on by default: every row runs the cell edit pipeline, so a table that may be edited
     // offers it unless @Power(batchEdit = false) withdraws it
+    // the downloads the import/export menu lists: one per format where the server offers several
+    exportFormats(): { format?: string, name?: string }[] {
+        return this.tableFormats.length > 1 ? this.tableFormats : [{}];
+    }
+
+    hasFold(ops: RowOperation[]): boolean {
+        return ops.some(op => op.fold);
+    }
+
     batchEditPower(): boolean {
         const power = this.eruptBuildModel.eruptModel.eruptJson.power;
         return power.edit && power.batchEdit;
@@ -2047,10 +2087,8 @@ export class TableComponent implements OnInit, OnDestroy {
         if (!await this.mayDrop()) {
             return;
         }
-        this.dataHandler.emptyEruptValue({eruptModel: this.searchErupt}, true);
-        this.dataHandler.resetSearchOperators(this.searchErupt);
-        this.selectedSorts = [];
-        this.searchComponent?.sync();
+        // under a view the conditions go back to the view's own, else they are cleared
+        this.layConditions(this.activeView?.config ?? {});
         this.query(1);
     }
 
@@ -2174,6 +2212,21 @@ export class TableComponent implements OnInit, OnDestroy {
         this.operation.execExpr(expr);
     }
 
+
+    // the conditions on screen are worth keeping: they changed the active view, or narrow a table no view holds
+    get saveViewShown(): boolean {
+        if (!this.viewsReady) return false;
+        return this.activeView ? this.viewModified : this.hasActiveConditions;
+    }
+
+    // a view the user may change is saved over, any other starts a new one
+    get saveOverView(): boolean {
+        return !!this.activeView?.editable && this.viewModified;
+    }
+
+    saveView() {
+        this.saveOverView ? this.tableViews.saveOver() : this.tableViews.saveAs();
+    }
 
     get hasActiveConditions(): boolean {
         if (!this.searchErupt) return false;
@@ -2536,7 +2589,7 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // column index uses "_" instead of "." for nested paths, so normalize vis fields the same way
     private visFieldVisible(colIndex: string): boolean {
-        const vis = this.vis[this.selectedVisIndex];
+        const vis = this.view;
         if (!vis || vis.type !== VisType.TABLE || !vis.fields || !vis.fields.length) {
             return true;
         }
@@ -2548,14 +2601,160 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // What the user makes of the columns (which show, how wide, pinned where, in which order) is
     // st's to apply; it is kept here, with the other settings of the model, in the browser
+    // While a saved view is on, the columns are the view's: changes to them stay with the page until the
+    // view is saved, and the columns this browser keeps for the model come back once it is left
     readonly columnStore: STColumnStore = {
         load: () => {
+            if (this.viewColumns) return {columns: this.viewColumns.columns, order: this.viewColumns.order};
             const saved = this.eruptLocalSettings.get(this.eruptBuildModel.eruptModel.eruptName);
             return {columns: saved.columns, order: saved.columnOrder};
         },
-        save: state => this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName,
-            {columns: state.columns, columnOrder: state.order})
+        save: state => {
+            if (this.activeView) {
+                this.viewColumns = {columns: state.columns, order: state.order};
+                this.refreshViewModified();
+                return;
+            }
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName,
+                {columns: state.columns, columnOrder: state.order});
+        }
     };
+
+    // ---------- saved views
+
+    // `?view=` holds the saved view on screen
+    private static readonly VIEW_PARAM = "view";
+
+    savedViews: TableView[] = [];
+
+    activeView: TableView | null = null;
+
+    viewModified: boolean = false;
+
+    // the views can be saved here: the routed table of an application that has erupt-upms
+    viewsReady: boolean = false;
+
+    private viewColumns: { columns?: any, order?: string[] } | null = null;
+
+    // the code a saved view's layout goes by, which its writes send back (EruptTableViewService.VIS_PREFIX)
+    private static readonly LAYOUT_PREFIX = "view.";
+
+    // a model of an erupt-cloud node writes through its node, which knows its declared views alone
+    get layoutable(): boolean {
+        return this.routed() && this.eruptBuildModel?.eruptModel.eruptName.indexOf(".") === -1;
+    }
+
+    // the table as it is now, as a view would keep it
+    readonly viewSnapshot = (): TableViewConfig => {
+        const saved = this.viewColumns ?? (() => {
+            const local = this.eruptLocalSettings.get(this.eruptBuildModel.eruptModel.eruptName);
+            return {columns: local.columns, order: local.columnOrder};
+        })();
+        return {
+            vis: this.vis.length ? (this.vis[this.selectedVisIndex]?.code ?? TableComponent.VIS_RAW_TABLE) : undefined,
+            sort: this.dataPage.sort ? Object.entries(this.dataPage.sort).map(([field, direction]) =>
+                ({field, direction: direction as SortType})) : [],
+            search: this.dataHandler.searchState(this.searchErupt),
+            columns: saved.columns ?? {},
+            columnOrder: saved.order ?? [],
+            // the layout is set in the view's dialog alone: the table carries the active view's
+            layout: this.activeView?.config?.layout ?? null
+        };
+    };
+
+    private refreshViewModified() {
+        this.viewModified = !!this.activeView
+            && TableComponent.viewKey(this.viewSnapshot()) !== TableComponent.viewKey(this.activeView.config);
+    }
+
+    // what tells two views apart: absent parts read as empty ones
+    private static viewKey(config: TableViewConfig): string {
+        return JSON.stringify({
+            vis: config?.vis ?? null, sort: config?.sort ?? [],
+            search: config?.search ?? null, columns: config?.columns ?? {}, order: config?.columnOrder ?? [],
+            layout: config?.layout ?? null
+        });
+    }
+
+    // The saved views of the model, and the one to open on: the URL's, else the one last used here.
+    // The first query waits for the list only when there is a view to open on.
+    private loadViews(eruptName: string, then: () => void) {
+        if (!this.routed() || this.sheet) {
+            then();
+            return;
+        }
+        const wanted = this.route.snapshot.queryParamMap.get(TableComponent.VIEW_PARAM)
+            ?? this.eruptLocalSettings.get(eruptName).viewId;
+        let started = false;
+        const start = () => {
+            if (started) return;
+            started = true;
+            then();
+        };
+        if (wanted == null) start();
+        this.dataService.tableViews(eruptName).subscribe({
+            next: res => {
+                if (eruptName !== this.eruptBuildModel?.eruptModel.eruptName) return;
+                this.viewsReady = !!res?.success;
+                this.savedViews = res?.data || [];
+                const view = wanted == null ? null : this.savedViews.find(v => String(v.id) === String(wanted));
+                if (view && !started) {
+                    this.layView(view);
+                    // a link carrying a search opens on it, over the view
+                    if (this.dataHandler.applySearchState(this.searchErupt, this.urlSearchState())) this.hideCondition = false;
+                }
+                start();
+                this.refreshViewModified();
+            },
+            error: () => start()
+        });
+    }
+
+    async pickView(view: TableView | null) {
+        if (!await this.mayDrop()) return;
+        this.layView(view);
+        this.query(1);
+    }
+
+    // Lays a view over the table, or with null takes the table back to how the model declares it
+    private layView(view: TableView | null) {
+        const config: TableViewConfig = view?.config ?? {};
+        this.activeView = view;
+        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {viewId: view ? String(view.id) : undefined});
+        if (this.layConditions(config)) this.hideCondition = false;
+        const vis = config.vis ? this.visIndexOf(config.vis) : null;
+        if (vis !== null && vis !== this.selectedVisIndex) {
+            this.selectedVisIndex = vis;
+            this.dataPage.data = [];
+        }
+        const customVis = view && config.layout && this.layoutable
+            ? layoutVis(config.layout, TableComponent.LAYOUT_PREFIX + view.id, view.name, this.eruptBuildModel.eruptModel) : null;
+        if (JSON.stringify(customVis) !== JSON.stringify(this.customVis)) {
+            this.customVis = customVis;
+            this.dataPage.data = [];
+        }
+        this.viewColumns = view ? {columns: config.columns ?? {}, order: config.columnOrder ?? []} : null;
+        // the tables read the column settings again
+        this.columns = [...(this.columns || [])];
+        this.viewModified = false;
+    }
+
+    // The search and the sort of a view (or, with an empty config, none); true when a search was laid
+    private layConditions(config: TableViewConfig): boolean {
+        // the sort: the view's, of the fields that can still be sorted by
+        const sorts = (config.sort ?? []).filter(s => this.sortFields.some(f => f.column === s.field));
+        this.dataPage.sort = sorts.length ? Object.fromEntries(sorts.map(s => [s.field, s.direction])) : null;
+        this.selectedSorts = sorts.map(s => ({field: this.sortFields.find(f => f.column === s.field), direction: s.direction}));
+        this.dataHandler.emptyEruptValue({eruptModel: this.searchErupt}, true);
+        this.dataHandler.resetSearchOperators(this.searchErupt);
+        const searched = this.dataHandler.applySearchState(this.searchErupt, config.search);
+        this.searchComponent?.sync();
+        return searched;
+    }
+
+    viewsChange(views: TableView[]) {
+        this.savedViews = views;
+    }
 
     // the table the settings act on: the plain one, the first of a grouped view, or the sheet's
     // (which keeps its own settings: its columns are the fields edited, not the ones shown)
@@ -2593,6 +2792,11 @@ export class TableComponent implements OnInit, OnDestroy {
         if (!col.fixed) return this.i18n.fanyi('table.column.pin.left');
         if (col.fixed === 'left') return this.i18n.fanyi('table.column.pin.right');
         return this.i18n.fanyi('table.column.unpin');
+    }
+
+    // an auto-refresh interval as it reads: 30s, 5min
+    refreshEvery(seconds: number): string {
+        return seconds < 60 ? seconds + "s" : seconds / 60 + "min";
     }
 
     setAutoRefresh(seconds: number) {

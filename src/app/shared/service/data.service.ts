@@ -19,6 +19,7 @@ import {EruptAppData, EruptAppModel} from "@shared/model/erupt-app.model";
 import {R, SimplePage} from "@shared/model/api.model";
 import {MentionUser, RecordComment} from "../../build/erupt/model/record-comment.model";
 import {RecordRevision} from "../../build/erupt/model/record-revision.model";
+import {TableView, TableViewInput} from "../../build/erupt/model/table-view.model";
 import {NoticeStatus} from "@shared/model/notice.model";
 
 export interface TableFormat {
@@ -864,6 +865,31 @@ export class DataService {
 
     commentDelete(eruptName: string, id: any, commentId: number) {
         return this._http.delete<R<void>>(RestPath.comment + "/" + eruptName + "/" + encodeURIComponent(id) + "/" + commentId, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    // ---------- saved table views (erupt-upms) ----------
+
+    tableViews(eruptName: string) {
+        return this._http.get<R<TableView[]>>(RestPath.tableView + "/" + eruptName, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    tableViewAdd(eruptName: string, input: TableViewInput) {
+        return this._http.post<R<TableView>>(RestPath.tableView + "/" + eruptName, input, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    tableViewUpdate(eruptName: string, id: number | string, input: TableViewInput) {
+        return this._http.put(RestPath.tableView + "/" + eruptName + "/" + id, input, null,
+            {headers: {erupt: eruptName}}) as Observable<R<TableView>>;
+    }
+
+    tableViewDelete(eruptName: string, id: number | string) {
+        return this._http.delete<R<void>>(RestPath.tableView + "/" + eruptName + "/" + id, null, {
             observe: "body", headers: {erupt: eruptName}
         });
     }
