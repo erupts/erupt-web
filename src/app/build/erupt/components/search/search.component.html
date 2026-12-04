@@ -1,5 +1,5 @@
 <form nz-form [nzLayout]="'horizontal'">
-  <div nz-row [nzGutter]="16">
+  <div nz-row [nzGutter]="16" [class.search-compact]="inlineActions">
     @for (field of searchEruptModel.eruptFieldModels; track field.fieldName) {
       @if (field.eruptFieldJson.edit && field.eruptFieldJson.edit.search.value && isVisible(field)) {
         @switch (getDisplayType(field)) {
@@ -148,7 +148,7 @@
       }
     }
     @if (inlineActions) {
-      <div nz-col nzFlex="auto" class="search-inline">
+      <div nz-col class="search-inline">
         <ng-container [ngTemplateOutlet]="actions"/>
       </div>
     }

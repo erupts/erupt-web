@@ -23,12 +23,29 @@
 }
 
 .search-inline {
+    flex: auto;
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 8px;
     min-height: 32px;
     margin: 4px 0;
+}
+
+// Few conditions: each takes a width of its own instead of a quarter of the row and its title only the room it
+// needs; the buttons fill the rest of the line and keep to its right end
+@media (min-width: 768px) {
+    .search-compact {
+        > .ant-col:not(.search-inline) {
+            flex: 0 0 320px;
+            max-width: 320px;
+        }
+
+        ::ng-deep .se-label {
+            flex: 0 0 auto;
+            max-width: 140px;
+        }
+    }
 }
 
 .search-footer-gap {
