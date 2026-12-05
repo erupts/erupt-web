@@ -158,6 +158,7 @@ export class TabTableComponent implements OnInit, OnChanges {
                     twoToneColor: "#f00"
                 },
                 type: "del",
+                pop: this.i18n.fanyi("table.delete.hint"),
                 click: (record, modal, comp: STComponent) => {
                     let $value = this.tabErupt.eruptFieldModel.eruptFieldJson.edit.$value;
                     for (let i in <any[]>$value) {

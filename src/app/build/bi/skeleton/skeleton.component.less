@@ -1,3 +1,4 @@
+@import "../../erupt/view/table/st-look.less";
 :host {
     display: block;
     height: 100%;
@@ -118,6 +119,11 @@
             .ant-btn + .ant-btn {
                 margin-left: 0;
             }
+        }
+
+        // a report's table is a table like a page's own
+        st {
+            .erupt-st-look();
         }
 
         .ant-table {
