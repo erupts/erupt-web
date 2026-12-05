@@ -83,6 +83,9 @@ import {eruptToPrintVars, PrintTemplate, PrintVar} from "@shared/component/print
 import {printHtml, printPageCss} from "@shared/util/print.util";
 
 
+// menu code of the erupt-atlas graph page (EruptAtlasAutoConfiguration)
+const ATLAS_MENU = "erupt-atlas";
+
 @Component({
     standalone: false,
     selector: "erupt-table",
@@ -131,7 +134,7 @@ export class TableComponent implements OnInit, OnDestroy {
         private formModal: FormModalService,
         private el: ElementRef,
         private menuSrv: MenuService,
-        private router: Router,
+        protected router: Router,
         private route: ActivatedRoute
     ) {
         this.hideCondition = !!this.settingSrv.layout['searchCollapsed'];
@@ -3141,6 +3144,13 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // ── Config: template list CRUD ──
+    // the model's node in erupt-atlas, for whoever has the graph in their menu; a drill or a picker
+    // is a lookup inside another page, not the model's own page
+    get atlasRoute(): string | null {
+        const link = this._drill || this._reference ? null : this.menuSrv.getItem(ATLAS_MENU)?.link;
+        return link ? `${link}?erupt=${encodeURIComponent(this.eruptBuildModel.eruptModel.eruptName)}` : null;
+    }
+
     managePrintConfig() {
         const eruptName = this.eruptBuildModel.eruptModel.eruptName;
         this.printConfigLoading = true;
