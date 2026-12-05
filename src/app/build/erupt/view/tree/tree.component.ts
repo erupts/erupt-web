@@ -601,7 +601,7 @@ private setExpanded(nodes: any[], expanded: boolean): void {
         this.behavior = Scene.EDIT;
         this.showEdit = true;
         this.loadNodeFlows();
-        this.dataService.queryEruptDataById(this.eruptBuildModel.eruptModel.eruptName, this.currentKey).subscribe(data => {
+        this.dataService.queryEruptDataById(this.eruptBuildModel.eruptModel.eruptName, this.currentKey, true).subscribe(data => {
             this.dataHandler.objectToEruptValue(data, this.eruptBuildModel);
             this.loading = false;
         }, () => {

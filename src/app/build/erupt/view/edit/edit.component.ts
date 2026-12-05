@@ -183,7 +183,7 @@ export class EditComponent implements OnInit {
             }
         } else {
             this.loading = true;
-            this.dataService.queryEruptDataById(this.eruptBuildModel.eruptModel.eruptName, this.id).subscribe(data => {
+            this.dataService.queryEruptDataById(this.eruptBuildModel.eruptModel.eruptName, this.id, !this.readonly).subscribe(data => {
                 this.dataHandlerService.objectToEruptValue(data, this.eruptBuildModel);
                 // prevent @Onchange from being triggered during data loading in edit mode, which could inadvertently modify DB data (in ADD mode it must run due to data initialization requirements)
                 setTimeout(() => {
