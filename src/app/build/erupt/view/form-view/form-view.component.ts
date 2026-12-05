@@ -4,7 +4,7 @@ import {Subscription} from "rxjs";
 import {DataService} from "@shared/service/data.service";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
-import {Scene} from "../../model/erupt.enum";
+import {OperationMode, OperationType, Scene} from "../../model/erupt.enum";
 import {EditTypeComponent} from "../../components/edit-type/edit-type.component";
 import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
@@ -119,9 +119,10 @@ export class FormViewComponent implements OnInit, DoCheck, OnDestroy {
         });
     }
 
-    // the model's custom operations: a form view holds no record, so each runs on none
+    // the model's custom operations a form view can run: it holds no record, so those that need none
     get operations(): RowOperation[] {
-        return this.eruptBuildModel.eruptModel.eruptJson.rowOperation || [];
+        return (this.eruptBuildModel.eruptModel.eruptJson.rowOperation || [])
+            .filter(ro => ro.mode === OperationMode.BUTTON || ro.type === OperationType.TPL);
     }
 
     get folded(): boolean {
