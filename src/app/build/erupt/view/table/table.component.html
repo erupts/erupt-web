@@ -63,7 +63,7 @@
                         </button>
                     }
                     <div class="tc-actions">
-                        @if (eruptBuildModel.eruptModel.eruptJson.power.add) {
+                        @if (eruptBuildModel.eruptModel.eruptJson.power.add && !matrix) {
                             <button nz-button nzType="primary" nzSize="small" (click)="addData()" id="erupt-btn-add">
                                 <i nz-icon nzType="plus" nzTheme="outline"></i>{{ 'table.add'|translate }}
                             </button>
@@ -381,8 +381,8 @@
                                               [collapsed]="searchFieldsCollapsed"
                                               (collapsedChange)="onSearchFieldsCollapsedChange($event)"
                                               (operatorChange)="saveSearchOperators()"
-                                              [autoQuery]="eruptBuildModel.eruptModel.eruptJson.layout?.autoQuery"
-                                              (autoSearch)="ask(1)" [actions]="searchActions"/>
+                                              [autoQuery]="autoQuery"
+                                              (autoSearch)="ask(1, undefined, true)" [actions]="searchActions"/>
                                 <ng-template #searchActions>
                                     @if (saveViewShown) {
                                         <button nz-button nzSize="small" (click)="saveView()"
@@ -479,6 +479,11 @@
                                     @case (VisType.MAP) {
                                         <vis-map [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
                                                  (onEdit)="onEdit($event)" [vis]="view"/>
+                                    }
+                                    @case (VisType.MATRIX) {
+                                        <vis-matrix [eruptBuildModel]="eruptBuildModel" [data]="dataPage.data"
+                                                    [conditions]="cubeConditions" [add]="addRecord"
+                                                    (changed)="query()" [vis]="view"/>
                                     }
                                     @case (VisType.SHEET) {
                                         <ng-container [ngTemplateOutlet]="sheetTpl"/>

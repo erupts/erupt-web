@@ -1,4 +1,4 @@
-import {HostListener, Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
+import {HostListener, Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnDestroy, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
 import {EruptModel} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
 import {colRules} from "@shared/model/util.model";
@@ -14,7 +14,7 @@ import {I18NService} from "@core";
     templateUrl: './search.component.html',
     styleUrls: ['./search.component.less']
 })
-export class SearchComponent implements OnInit, DoCheck {
+export class SearchComponent implements OnInit, OnDestroy, DoCheck {
 
     @Input() searchEruptModel: EruptModel;
 
@@ -45,6 +45,10 @@ export class SearchComponent implements OnInit, DoCheck {
 
     // Pick-type conditions as last seen, so only a real change triggers autoSearch
     private picked: string;
+
+    private pending: any;
+
+    private static readonly AUTO_QUERY_DELAY = 300;
 
     private static readonly PICK_TYPES = [EditType.CHOICE, EditType.BOOLEAN, EditType.DATE, EditType.REFERENCE_TABLE];
 
@@ -109,8 +113,10 @@ export class SearchComponent implements OnInit, DoCheck {
         if (this.autoQuery) {
             const picked = this.pickedValues();
             if (this.picked !== undefined && picked !== this.picked) {
-                // out of this check pass: the query changes the table's bindings
-                Promise.resolve().then(() => this.autoSearch.emit());
+                // debounced: picking several options or both ends of a range is one query, and it
+                // runs out of this check pass since the query changes the table's bindings
+                clearTimeout(this.pending);
+                this.pending = setTimeout(() => this.autoSearch.emit(), SearchComponent.AUTO_QUERY_DELAY);
             }
             this.picked = picked;
         }
@@ -118,7 +124,12 @@ export class SearchComponent implements OnInit, DoCheck {
 
     // Accept the current conditions as already queried, e.g. after the table cleared them and queried itself
     sync(): void {
+        clearTimeout(this.pending);
         this.picked = this.pickedValues();
+    }
+
+    ngOnDestroy(): void {
+        clearTimeout(this.pending);
     }
 
     private pickedValues(): string {

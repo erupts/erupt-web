@@ -426,8 +426,12 @@
     }
 
     // the search and a table right below it read as one box: they share the line between them
-    .tc-search:not([hidden]) + .tc-body:has(> .tc-table:first-child) {
+    .tc-search:not([hidden]) + .tc-body:has(> .tc-table:first-child, > vis-matrix:first-child) {
         margin-top: -8px;
+
+        > vis-matrix {
+            border-top: none;
+        }
     }
 
     // ── Data body area ────────────────────────────────────────────

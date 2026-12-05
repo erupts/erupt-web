@@ -73,6 +73,7 @@ import {SmartSearchComponent} from './components/smart-search/smart-search.compo
 import {NzSegmentedModule} from "ng-zorro-antd/segmented";
 import {CalendarComponent} from "./vis/calendar/calendar.component";
 import {TimelineComponent} from "./vis/timeline/timeline.component";
+import {MatrixComponent} from "./vis/matrix/matrix.component";
 import {MapComponent} from "./vis/map/map.component";
 import {TableGroupComponent} from "./vis/table-group/table-group.component";
 import {CubeReportModule} from "../cube/cube-report.module";
@@ -197,6 +198,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         SmartSearchComponent,
         CalendarComponent,
         TimelineComponent,
+        MatrixComponent,
         MapComponent,
         TableGroupComponent,
         FormViewComponent
