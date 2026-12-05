@@ -1,4 +1,4 @@
-import {Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
+import {HostListener, Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
 import {EruptModel} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
 import {colRules} from "@shared/model/util.model";
@@ -26,7 +26,8 @@ export class SearchComponent implements OnInit, DoCheck {
 
     editType = EditType;
 
-    col = colRules[4];
+    // three conditions a row, four once the page is wide (xxl): a quarter of a common screen is too narrow for a range
+    col = {...colRules[4], xl: 8};
 
 @Input() collapsed: boolean = true;
 
@@ -47,7 +48,15 @@ export class SearchComponent implements OnInit, DoCheck {
 
     private static readonly PICK_TYPES = [EditType.CHOICE, EditType.BOOLEAN, EditType.DATE, EditType.REFERENCE_TABLE];
 
-    readonly VISIBLE_COUNT = 4;
+    // one row of conditions stays in view when collapsed, as many as the grid puts on a row
+    get VISIBLE_COUNT(): number {
+        return window.innerWidth >= 1600 ? 4 : 3;
+    }
+
+    // the row's size follows the window; nothing else tells the view to look again
+    @HostListener('window:resize')
+    onResize(): void {
+    }
 
     constructor(private differs: KeyValueDiffers, private i18n: I18NService) {
     }

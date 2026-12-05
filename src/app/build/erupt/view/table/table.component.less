@@ -317,6 +317,11 @@
         background: var(--ant-border-color-base, #d9d9d9);
     }
 
+    // nothing to divide from: no add, sheet or operation button stands before it
+    .tc-actions > .tc-divider:first-child {
+        display: none;
+    }
+
     // a model without a description leaves an empty host, which would still take a gap beside the divider
     .tc-utils > erupt-page-desc:empty {
         display: none;
@@ -850,6 +855,11 @@
                         display: inline-flex;
                         align-items: center;
                         vertical-align: middle;
+
+                        // Font Awesome 7 draws every icon 1.25em wide; the column is sized for 1em icons as ant's are
+                        .fa {
+                            width: 1em;
+                        }
                     }
 
                     .ant-divider-vertical {
