@@ -1,5 +1,5 @@
 import {Component, ElementRef, EventEmitter, Inject, Input, OnInit, Output, TemplateRef, ViewChild} from "@angular/core";
-import {NzResizeEvent} from "ng-zorro-antd/resizable";
+import {NzResizeDirection, NzResizeEvent} from "ng-zorro-antd/resizable";
 import {ModalButtonOptions} from "ng-zorro-antd/modal";
 import {Scene} from "../../model/erupt.enum";
 import {FormPanelMode} from "@shared/model/form-panel";
@@ -61,10 +61,18 @@ export class EditComponent implements OnInit {
         {mode: FormPanelMode.FULL, i18n: "global.fullscreen"}
     ];
 
-    // new panel (modal) width requested by dragging the side panel's edge
+    // new panel (modal) width requested by dragging an edge: the side panel's inner edge, or
+    // either side of the centered dialog
     @Output() panelResize = new EventEmitter<number>();
 
+    readonly SIDE_HANDLES: NzResizeDirection[] = ["left"];
+
+    readonly CENTER_HANDLES: NzResizeDirection[] = ["left", "right"];
+
     private resizeFrame = -1;
+
+    // sizes when the drag began: the centered dialog grows on both sides, so deltas are taken from the start
+    private resizeStart?: { modal: number; width: number };
 
     // ---- record workbench actions, all handled by FormModalService ----
 
@@ -130,15 +138,29 @@ export class EditComponent implements OnInit {
 
     }
 
+    onPanelResizeStart({mouseEvent, direction}: NzResizeEvent) {
+        const host = this.elRef.nativeElement.querySelector(".erupt-form-body") || this.elRef.nativeElement;
+        const modal = host.closest(".ant-modal");
+        if (!modal) return;
+        // what nz-resizable would report for the pointer where it is now: the grip sits on the
+        // panel's edge, off the form's own, so widths are deltas from this and not from the form's
+        const rect = host.getBoundingClientRect();
+        const point = "touches" in mouseEvent ? mouseEvent.touches[0] : mouseEvent;
+        this.resizeStart = {
+            modal: modal.getBoundingClientRect().width,
+            // (a left grip is measured by nz-resizable from the form's own width)
+            width: direction === "left" ? rect.width : point.clientX - rect.left
+        };
+    }
+
     onPanelResize({width}: NzResizeEvent) {
         cancelAnimationFrame(this.resizeFrame);
         this.resizeFrame = requestAnimationFrame(() => {
-            const host = this.elRef.nativeElement;
-            const modal = host.closest(".ant-modal");
-            if (!modal) return;
-            // the form fills the modal body, so a body delta is a panel delta
-            const delta = width - host.getBoundingClientRect().width;
-            this.panelResize.emit(Math.round(modal.getBoundingClientRect().width + delta));
+            const start = this.resizeStart;
+            if (!start) return;
+            // the dialog is centered: it widens by twice what its edge is dragged
+            const grow = this.panelMode === FormPanelMode.SIDE ? 1 : 2;
+            this.panelResize.emit(Math.round(start.modal + (width - start.width) * grow));
         });
     }
 
