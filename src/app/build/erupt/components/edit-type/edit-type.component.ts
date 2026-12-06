@@ -1,17 +1,4 @@
-import {
-    Component,
-    DoCheck,
-    HostBinding,
-    Inject,
-    Input,
-    KeyValueDiffers,
-    OnDestroy,
-    OnInit,
-    TemplateRef,
-    ViewChild,
-    inject,
-    ElementRef,
-} from "@angular/core";
+import {Component, DoCheck, HostBinding, Inject, Input, KeyValueDiffers, OnDestroy, OnInit, TemplateRef, ViewChild, inject, ElementRef, OnChanges, SimpleChanges} from '@angular/core';
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {Edit, EruptFieldModel, FormCtrl} from "../../model/erupt-field.model";
@@ -48,7 +35,7 @@ import {AiAssistVariant} from "../ai-assist/ai-assist.component";
     templateUrl: "./edit-type.component.html",
     styleUrls: ["./edit-type.component.less"]
 })
-export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
+export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck {
 
     private clipboard = inject(ClipboardService);
 
@@ -170,6 +157,23 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         }
         return bySpan[span] ??= <typeof colRules[1]>Object.fromEntries(
             Object.entries(this.col).map(([size, width]) => [size, Math.min(<number>width * span, 24)]));
+    }
+
+    // A field the user's field permissions require in this form (edit.requireIn) is required on
+    // top of the model's own notNull, which the model keeps for its other forms
+    ngOnChanges(changes: SimpleChanges) {
+        if (!changes['mode'] && !changes['eruptBuildModel']) return;
+        for (const model of this.eruptBuildModel?.eruptModel?.eruptFieldModels || []) {
+            const edit = model.eruptFieldJson.edit;
+            if (!edit?.requireIn) continue;
+            edit.requireIn.model ??= !!edit.notNull;
+            edit.notNull = edit.requireIn.model || this.requiredHere(model);
+        }
+    }
+
+    private requiredHere(model: EruptFieldModel): boolean {
+        const requireIn = model.eruptFieldJson.edit?.requireIn;
+        return !!requireIn && (this.mode === Scene.ADD ? requireIn.add : this.mode === Scene.EDIT && requireIn.edit);
     }
 
     ngOnInit() {
@@ -386,6 +390,12 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         return this.dataHandlerService.isBoolSwitch(eruptFieldModel.eruptFieldJson.edit);
     }
 
+    // left out of this form by the user's field permissions (edit.hideIn); a record only being viewed shows it
+    isHidden(eruptFieldModel: EruptFieldModel): boolean {
+        const hideIn = eruptFieldModel.eruptFieldJson.edit?.hideIn;
+        return !!hideIn && !this.readonly && (this.mode === Scene.ADD ? hideIn.add : this.mode === Scene.EDIT && hideIn.edit);
+    }
+
     isReadonly(eruptFieldModel: EruptFieldModel): boolean {
         if (this.readonly) {
             return true;
@@ -453,7 +463,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 model.eruptFieldJson.edit.show = !match
                 break
             case FormCtrl.NOTNULL:
-                model.eruptFieldJson.edit.notNull = match
+                model.eruptFieldJson.edit.notNull = match || this.requiredHere(model)
                 break
             case FormCtrl.READONLY:
                 model.eruptFieldJson.edit.readOnly = {

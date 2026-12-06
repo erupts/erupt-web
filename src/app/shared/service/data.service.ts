@@ -10,7 +10,7 @@ import {WindowModel} from "@shared/model/window.model";
 import {MenuVo} from "@shared/model/erupt-menu";
 import {I18NService} from "@core";
 import {downloadFile} from "@shared/util/erupt.util";
-import {RestPath} from "../../build/erupt/model/erupt.enum";
+import {RestPath, Scene} from "../../build/erupt/model/erupt.enum";
 import {VL} from "../../build/erupt/model/erupt-field.model";
 import {Checkbox, DrillInput, Page, Row, Tree} from "../../build/erupt/model/erupt.model";
 import {EruptApiModel} from "../../build/erupt/model/erupt-api.model";
@@ -226,8 +226,10 @@ export class DataService {
         });
     }
 
-    queryEruptDataById(eruptName: string, id: any): Observable<any> {
-        return this._http.get<any>(RestPath.data + "/" + eruptName + "/" + id, null, {
+    // edit: the record is opened by an edit form, which shows no more of a field than the user's
+    // field permissions let an edit see (a value masked on edit comes back masked)
+    queryEruptDataById(eruptName: string, id: any, edit: boolean = false): Observable<any> {
+        return this._http.get<any>(RestPath.data + "/" + eruptName + "/" + id, edit ? {scene: Scene.EDIT} : null, {
             observe: "body",
             headers: {
                 erupt: eruptName

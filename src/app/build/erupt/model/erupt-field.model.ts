@@ -107,6 +107,10 @@ export interface Edit {
     dynamic: { dependField: string, condition: string, noMatch: FormCtrl, match: FormCtrl };
     onchange: string;
     readOnly: Readonly;
+    // the forms the user's field permissions leave the field out of
+    hideIn?: { add: boolean, edit: boolean };
+    // the forms the user's field permissions require the field in; model: its own notNull, kept while a form overrides it
+    requireIn?: { add: boolean, edit: boolean, model?: boolean };
     // whether this field may be edited directly in the table, when the model allows it
     cellEdit?: boolean;
     // columns of the form the field spans (1 to 3; absent from an older node: 1)
