@@ -7,7 +7,14 @@ import {SettingsService, TitleService} from '@delon/theme';
 import {DataService} from '@shared/service/data.service';
 import {ScopeService, ScopeStore} from '@shared/service/scope.service';
 import {Status} from '../../../erupt/model/erupt-api.model';
-import {AiDevService, DevProject, DevRow, Stage} from '../../ai-dev.service';
+import {
+    AiDevService,
+    DeliveryStatus,
+    DevProject,
+    DevRow,
+    Priority,
+    Stage,
+} from '../../ai-dev.service';
 import {avatarTone, initial} from '../../ai-dev.util';
 
 interface Group {
@@ -17,17 +24,20 @@ interface Group {
 
 // how the list is grouped, top to bottom
 const GROUPS: Group[] = [
-    {key: 'pending', stages: ['DRAFT', 'REVIEW']},
-    {key: 'running', stages: ['QUEUED', 'RUNNING', 'VERIFYING']},
-    {key: 'acceptance', stages: ['ACCEPTANCE']},
-    {key: 'failed', stages: ['FAILED']},
-    {key: 'delivered', stages: ['DELIVERED']},
-    {key: 'cancelled', stages: ['CANCELLED']}
+    {key: 'pending', stages: [Stage.DRAFT, Stage.REVIEW]},
+    {key: 'running', stages: [Stage.QUEUED, Stage.RUNNING, Stage.VERIFYING]},
+    {key: 'acceptance', stages: [Stage.ACCEPTANCE]},
+    {key: 'failed', stages: [Stage.FAILED]},
+    {key: 'delivered', stages: [Stage.DELIVERED]},
+    {key: 'cancelled', stages: [Stage.CANCELLED]}
 ];
 
-const ACTIVE: Stage[] = ['QUEUED', 'RUNNING', 'VERIFYING'];
+const ACTIVE: Stage[] = [Stage.QUEUED, Stage.RUNNING, Stage.VERIFYING];
 
-const PRIORITY = ['HIGH', 'MEDIUM', 'LOW'];
+// a requirement cannot be deleted or edited while it is in one of these stages
+const BUSY_STAGES: Stage[] = [Stage.QUEUED, Stage.RUNNING, Stage.VERIFYING, Stage.DELIVERED];
+
+const PRIORITY: Priority[] = Object.values(Priority);
 
 const VIEW_KEY = 'erupt-ai-dev.pool.view';
 
@@ -45,6 +55,10 @@ export class PoolListComponent implements OnInit, OnDestroy {
     readonly initial = initial;
     readonly avatarTone = avatarTone;
     readonly page = AiDevService.page;
+    // exposed to the template so it can compare stages and priorities without raw string literals
+    readonly Stage = Stage;
+    readonly DeliveryStatus = DeliveryStatus;
+    readonly priorities = Object.values(Priority);
 
     projects: DevProject[] = [];
     project: DevProject | null = null;
@@ -63,7 +77,7 @@ export class PoolListComponent implements OnInit, OnDestroy {
 
     creating = false;
     busy = false;
-    form = {title: '', description: '', priority: 'MEDIUM', repos: [] as string[], executor: null as string | null, model: '', qaReview: false};
+    form = {title: '', description: '', priority: Priority.MEDIUM, repos: [] as string[], executor: null as string | null, model: '', qaReview: false};
     // null until the backend answers, so the "no executor" alert does not flash on load
     executors: { code: string, label: string, models: string[], icon: string | null }[] | null = null;
 
@@ -188,7 +202,7 @@ export class PoolListComponent implements OnInit, OnDestroy {
 
     // not while agents work from it, nor once delivered; the server also checks it is the user's to delete
     deletable(r: DevRow): boolean {
-        return !['QUEUED', 'RUNNING', 'VERIFYING', 'DELIVERED'].includes(r.stage);
+        return !BUSY_STAGES.includes(r.stage);
     }
 
     remove(r: DevRow): void {
@@ -203,29 +217,29 @@ export class PoolListComponent implements OnInit, OnDestroy {
     repoTitle(r: DevRow, alias: string): string {
         const d = r.deliveries?.[alias];
         if (!d) return alias + ' · ' + this.t('delivery.PENDING');
-        return alias + ' · ' + this.t('delivery.' + d.status) + (d.status === 'PUSHED' ? ' → ' + d.branch : d.message ? ': ' + d.message : '');
+        return alias + ' · ' + this.t('delivery.' + d.status) + (d.status === DeliveryStatus.PUSHED ? ' → ' + d.branch : d.message ? ': ' + d.message : '');
     }
 
-    priorityColor(p: string): string {
-        return p === 'HIGH' ? 'red' : p === 'MEDIUM' ? 'orange' : 'default';
+    priorityColor(p: Priority): string {
+        return p === Priority.HIGH ? 'red' : p === Priority.MEDIUM ? 'orange' : 'default';
     }
 
     // the status column: one badge, with the progress when it runs
     badge(r: DevRow): { status: 'success' | 'processing' | 'default' | 'error' | 'warning', text: string } {
         switch (r.stage) {
-            case 'RUNNING':
+            case Stage.RUNNING:
                 return {status: 'processing', text: this.t('stage.RUNNING') + ' ' + (r.progress || 0) + '%'};
-            case 'QUEUED':
-            case 'VERIFYING':
+            case Stage.QUEUED:
+            case Stage.VERIFYING:
                 return {status: 'processing', text: this.t('stage.' + r.stage)};
-            case 'REVIEW':
+            case Stage.REVIEW:
                 return {status: 'warning', text: this.t('stage.REVIEW')};
-            case 'ACCEPTANCE':
+            case Stage.ACCEPTANCE:
                 return r.verdict && r.verdict.startsWith('FAIL')
                     ? {status: 'error', text: this.t('run.qa_failed')} : {status: 'warning', text: this.t('stage.ACCEPTANCE')};
-            case 'FAILED':
+            case Stage.FAILED:
                 return {status: 'error', text: this.t('stage.FAILED')};
-            case 'DELIVERED':
+            case Stage.DELIVERED:
                 return {status: 'success', text: this.t('stage.DELIVERED')};
             default:
                 return {status: 'default', text: this.t('stage.' + r.stage)};
@@ -258,7 +272,7 @@ export class PoolListComponent implements OnInit, OnDestroy {
     // ------------------------------------------------------------------ new requirement
 
     openCreate(): void {
-        this.form = {title: '', description: '', priority: 'MEDIUM', repos: [...(this.project?.repos || [])], executor: null, model: '', qaReview: false};
+        this.form = {title: '', description: '', priority: Priority.MEDIUM, repos: [...(this.project?.repos || [])], executor: null, model: '', qaReview: false};
         this.creating = true;
         this.api.executors(this.project!.id).subscribe(res => {
             if (!this.ok(res)) return;

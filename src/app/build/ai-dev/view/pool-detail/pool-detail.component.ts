@@ -9,7 +9,22 @@ import {I18NService} from '@core';
 import {DataService} from '@shared/service/data.service';
 import {ScopeService, ScopeStore} from '@shared/service/scope.service';
 import {Status} from '../../../erupt/model/erupt-api.model';
-import {AiDevService, DevDetail, DevEvent, DevRepoDiff, DevReview, DevSession, Stage, DevWorkspace} from '../../ai-dev.service';
+import {
+    AiDevService,
+    DeliveryStatus,
+    DevDetail,
+    DevEvent,
+    DevRepoDiff,
+    DevReview,
+    DevSession,
+    DevWorkspace,
+    EventKind,
+    Priority,
+    ReviewDecision,
+    SessionRole,
+    SessionStatus,
+    Stage,
+} from '../../ai-dev.service';
 import {avatarTone, compact, duration, initial, PHASES, Step, stepOf, STEPS, stepState, StepState} from '../../ai-dev.util';
 
 type Action = 'submit' | 'approve' | 'reject' | 'stop' | 'retry' | 'rework' | 'deliver' | 'cancel' | 'cleanup' | 'delete';
@@ -60,7 +75,10 @@ type RepoDiffView = DevRepoDiff & { fileDiffs: FileDiff[], lineCount: number, ex
 
 const DIFF_LAYOUT_KEY = 'erupt-ai-dev.diff.layout';
 
-const ACTIVE: Stage[] = ['QUEUED', 'RUNNING', 'VERIFYING'];
+const ACTIVE: Stage[] = [Stage.QUEUED, Stage.RUNNING, Stage.VERIFYING];
+
+// a requirement cannot leave or be edited while it is in one of these stages
+const BUSY_STAGES: Stage[] = [Stage.QUEUED, Stage.RUNNING, Stage.VERIFYING, Stage.DELIVERED];
 
 const POLL_MS = 3000;
 
@@ -73,6 +91,12 @@ const POLL_MS = 3000;
 export class PoolDetailComponent implements OnInit, OnDestroy {
 
     private clipboard = inject(ClipboardService);
+
+    // exposed to the template so it can compare stages and statuses without raw string literals
+    readonly Stage = Stage;
+    readonly SessionStatus = SessionStatus;
+    readonly DeliveryStatus = DeliveryStatus;
+    readonly ReviewDecision = ReviewDecision;
 
     readonly steps = STEPS;
     readonly phases = PHASES;
@@ -145,7 +169,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
         });
         timer(POLL_MS, POLL_MS).pipe(takeUntil(this.destroy$)).subscribe(() => {
             if (this.detail && ACTIVE.includes(this.detail.requirement.stage)) this.load(false);
-            if (this.session?.status === 'RUNNING') this.loadEvents();
+            if (this.session?.status === SessionStatus.RUNNING) this.loadEvents();
         });
     }
 
@@ -188,8 +212,8 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
                 this.session = current;
             } else if (detail.sessions.length) {
                 // a running session first, else the developer's latest: that is where the work is
-                this.openSession(detail.sessions.find(s => s.status === 'RUNNING')
-                    || detail.sessions.find(s => s.role === 'DEVELOPER') || detail.sessions[0]);
+                this.openSession(detail.sessions.find(s => s.status === SessionStatus.RUNNING)
+                    || detail.sessions.find(s => s.role === SessionRole.DEVELOPER) || detail.sessions[0]);
             }
             if (newest) this.latestSeen = Math.max(this.latestSeen, newest.id);
             if (this.view === 'deliver' && !this.diffs) this.loadDiff();
@@ -268,23 +292,23 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
         for (const e of events) {
             const last = blocks[blocks.length - 1];
             switch (e.kind) {
-                case 'TOOL':
+                case EventKind.TOOL:
                     if (last?.kind === 'tools') last.calls.push({name: e.name || '', input: this.toolInput(e.content), result: null});
                     else blocks.push({kind: 'tools', calls: [{name: e.name || '', input: this.toolInput(e.content), result: null}]});
                     break;
-                case 'TOOL_RESULT':
+                case EventKind.TOOL_RESULT:
                     if (last?.kind === 'tools') {
                         const call = [...last.calls].reverse().find(c => c.result === null);
                         if (call) call.result = e.content || '';
                     }
                     break;
-                case 'TEXT':
+                case EventKind.TEXT:
                     if (e.content?.trim()) blocks.push({kind: 'text', text: e.content});
                     break;
-                case 'RESULT':
+                case EventKind.RESULT:
                     blocks.push({kind: 'result', ok: e.name === 'success', text: e.content || ''});
                     break;
-                case 'ERROR':
+                case EventKind.ERROR:
                     // erupt's closing line after a failed answer only repeats it
                     if (!(last?.kind === 'result' && !last.ok)) blocks.push({kind: 'error', text: e.content || ''});
                     break;
@@ -348,7 +372,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
 
     // a repository delivered onto its target branch no longer differs from it: say where the change went
     mergedInto(alias: string): string | null {
-        const d = this.detail?.deliveries.find(x => x.repoAlias === alias && x.status === 'PUSHED');
+        const d = this.detail?.deliveries.find(x => x.repoAlias === alias && x.status === DeliveryStatus.PUSHED);
         return d && !d.branch.startsWith('req/') ? d.branch : null;
     }
 
@@ -468,8 +492,8 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
 
     phaseState(p: { from: number, to: number }): 'done' | 'current' | 'todo' {
         const r = this.detail!.requirement;
-        if (r.stage === 'DELIVERED') return 'done';
-        if (r.stage === 'ACCEPTANCE') return p.to < 100 ? 'done' : 'current';
+        if (r.stage === Stage.DELIVERED) return 'done';
+        if (r.stage === Stage.ACCEPTANCE) return p.to < 100 ? 'done' : 'current';
         const v = r.progress || 0;
         if (v >= p.to) return 'done';
         return v >= p.from && ACTIVE.includes(r.stage) ? 'current' : 'todo';
@@ -491,24 +515,24 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
         });
     }
 
-    priorityColor(p: string): string {
-        return p === 'HIGH' ? 'red' : p === 'MEDIUM' ? 'orange' : 'default';
+    priorityColor(p: Priority): string {
+        return p === Priority.HIGH ? 'red' : p === Priority.MEDIUM ? 'orange' : 'default';
     }
 
     // nz-tag color of a stage
     stageColor(stage: Stage): string {
         switch (stage) {
-            case 'REVIEW':
+            case Stage.REVIEW:
                 return 'warning';
-            case 'QUEUED':
-            case 'RUNNING':
-            case 'VERIFYING':
+            case Stage.QUEUED:
+            case Stage.RUNNING:
+            case Stage.VERIFYING:
                 return 'processing';
-            case 'ACCEPTANCE':
+            case Stage.ACCEPTANCE:
                 return 'cyan';
-            case 'DELIVERED':
+            case Stage.DELIVERED:
                 return 'success';
-            case 'FAILED':
+            case Stage.FAILED:
                 return 'error';
             default:
                 return 'default';
@@ -516,13 +540,13 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
     }
 
     sessionColor(s: DevSession): string {
-        return s.status === 'RUNNING' ? 'processing' : s.status === 'SUCCEEDED' ? 'success' : s.status === 'STOPPED' ? 'default' : 'error';
+        return s.status === SessionStatus.RUNNING ? 'processing' : s.status === SessionStatus.SUCCEEDED ? 'success' : s.status === SessionStatus.STOPPED ? 'default' : 'error';
     }
 
     // nz-steps (navigation): the viewed step is the current one, each step shows how far the requirement got
     // whether the agents are working on this step right now
     working(step: Step): boolean {
-        return step === 'run' && ['QUEUED', 'RUNNING', 'VERIFYING'].includes(this.detail!.requirement.stage);
+        return step === 'run' && ACTIVE.includes(this.detail!.requirement.stage);
     }
 
     // one line under each step: what happened there, or what it waits for
@@ -534,15 +558,15 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
             case 'review':
                 if (state === 'done') return this.t('hint.approved').replace('{0}', r.reviewer || '');
                 if (state === 'current') return this.t('hint.waiting').replace('{0}', r.reviewer || this.t('reviewer'));
-                return r.stage === 'CANCELLED' ? this.t('stage.CANCELLED') : this.t('hint.not_submitted');
+                return r.stage === Stage.CANCELLED ? this.t('stage.CANCELLED') : this.t('hint.not_submitted');
             case 'run':
-                if (r.stage === 'RUNNING') return (r.progress || 0) + '%' + (r.phase ? ' · ' + this.t('phase.' + r.phase) : '');
+                if (r.stage === Stage.RUNNING) return (r.progress || 0) + '%' + (r.phase ? ' · ' + this.t('phase.' + r.phase) : '');
                 if (state === 'todo') return this.t('run.not_started');
                 if (state === 'current' || state === 'failed') return this.t('stage.' + r.stage);
                 return this.t('hint.sessions').replace('{0}', String(d.sessions.length));
             default:
-                if (r.stage === 'DELIVERED') return this.t('hint.pushed').replace('{0}', String(d.deliveries.filter(x => x.status === 'PUSHED').length));
-                if (r.stage === 'ACCEPTANCE') return r.verdict && r.verdict.startsWith('FAIL') ? this.t('run.qa_failed') : this.t('stage.ACCEPTANCE');
+                if (r.stage === Stage.DELIVERED) return this.t('hint.pushed').replace('{0}', String(d.deliveries.filter(x => x.status === DeliveryStatus.PUSHED).length));
+                if (r.stage === Stage.ACCEPTANCE) return r.verdict && r.verdict.startsWith('FAIL') ? this.t('run.qa_failed') : this.t('stage.ACCEPTANCE');
                 return '—';
         }
     }
@@ -593,23 +617,23 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
         const review = this.detail.canReview;
         switch (action) {
             case 'submit':
-                return stage === 'DRAFT';
+                return stage === Stage.DRAFT;
             case 'approve':
             case 'reject':
-                return stage === 'REVIEW' && this.detail.canApprove;
+                return stage === Stage.REVIEW && this.detail.canApprove;
             case 'stop':
-                return stage === 'RUNNING' || stage === 'VERIFYING';
+                return stage === Stage.RUNNING || stage === Stage.VERIFYING;
             case 'retry':
-                return stage === 'FAILED';
+                return stage === Stage.FAILED;
             case 'rework':
             case 'deliver':
-                return stage === 'ACCEPTANCE' && review;
+                return stage === Stage.ACCEPTANCE && review;
             case 'cancel':
-                return !['DELIVERED', 'CANCELLED', 'RUNNING', 'VERIFYING'].includes(stage);
+                return ![Stage.DELIVERED, Stage.CANCELLED, Stage.RUNNING, Stage.VERIFYING].includes(stage);
             case 'delete':
-                return !['QUEUED', 'RUNNING', 'VERIFYING', 'DELIVERED'].includes(stage);
+                return !BUSY_STAGES.includes(stage);
             case 'cleanup':
-                return ['DRAFT', 'REVIEW', 'FAILED', 'CANCELLED'].includes(stage) && this.workspaces.some(w => w.exists);
+                return [Stage.DRAFT, Stage.REVIEW, Stage.FAILED, Stage.CANCELLED].includes(stage) && this.workspaces.some(w => w.exists);
         }
     }
 
@@ -647,7 +671,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
     // the reason it came back to draft, while nothing newer happened to it
     rejection(): DevReview | null {
         const last = this.detail?.reviews[0];
-        return last && last.decision === 'REJECTED' && this.detail!.requirement.stage === 'DRAFT' ? last : null;
+        return last && last.decision === ReviewDecision.REJECTED && this.detail!.requirement.stage === Stage.DRAFT ? last : null;
     }
 
     // a follow-up continues the agent's session: a retry after a failure, requested changes after a run
@@ -660,7 +684,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
     composerHint(): string {
         const stage = this.detail?.requirement.stage;
         if (this.composerAction()) return this.t('composer.' + this.composerAction());
-        if (stage === 'RUNNING' || stage === 'VERIFYING' || stage === 'QUEUED') return this.t('composer.running');
+        if (stage === Stage.RUNNING || stage === Stage.VERIFYING || stage === Stage.QUEUED) return this.t('composer.running');
         return this.t('composer.closed');
     }
 
@@ -679,7 +703,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
 
     // the definition is frozen while an agent works from it and once delivered, as the server enforces
     editable(): boolean {
-        return !!this.detail && !['QUEUED', 'RUNNING', 'VERIFYING', 'DELIVERED'].includes(this.detail.requirement.stage);
+        return !!this.detail && !BUSY_STAGES.includes(this.detail.requirement.stage);
     }
 
     startEdit(): void {

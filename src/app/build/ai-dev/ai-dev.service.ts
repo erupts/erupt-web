@@ -4,13 +4,74 @@ import {Observable} from 'rxjs';
 import {RestPath} from '../erupt/model/erupt.enum';
 import {EruptApiModel} from '../erupt/model/erupt-api.model';
 
-export type Stage = 'DRAFT' | 'REVIEW' | 'QUEUED' | 'RUNNING' | 'VERIFYING' | 'ACCEPTANCE' | 'DELIVERED' | 'FAILED' | 'CANCELLED';
+/** The lifecycle of a requirement, as the backend's DevRequirement stage reports it. */
+export enum Stage {
+    DRAFT = "DRAFT",               // being written, not submitted yet
+    REVIEW = "REVIEW",             // waiting for a reviewer's decision
+    QUEUED = "QUEUED",             // accepted, agent run not started yet
+    RUNNING = "RUNNING",           // an agent is implementing
+    VERIFYING = "VERIFYING",       // the QA agent is checking the result
+    ACCEPTANCE = "ACCEPTANCE",     // the result is ready and may be delivered
+    DELIVERED = "DELIVERED",       // delivered to the target branches
+    FAILED = "FAILED",             // the run ended in failure
+    CANCELLED = "CANCELLED",       // cancelled before it got anywhere
+}
+
+export enum ProjectRole {
+    OWNER = "OWNER",
+    MAINTAINER = "MAINTAINER",
+    REVIEWER = "REVIEWER",
+    MEMBER = "MEMBER",
+}
+
+export enum Priority {
+    HIGH = "HIGH",
+    MEDIUM = "MEDIUM",
+    LOW = "LOW",
+}
+
+export enum SessionRole {
+    DEVELOPER = "DEVELOPER",
+    QA = "QA",
+}
+
+/** How a session ended while it is not RUNNING. */
+export enum SessionStatus {
+    RUNNING = "RUNNING",
+    SUCCEEDED = "SUCCEEDED",
+    FAILED = "FAILED",
+    STOPPED = "STOPPED",
+}
+
+export enum DeliveryStatus {
+    PENDING = "PENDING",
+    PUSHED = "PUSHED",
+    SKIPPED = "SKIPPED",
+    CONFLICT = "CONFLICT",
+    REJECTED = "REJECTED",
+    FAILED = "FAILED",
+}
+
+export enum ReviewDecision {
+    APPROVED = "APPROVED",
+    REJECTED = "REJECTED",
+}
+
+/** What an agent event carries. */
+export enum EventKind {
+    SYSTEM = "SYSTEM",
+    TEXT = "TEXT",
+    TOOL = "TOOL",
+    TOOL_RESULT = "TOOL_RESULT",
+    RESULT = "RESULT",
+    ERROR = "ERROR",
+}
 
 export interface DevProject {
     id: number;
     code: string;
     name: string;
-    role: 'OWNER' | 'MAINTAINER' | 'REVIEWER' | 'MEMBER';
+    role: ProjectRole;
     repos: string[];
 }
 
@@ -19,7 +80,7 @@ export interface DevRow {
     code: string;
     title: string;
     stage: Stage;
-    priority: 'HIGH' | 'MEDIUM' | 'LOW';
+    priority: Priority;
     progress: number;
     phase: string | null;
     repos: string[];
@@ -47,10 +108,10 @@ export interface DevRow {
 
 export interface DevSession {
     id: number;
-    role: 'DEVELOPER' | 'QA';
+    role: SessionRole;
     agentName: string;
     executor: string;
-    status: 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'STOPPED';
+    status: SessionStatus;
     summary: string | null;
     costUsd: number | null;
     tokens: number | null;
@@ -62,7 +123,7 @@ export interface DevDelivery {
     repoAlias: string;
     branch: string;
     commitSha: string | null;
-    status: 'PENDING' | 'PUSHED' | 'SKIPPED' | 'CONFLICT' | 'REJECTED' | 'FAILED';
+    status: DeliveryStatus;
     message: string | null;
     deliveredAt: string;
 }
@@ -83,7 +144,7 @@ export interface DevDetail {
 }
 
 export interface DevReview {
-    decision: 'APPROVED' | 'REJECTED';
+    decision: ReviewDecision;
     comment: string | null;
     reviewer: string | null;
     reviewerAvatar: string | null;
@@ -103,7 +164,7 @@ export interface DevWorkspace {
 
 export interface DevEvent {
     seq: number;
-    kind: 'SYSTEM' | 'TEXT' | 'TOOL' | 'TOOL_RESULT' | 'RESULT' | 'ERROR';
+    kind: EventKind;
     name: string | null;
     content: string | null;
     time: string;

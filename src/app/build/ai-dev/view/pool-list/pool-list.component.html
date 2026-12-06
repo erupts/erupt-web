@@ -64,9 +64,9 @@
                                     </div>
                                     <div class="ad-card-title">{{ r.title }}</div>
                                     @if (r.toReview) {
-                                        <nz-tag class="ad-card-flag" nzColor="warning">{{ r.stage === 'ACCEPTANCE' ? t('to_accept') : t('filter.review') }}</nz-tag>
+                                        <nz-tag class="ad-card-flag" nzColor="warning">{{ r.stage === Stage.ACCEPTANCE ? t('to_accept') : t('filter.review') }}</nz-tag>
                                     }
-                                    @if (r.stage === 'RUNNING') {
+                                    @if (r.stage === Stage.RUNNING) {
                                         <nz-progress [nzPercent]="r.progress || 0" nzSize="small" nzStatus="active"></nz-progress>
                                     } @else {
                                         <nz-badge [nzStatus]="badge(r).status" [nzText]="badge(r).text"></nz-badge>
@@ -135,7 +135,7 @@
                                     <div class="ad-tr-main">
                                         <a class="ad-tr-title" [routerLink]="[page, r.id]" [title]="r.title">{{ r.title }}</a>
                                         @if (r.toReview) {
-                                            <nz-tag class="ad-tr-flag" nzColor="warning">{{ r.stage === 'ACCEPTANCE' ? t('to_accept') : t('filter.review') }}</nz-tag>
+                                            <nz-tag class="ad-tr-flag" nzColor="warning">{{ r.stage === Stage.ACCEPTANCE ? t('to_accept') : t('filter.review') }}</nz-tag>
                                         }
                                     </div>
                                 </td>
@@ -144,24 +144,24 @@
                                             [title]="t('change_priority')">{{ t('priority.' + r.priority) }}</nz-tag>
                                     <nz-dropdown-menu #prioMenu="nzDropdownMenu">
                                         <ul nz-menu>
-                                            @for (p of ['HIGH', 'MEDIUM', 'LOW']; track p) {
+                                            @for (p of priorities; track p) {
                                                 <li nz-menu-item [nzSelected]="r.priority === p" (click)="setPriority(r.id, $any(p))">{{ t('priority.' + p) }}</li>
                                             }
                                         </ul>
                                     </nz-dropdown-menu>
                                 </td>
-                                <td [title]="r.stage === 'FAILED' ? (r.statusMessage || '') : ''">
+                                <td [title]="r.stage === Stage.FAILED ? (r.statusMessage || '') : ''">
                                     <nz-badge [nzStatus]="badge(r).status" [nzText]="badge(r).text"></nz-badge>
-                                    @if (r.stage === 'RUNNING') {
+                                    @if (r.stage === Stage.RUNNING) {
                                         <nz-progress class="ad-tr-progress" [nzPercent]="r.progress || 0" nzSize="small" [nzShowInfo]="false" nzStatus="active"></nz-progress>
                                     }
                                 </td>
                                 <td>
                                     @for (a of r.repos; track a) {
                                         <span class="ad-repo" [ngClass]="'d-' + (r.deliveries?.[a]?.status || 'NONE')" [title]="repoTitle(r, a)">
-                                            @if (r.deliveries?.[a]?.status === 'PUSHED') {
+                                            @if (r.deliveries?.[a]?.status === DeliveryStatus.PUSHED) {
                                                 <i class="fa fa-check"></i>
-                                            } @else if (r.deliveries?.[a] && r.deliveries[a].status !== 'SKIPPED') {
+                                            } @else if (r.deliveries?.[a] && r.deliveries[a].status !== DeliveryStatus.SKIPPED) {
                                                 <i class="fa fa-exclamation"></i>
                                             }
                                             {{ a }}
@@ -245,7 +245,7 @@
                 <div>
                     <span class="ad-label">{{ t('priority') }}</span>
                     <nz-select [(ngModel)]="form.priority" style="width: 140px">
-                        @for (p of ['HIGH', 'MEDIUM', 'LOW']; track p) {
+                        @for (p of priorities; track p) {
                             <nz-option [nzValue]="p" [nzLabel]="t('priority.' + p)"></nz-option>
                         }
                     </nz-select>
