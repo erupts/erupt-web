@@ -1982,3 +1982,12 @@ table.import_export,导入导出,匯入匯出,Import / Export,Importer / Exporte
 table.search.show,显示搜索,顯示搜尋,Show search,Afficher la recherche,検索を表示,검색 표시,Показать поиск,Mostrar búsqueda,Suche anzeigen,Mostrar pesquisa,Tampilkan pencarian,إظهار البحث
 table.search.hide,隐藏搜索,隱藏搜尋,Hide search,Masquer la recherche,検索を隠す,검색 숨기기,Скрыть поиск,Ocultar búsqueda,Suche ausblenden,Ocultar pesquisa,Sembunyikan pencarian,إخفاء البحث
 table.condition.save_view,保存视图,儲存檢視,Save view,Enregistrer la vue,ビューを保存,보기 저장,Сохранить вид,Guardar vista,Ansicht speichern,Guardar vista,Simpan tampilan,حفظ العرض
+matrix.pick_scope,请先选择：,請先選擇：,Choose first: ,Choisissez d'abord : ,先に選択してください：,먼저 선택하세요: ,Сначала выберите: ,Elija primero: ,Zuerst wählen: ,Escolha primeiro: ,Pilih dahulu: ,اختر أولاً: 
+matrix.clear,清除,清除,Clear,Effacer,クリア,지우기,Очистить,Borrar,Löschen,Limpar,Hapus,مسح
+matrix.whole_row,整行设为,整行設為,Set whole row,Définir toute la ligne,行全体を設定,행 전체 설정,Задать всю строку,Fijar toda la fila,Ganze Zeile setzen,Definir toda a linha,Atur seluruh baris,تعيين الصف كاملاً
+matrix.whole_column,整列设为,整列設為,Set whole column,Définir toute la colonne,列全体を設定,열 전체 설정,Задать весь столбец,Fijar toda la columna,Ganze Spalte setzen,Definir toda a coluna,Atur seluruh kolom,تعيين العمود كاملاً
+matrix.tick_all,全部勾选,全部勾選,Tick all,Tout cocher,すべてチェック,모두 선택,Отметить все,Marcar todo,Alle ankreuzen,Marcar tudo,Centang semua,تحديد الكل
+matrix.clear_line,清除「{0}」的 {1} 条记录？,清除「{0}」的 {1} 筆記錄？,Clear {1} record(s) of "{0}"?,Effacer {1} enregistrement(s) de « {0} » ?,「{0}」の {1} 件をクリアしますか？,「{0}」의 {1}건을 지우시겠습니까?,Очистить записи ({1}) для «{0}»?,¿Borrar {1} registro(s) de «{0}»?,{1} Datensatz/-sätze von „{0}“ löschen?,Limpar {1} registo(s) de "{0}"?,Hapus {1} data dari "{0}"?,مسح {1} سجل من "{0}"؟
+matrix.flip,行列对调,行列對調,Swap rows and columns,Inverser lignes et colonnes,行と列を入れ替え,행과 열 바꾸기,Поменять строки и столбцы,Intercambiar filas y columnas,Zeilen und Spalten tauschen,Trocar linhas e colunas,Tukar baris dan kolom,تبديل الصفوف والأعمدة
+matrix.cleared,已清除,已清除,Cleared,Effacé,クリアしました,지웠습니다,Очищено,Borrado,Gelöscht,Limpo,Dihapus,تم المسح
+matrix.undo,撤销,復原,Undo,Annuler,元に戻す,실행 취소,Отменить,Deshacer,Rückgängig,Desfazer,Urungkan,تراجع

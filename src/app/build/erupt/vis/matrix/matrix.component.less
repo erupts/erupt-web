@@ -1,0 +1,165 @@
+// the grid scrolls inside the view, its header row and first column staying in sight
+:host {
+    display: block;
+    max-height: calc(100vh - 300px);
+    min-height: 240px;
+    overflow: auto;
+    // framed like the other views of the page
+    border: 1px solid var(--ant-border-color-split);
+    background: var(--erupt-bg-container, #fff);
+
+    &::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: var(--erupt-fill, #d1d5db);
+    }
+}
+
+.mx-empty {
+    padding: 48px 0;
+}
+
+.mx {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+
+    th, td {
+        height: 38px;
+        padding: 0 12px;
+        border-right: 1px solid var(--ant-border-color-split);
+        border-bottom: 1px solid var(--ant-border-color-split);
+        white-space: nowrap;
+    }
+
+    thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        min-width: 112px;
+        font-weight: 500;
+        text-align: center;
+        background: var(--erupt-bg-layout, #fafafa);
+    }
+
+    .mx-row, .mx-corner {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        min-width: 180px;
+        max-width: 280px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: normal;
+        text-align: left;
+        background: var(--erupt-bg-container, #fff);
+    }
+
+    thead .mx-corner {
+        z-index: 3;
+        font-weight: 500;
+        background: var(--erupt-bg-layout, #fafafa);
+    }
+
+    tbody tr:hover .mx-row {
+        color: var(--ant-primary-color);
+    }
+}
+
+.mx-cell {
+    text-align: center;
+    transition: background-color .15s;
+
+    &.mx-editable {
+        cursor: pointer;
+
+        &:hover, &.mx-open {
+            background: var(--ant-primary-1, rgba(22, 119, 255, .06));
+
+            .mx-add {
+                opacity: 1;
+            }
+        }
+    }
+}
+
+// a change on its way to the server: in view already, not to be touched until the rows are read again
+.mx-pending {
+    opacity: .55;
+}
+
+// no option fits this crossing
+.mx-none {
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--erupt-fill, rgba(0, 0, 0, .04)) 6px 7px);
+}
+
+// a header that opens the menu of its line
+.mx-head {
+    cursor: pointer;
+
+    &:hover, &.mx-open {
+        color: var(--ant-primary-color);
+    }
+}
+
+.mx-tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mx-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mx-tool {
+    cursor: pointer;
+    color: var(--ant-text-color-secondary, rgba(0, 0, 0, .45));
+
+    &:hover {
+        color: var(--ant-primary-color);
+    }
+}
+
+.mx-undo {
+    margin-left: 12px;
+}
+
+.mx-add {
+    opacity: 0;
+    color: var(--ant-primary-color);
+    transition: opacity .15s;
+}
+
+.mx-value {
+    --mx-color: var(--ant-primary-color);
+    display: inline-block;
+    max-width: 200px;
+    padding: 1px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    line-height: 20px;
+    color: var(--mx-color);
+    // the value's own color, thinned out, as its ground
+    background: color-mix(in srgb, var(--mx-color) 10%, transparent);
+}
+
+.mx-many {
+    color: var(--ant-text-color-secondary);
+}
+
+.mx-input {
+    width: 120px;
+    text-align: center;
+}
+
+.mx-menu {
+    min-width: 128px;
+}

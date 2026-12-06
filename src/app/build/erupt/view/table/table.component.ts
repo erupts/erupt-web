@@ -274,7 +274,7 @@ export class TableComponent implements OnInit, OnDestroy {
 
     vis: Vis[];
 
-    // current search, forwarded to a CUBE view as chart filters
+    // current search, forwarded to a CUBE view as chart filters and to a MATRIX view as what its cells are pinned to
     cubeConditions: QueryCondition[] = [];
 
     // server-side totals of the @View(statistic) columns, one chip per column; empty = none
@@ -346,9 +346,19 @@ export class TableComponent implements OnInit, OnDestroy {
     // the layout the active saved view carries, shown in place of the model's views
     customVis: Vis | null = null;
 
-    // offered where records may be edited and the page is not a sheet already
+    // offered where records may be edited and the page is not a sheet already, nor a matrix, whose cells are the editing
     get batchable(): boolean {
-        return !this.sheet && !this._reference && !!this.eruptBuildModel.power.edit && this.view?.type !== VisType.SHEET;
+        return !this.sheet && !this._reference && !!this.eruptBuildModel.power.edit && this.view?.type !== VisType.SHEET && !this.matrix;
+    }
+
+    // a matrix adds and edits its records in its cells: the toolbar offers neither beside it
+    // @Layout(autoQuery), unless eruptSiteConfig.autoQuery turns it off for the whole site
+    get autoQuery(): boolean {
+        return WindowModel.autoQuery && !!this.eruptBuildModel.eruptModel.eruptJson.layout?.autoQuery;
+    }
+
+    get matrix(): boolean {
+        return this.view?.type === VisType.MATRIX;
     }
 
     // what the sheet lays out: the page, or the rows of it the sheet was opened for
@@ -683,7 +693,9 @@ export class TableComponent implements OnInit, OnDestroy {
                 // a sheet menu shows the model as a sheet alone, in place of the views it declares
                 this.vis = this.sheet ? [<Vis>{type: VisType.SHEET}] : eb.eruptModel.eruptJson.vis || [];
                 if (this.vis.length) {
-                    this.hideCondition = true;
+                    // views lay the records out without the search open, but for a matrix, whose
+                    // cells stand for one record each only once the search pins the other fields
+                    this.hideCondition = !this.vis.some(it => it.type === VisType.MATRIX);
                     this.visOptions = this.vis.map((i, index) => ({
                         label: i.title,
                         value: index,
@@ -922,7 +934,7 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // Views that lay every row out at once (board columns, calendar cells, map markers) fetch
     // one big page and hide the pager; cube charts query the cube instead of the rows.
-    private static readonly FULL_LOAD_VIS = [VisType.BOARD, VisType.CALENDAR, VisType.MAP, VisType.CUBE];
+    private static readonly FULL_LOAD_VIS = [VisType.BOARD, VisType.CALENDAR, VisType.MAP, VisType.MATRIX, VisType.CUBE];
 
     fullLoadVis(): boolean {
         const vis = this.view;
@@ -957,12 +969,34 @@ export class TableComponent implements OnInit, OnDestroy {
         return body;
     }
 
+    // set by ask(): the next query is the user's own
+    private asked = false;
+
+    // a @Search(notNull) condition holds no value yet
+    private get unmetSearch(): boolean {
+        const filled = (v: any) => Array.isArray(v) ? v.length > 0 : v != null && v !== '';
+        return !!this.searchErupt?.eruptFieldModels.some(f => {
+            const edit = f.eruptFieldJson.edit;
+            return edit?.search?.value && edit.search.notNull
+                && !(filled(edit.$value) || filled(edit.$l_val) || filled(edit.$r_val));
+        });
+    }
+
     // Resolves with the loaded rows so callers (record browsing) can wait for the page.
     query(page?: number, size?: number, sort?: Record<string, SortType>): Promise<any[]> {
         if (!this.eruptBuildModel.power.query) {
             return Promise.resolve([]);
         }
         if (!this.vis.length && !this.customVis && this.eruptBuildModel.eruptModel.eruptJson.visRawTable === false) {
+            return Promise.resolve([]);
+        }
+        // a required condition still empty: only a query the user asked for goes out and is told so,
+        // entering the page or a refresh just shows no rows
+        const asked = this.asked;
+        this.asked = false;
+        if (!asked && this.unmetSearch) {
+            this.dataPage.data = [];
+            this.dataPage.total = 0;
             return Promise.resolve([]);
         }
         this.dataPage.pi = page || this.dataPage.pi;
@@ -1792,7 +1826,7 @@ export class TableComponent implements OnInit, OnDestroy {
      * from, and through an approval flow when one serves adding. An arrow, so a view can be
      * handed it as it is; resolves to whether the record went through.
      */
-    addRecord = async (data: any): Promise<boolean> => {
+    addRecord = async (data: any, quiet = false): Promise<boolean> => {
         let header = {};
         if (this.linkTree) {
             let lt = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
@@ -1809,6 +1843,8 @@ export class TableComponent implements OnInit, OnDestroy {
         const res = await this.dataService.addEruptData(this.eruptBuildModel.eruptModel.eruptName, data, header).toPromise();
         if (res?.status === Status.ERROR) return false;
         // INFO: taken over by an approval flow, whose dialog already told the user
+        // quiet: one of a run of records, whose caller tells and reads the rows once at its end
+        if (quiet) return true;
         if (res?.status !== Status.INFO) this.msg.success(this.i18n.fanyi("global.add.success"));
         this.query();
         return true;
@@ -1931,9 +1967,10 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // the list is read anew because the user asked for other records (a search, an order)
-    async ask(page?: number, sort?: Record<string, SortType>) {
+    async ask(page?: number, sort?: Record<string, SortType>, quiet = false) {
         if (await this.mayDrop()) {
             this.batchKeys = null;
+            this.asked = !quiet;
             this.query(page, undefined, sort);
         }
     }

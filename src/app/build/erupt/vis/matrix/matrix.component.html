@@ -1,0 +1,137 @@
+@if (missing.length) {
+    <div class="mx-empty">
+        <nz-empty nzNotFoundImage="simple" [nzNotFoundContent]="('matrix.pick_scope' | translate) + missing.join(' / ')"/>
+    </div>
+} @else if (!rows.length || !columns.length) {
+    <div class="mx-empty">
+        <nz-empty nzNotFoundImage="simple"/>
+    </div>
+} @else {
+    <table class="mx">
+        <thead>
+        <tr>
+            <th class="mx-corner">
+                <div class="mx-tools">
+                    <span class="mx-title">{{ corner }}</span>
+                    <i nz-icon nzType="swap" nzTheme="outline" class="mx-tool" (click)="flip()"
+                       nz-tooltip [nzTooltipTitle]="'matrix.flip' | translate"></i>
+                </div>
+            </th>
+            @for (column of columns; track column.key) {
+                <ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{axis: column, row: false}"/>
+            }
+        </tr>
+        </thead>
+        <tbody>
+            @for (row of rows; track row.key) {
+                <tr>
+                    <ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{axis: row, row: true}"/>
+                    @for (column of columns; track column.key) {
+                        @let c = cell(row, column);
+                        @let on = editable(row, column);
+                        @switch (kind) {
+                            @case (CellKind.TICK) {
+                                <td class="mx-cell" [class.mx-editable]="on" [class.mx-pending]="busy(row, column)" (click)="tick(row, column)">
+                                    <label nz-checkbox [ngModel]="!!c" [nzDisabled]="!on" (click)="$event.preventDefault()"></label>
+                                </td>
+                            }
+                            @case (CellKind.TYPE) {
+                                <td class="mx-cell" [class.mx-editable]="on" [class.mx-pending]="busy(row, column)" (click)="type(row, column)">
+                                    @if (typing?.row === row && typing?.column === column) {
+                                        <input class="mx-input" nz-input nzSize="small" [(ngModel)]="typing.text" autofocus
+                                               (click)="$event.stopPropagation()" (blur)="typed()" (keydown.enter)="typed()"
+                                               (keydown.escape)="typing = null"/>
+                                    } @else {
+                                        <ng-container [ngTemplateOutlet]="shownTpl" [ngTemplateOutletContext]="{c: c, on: on}"/>
+                                    }
+                                </td>
+                            }
+                            @default {
+                                @if (on) {
+                                    <td class="mx-cell mx-editable" nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu"
+                                        [class.mx-open]="active?.row === row && active?.column === column"
+                                        (nzVisibleChange)="$event ? open(row, column) : null">
+                                        <ng-container [ngTemplateOutlet]="shownTpl" [ngTemplateOutletContext]="{c: c, on: on}"/>
+                                    </td>
+                                } @else {
+                                    <td class="mx-cell" [class.mx-pending]="busy(row, column)" [class.mx-none]="!c && !busy(row, column)">
+                                        <ng-container [ngTemplateOutlet]="shownTpl" [ngTemplateOutletContext]="{c: c, on: on}"/>
+                                    </td>
+                                }
+                            }
+                        }
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<!-- a header: with the rights to change cells, its menu sets or clears the whole line -->
+<ng-template #head let-axis="axis" let-row="row">
+    @if (canAdd || canEdit || canDelete) {
+        <th [class.mx-row]="row" class="mx-head" [title]="axis.label" nz-dropdown nzTrigger="click" [nzDropdownMenu]="lineMenu"
+            [class.mx-open]="line?.axis === axis" (nzVisibleChange)="$event ? openLine(axis, row) : line = null">
+            {{ axis.label }}
+        </th>
+    } @else {
+        <th [class.mx-row]="row" [title]="axis.label">{{ axis.label }}</th>
+    }
+</ng-template>
+
+<ng-template #shownTpl let-c="c" let-on="on">
+    @if (!c) {
+        @if (on) {
+            <span class="mx-add"><i nz-icon nzType="plus" nzTheme="outline"></i></span>
+        }
+    } @else if (c.records.length > 1) {
+        <span class="mx-many">{{ c.records.length }}</span>
+    } @else {
+        <span class="mx-value" [style.--mx-color]="c.color || null">{{ c.label }}</span>
+    }
+</ng-template>
+
+<nz-dropdown-menu #menu="nzDropdownMenu">
+    <ul nz-menu class="mx-menu">
+        @for (choice of choices; track choice.value) {
+            @if (!active?.cell ? canAdd : canEdit) {
+                <li nz-menu-item [nzSelected]="chosen(choice)" [nzDisabled]="choice.disable" (click)="pick(choice)">
+                    {{ choice.label }}
+                </li>
+            }
+        }
+        @if (active?.cell && canDelete) {
+            <li nz-menu-divider></li>
+            <li nz-menu-item nzDanger (click)="clear(active.row, active.column)">
+                <i nz-icon nzType="delete" nzTheme="outline"></i> {{ 'matrix.clear' | translate }}
+            </li>
+        }
+    </ul>
+</nz-dropdown-menu>
+
+<nz-dropdown-menu #lineMenu="nzDropdownMenu">
+    <ul nz-menu class="mx-menu">
+        <li nz-menu-group [nzTitle]="(line?.row ? 'matrix.whole_row' : 'matrix.whole_column') | translate"></li>
+        @if (canAdd || canEdit) {
+            @if (kind === CellKind.TICK) {
+                <li nz-menu-item (click)="fillLine(undefined)">
+                    <i nz-icon nzType="check" nzTheme="outline"></i> {{ 'matrix.tick_all' | translate }}
+                </li>
+            }
+            @for (choice of lineChoices; track choice.value) {
+                <li nz-menu-item [nzDisabled]="choice.disable" (click)="fillLine(choice.value)">{{ choice.label }}</li>
+            }
+        }
+        @if (canDelete) {
+            <li nz-menu-divider></li>
+            <li nz-menu-item nzDanger (click)="clearLine()">
+                <i nz-icon nzType="delete" nzTheme="outline"></i> {{ 'matrix.clear' | translate }}
+            </li>
+        }
+    </ul>
+</nz-dropdown-menu>
+
+<ng-template #undoTpl>
+    {{ 'matrix.cleared' | translate }}
+    <a class="mx-undo" (click)="undo()">{{ 'matrix.undo' | translate }}</a>
+</ng-template>

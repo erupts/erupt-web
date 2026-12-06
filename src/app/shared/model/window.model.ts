@@ -95,6 +95,9 @@ export class WindowModel {
     // Site settings: the built-in header buttons an administrator hid
     public static hiddenTools: string[] = [];
 
+    // eruptSiteConfig.autoQuery — false turns @Layout(autoQuery) off for the whole site
+    public static autoQuery: boolean = true;
+
     // The site links shown at one place; a link without a position belongs to the header
     public static linksAt(position: "header" | "user" | "login"): SiteLink[] {
         return (WindowModel.siteLinks || []).filter(link => (link.position || "header") === position);
@@ -192,6 +195,7 @@ export class WindowModel {
         WindowModel.loginNotice = WindowModel.config["loginNotice"] || undefined;
         WindowModel.siteLinks = WindowModel.config["links"] || [];
         WindowModel.hiddenTools = WindowModel.config["hiddenTools"] || [];
+        WindowModel.autoQuery = WindowModel.config["autoQuery"] !== false;
         WindowModel.defaultLang = WindowModel.config["defaultLang"] || undefined;
         WindowModel.privacyUrl = WindowModel.config["privacyUrl"] || undefined;
         WindowModel.termsUrl = WindowModel.config["termsUrl"] || undefined;

@@ -5,7 +5,7 @@
         @switch (getDisplayType(field)) {
           @case (editType.INPUT) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
                   <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   @if (!isTagsInputOp(field)) {
@@ -31,7 +31,7 @@
           }
           @case (editType.NUMBER) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 @if (isRangeOp(field)) {
                   <nz-space-compact [nzBlock]="true" class="erupt-input">
                     <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
@@ -75,7 +75,7 @@
           }
           @case (editType.CHOICE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
                   <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
@@ -88,7 +88,7 @@
           }
           @case (editType.TAGS) {
             <div nz-col [nzSpan]="24">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <erupt-tags [eruptModel]="searchEruptModel" [eruptBuildModel]="{eruptModel: searchEruptModel}"
                             [eruptField]="field" [size]="size"
                             [eruptParentName]="null" [readonly]="false"></erupt-tags>
@@ -97,7 +97,7 @@
           }
           @case (editType.DATE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
                   <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
@@ -109,7 +109,7 @@
           }
           @case (editType.REFERENCE_TABLE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
                   <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
@@ -122,7 +122,7 @@
           }
           @case (editType.BOOLEAN) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-select class="erupt-input" [nzSize]="size" [(ngModel)]="field.eruptFieldJson.edit.$value"
                   [name]="field.fieldName" [nzMode]="'default'" nzAllowClear>
                   <nz-option [nzLabel]="field.eruptFieldJson.edit.boolType.trueText | translate" [nzValue]="true"/>
@@ -133,7 +133,7 @@
           }
           @case (editType.AUTO_COMPLETE) {
             <div nz-col [nzXs]="col.xs" [nzSm]="col.sm" [nzMd]="col.md" [nzLg]="col.lg" [nzXl]="col.xl" [nzXXl]="col.xxl">
-              <erupt-search-se [field]="field" [active]="hasValue(field)">
+              <erupt-search-se [field]="field">
                 <nz-space-compact [nzBlock]="true" class="erupt-input">
                   <ng-container [ngTemplateOutlet]="operator" [ngTemplateOutletContext]="{$implicit: field}"/>
                   <div style="flex:1;min-width:0" [class.null-op-disabled]="isNullOp(field)">
