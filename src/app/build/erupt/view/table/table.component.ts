@@ -65,7 +65,7 @@ import {NzDrawerRef, NzDrawerService} from "ng-zorro-antd/drawer";
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
 import {AiChatComponent} from "../../../ai/view/ai-chat/ai-chat.component";
 import {AI_ICON} from "@shared/util/ai-icon";
-import {QueryCondition, TableStyle} from "../../model/erupt.vo";
+import {QueryCondition, QueryExpression, TableStyle} from "../../model/erupt.vo";
 import {colRules} from "@shared/model/util.model";
 import {EruptIframeComponent} from "@shared/component/iframe.component";
 import {WindowModel} from "@shared/model/window.model";
@@ -977,7 +977,9 @@ export class TableComponent implements OnInit, OnDestroy {
         const filled = (v: any) => Array.isArray(v) ? v.length > 0 : v != null && v !== '';
         return !!this.searchErupt?.eruptFieldModels.some(f => {
             const edit = f.eruptFieldJson.edit;
+            // a null test carries no value and is a condition all the same
             return edit?.search?.value && edit.search.notNull
+                && edit.$operator !== QueryExpression.NULL && edit.$operator !== QueryExpression.NOT_NULL
                 && !(filled(edit.$value) || filled(edit.$l_val) || filled(edit.$r_val));
         });
     }

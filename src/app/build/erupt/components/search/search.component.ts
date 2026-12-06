@@ -183,6 +183,7 @@ export class SearchComponent implements OnInit, OnDestroy, DoCheck {
             case EditType.CODE_EDITOR:
             case EditType.AUTO_COMPLETE:
             case EditType.COLOR:
+            case EditType.ICON:
                 return [
                     {abbr: '=',  label: `= ${this.t('query.op.eq')}`,        value: QueryExpression.EQ},
                     {abbr: '≠',  label: `≠ ${this.t('query.op.neq')}`,       value: QueryExpression.NEQ},
@@ -247,7 +248,7 @@ export class SearchComponent implements OnInit, OnDestroy, DoCheck {
     getDisplayType(field: EruptFieldModel): EditType {
         const type = field.eruptFieldJson.edit.type;
         if (type === EditType.TEXTAREA || type === EditType.HTML_EDITOR || type === EditType.CODE_EDITOR || type === EditType.PASSWORD
-            || type === EditType.COLOR) {
+            || type === EditType.COLOR || type === EditType.ICON) {
             return EditType.INPUT;
         }
         if (type === EditType.REFERENCE_TREE) {
