@@ -1,8 +1,9 @@
 import {Component, Inject} from '@angular/core';
 import {NzModalService} from "ng-zorro-antd/modal";
+import {ExceptionComponent} from "./exception.component";
 
 @Component({
-    standalone: false,
+    imports: [ExceptionComponent],
     selector: 'exception-403',
     template: `
         <erupt-exception status="403"/>`,

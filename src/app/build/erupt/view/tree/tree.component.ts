@@ -16,7 +16,7 @@ import {FormSize, Scene} from "../../model/erupt.enum";
 import {FormModalService} from "../../service/form-modal.service";
 import {LocalSettingsService} from "../../service/local-settings.service";
 import {PrintTypeComponent} from "../../components/print-type/print-type";
-import {cloneDeep} from "lodash";
+import {deepClone} from "@shared/util/erupt.util";
 import {canPrint} from "../../model/erupt.model";
 import {FlowModelComponent} from "../../components/flow-model/flow-model.component";
 
@@ -418,7 +418,7 @@ export class TreeComponent implements OnInit, OnDestroy {
         this.printLoading = true;
         this.dataService.queryEruptDataById(this.eruptBuildModel.eruptModel.eruptName, this.currentKey).subscribe(data => {
             this.printLoading = false;
-            const printBuildModel = cloneDeep(this.eruptBuildModel);
+            const printBuildModel = deepClone(this.eruptBuildModel);
             this.dataHandler.objectToEruptValue(data, printBuildModel);
             const modal = this.modal.create({
                 nzTitle: this.i18n.fanyi('print.preview'),

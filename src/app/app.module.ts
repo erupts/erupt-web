@@ -12,7 +12,6 @@ import {
 import {APP_INITIALIZER, Injectable, NgModule, provideZoneChangeDetection} from '@angular/core';
 import {Observable} from 'rxjs';
 import {BrowserModule} from '@angular/platform-browser';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {authSimpleInterceptor} from '@delon/auth';
 import {ShareTokenInterceptor} from './core/net/share-token.interceptor';
 
@@ -76,7 +75,6 @@ const APP_INIT_PROVIDES = [
     exports: [],
     imports: [
         BrowserModule,
-        BrowserAnimationsModule,
         HttpClientModule,
         GlobalConfigModule.forRoot(),
         CoreModule,

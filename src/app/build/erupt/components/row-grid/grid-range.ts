@@ -1,4 +1,5 @@
-import moment from "moment";
+import {format} from "date-fns";
+import {parseDate} from "@shared/util/date.util";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {DateEnum, EditType} from "../../model/erupt.enum";
 
@@ -54,16 +55,16 @@ const TRUE_WORDS = ["true", "1", "yes", "y", "on"];
 const FALSE_WORDS = ["false", "0", "no", "n", "off"];
 
 const DATE_FORMATS: Partial<Record<DateEnum, string>> = {
-    [DateEnum.DATE]: "YYYY-MM-DD",
-    [DateEnum.DATE_TIME]: "YYYY-MM-DD HH:mm:ss",
+    [DateEnum.DATE]: "yyyy-MM-dd",
+    [DateEnum.DATE_TIME]: "yyyy-MM-dd HH:mm:ss",
     [DateEnum.TIME]: "HH:mm:ss",
-    [DateEnum.MONTH]: "YYYY-MM",
-    [DateEnum.YEAR]: "YYYY"
+    [DateEnum.MONTH]: "yyyy-MM",
+    [DateEnum.YEAR]: "yyyy"
 };
 
 // the text forms a pasted date is read in, the strictest first
-const DATE_INPUTS = ["YYYY-MM-DD HH:mm:ss", "YYYY-MM-DD HH:mm", "YYYY-MM-DDTHH:mm:ss", "YYYY-MM-DD", "YYYY/MM/DD HH:mm:ss",
-    "YYYY/MM/DD HH:mm", "YYYY/MM/DD", "YYYY.MM.DD", "YYYYMMDD", "YYYY-MM", "YYYY/MM", "HH:mm:ss", "HH:mm", "YYYY"];
+const DATE_INPUTS = ["yyyy-MM-dd HH:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd", "yyyy/MM/dd HH:mm:ss",
+    "yyyy/MM/dd HH:mm", "yyyy/MM/dd", "yyyy.MM.dd", "yyyyMMdd", "yyyy-MM", "yyyy/MM", "HH:mm:ss", "HH:mm", "yyyy"];
 
 // Tab separated text with Excel's quoting: a cell holding a tab, a new line or a quote is quoted
 export function toTsv(rows: string[][]): string {
@@ -172,9 +173,9 @@ export function textToStored(text: string, field: EruptFieldModel, model: EruptF
         case EditType.TAGS:
             return trimmed.split(LIST_SEPARATORS).map(part => part.trim()).filter(part => part);
         case EditType.DATE: {
-            const format = DATE_FORMATS[edit.dateType?.type];
-            const date = moment(trimmed, DATE_INPUTS, true);
-            return format && date.isValid() ? date.format(format) : undefined;
+            const pattern = DATE_FORMATS[edit.dateType?.type];
+            const date = parseDate(trimmed, DATE_INPUTS);
+            return pattern && date ? format(date, pattern) : undefined;
         }
         case EditType.INPUT:
         case EditType.PASSWORD:

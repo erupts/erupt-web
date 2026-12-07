@@ -1,6 +1,7 @@
 import {Component, EventEmitter, Input, OnChanges, Output, SimpleChanges} from '@angular/core';
 import {STColumn} from "@shared/component/st";
-import moment from 'moment';
+import {format} from 'date-fns';
+import {toDate} from "@shared/util/date.util";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, TimelineMode, Vis} from "../../model/erupt.model";
 import {View} from "../../model/erupt-field.model";
@@ -20,8 +21,8 @@ interface TimelineField {
 interface TimelineEntry {
     pk: any;
     row: any;
-    // moment of the date field, null when the row has no date
-    time: moment.Moment | null;
+    // the date field, null when the row has no date
+    time: Date | null;
     label: string;
     color: string;
     title: string;
@@ -82,12 +83,12 @@ export class TimelineComponent implements OnChanges {
         const views = this.visibleViews();
         const entries: TimelineEntry[] = (this.data || []).map(row => {
             const raw = row[tv.dateField];
-            const time = raw ? moment(raw) : null;
+            const time = toDate(raw);
             const [titleView, ...rest] = views;
             return {
                 pk: row[pkCol],
                 row,
-                time: time?.isValid() ? time : null,
+                time,
                 // the day is the section heading, so an entry only carries its time of day
                 label: this.formatClock(raw, time),
                 color: (tv.colorField && row[tv.colorField]) || DEFAULT_COLOR,
@@ -102,15 +103,15 @@ export class TimelineComponent implements OnChanges {
             if (!a.time && !b.time) return 0;
             if (!a.time) return 1;
             if (!b.time) return -1;
-            return (a.time.valueOf() - b.time.valueOf()) * dir;
+            return (a.time.getTime() - b.time.getTime()) * dir;
         });
 
         this.days = [];
         let current: TimelineDay | null = null;
         for (const entry of entries) {
-            const key = entry.time ? entry.time.format('YYYY-MM-DD') : '';
+            const key = entry.time ? format(entry.time, 'yyyy-MM-dd') : '';
             if (!current || current.key !== key) {
-                current = {key, label: entry.time ? entry.time.format('YYYY-MM-DD') : '—', weekday: entry.time ? entry.time.format('dddd') : '', entries: []};
+                current = {key, label: key || '—', weekday: entry.time ? format(entry.time, 'EEEE') : '', entries: []};
                 this.days.push(current);
             }
             current.entries.push(entry);
@@ -148,10 +149,10 @@ export class TimelineComponent implements OnChanges {
     /**
      * The time of day of a date-time value; a plain date has none, the day heading says it all.
      */
-    private formatClock(raw: any, time: moment.Moment | null): string {
-        if (!time?.isValid()) return '';
-        const hasTime = typeof raw === 'string' ? /\d{1,2}:\d{2}/.test(raw) : !!(time.hours() || time.minutes());
-        return hasTime ? time.format('HH:mm') : '';
+    private formatClock(raw: any, time: Date | null): string {
+        if (!time) return '';
+        const hasTime = typeof raw === 'string' ? /\d{1,2}:\d{2}/.test(raw) : !!(time.getHours() || time.getMinutes());
+        return hasTime ? format(time, 'HH:mm') : '';
     }
 
     trackDay(_: number, day: TimelineDay) {

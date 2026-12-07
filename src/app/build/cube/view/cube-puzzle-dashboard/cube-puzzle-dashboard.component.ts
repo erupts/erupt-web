@@ -40,7 +40,7 @@ import {
 } from "../../model/screen.util";
 import {ScreenEditor} from "./screen-editor";
 import {BaseField, CubeMeta, FieldType} from "../../model/cube.model";
-import {cloneDeep} from "lodash";
+import {deepClone} from "@shared/util/erupt.util";
 import {CubePuzzleReport} from "../cube-puzzle-report/cube-puzzle-report";
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
 import {CubeOperator} from "../../model/cube-query.model";
@@ -500,14 +500,14 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
 
     copySelection() {
         if (this.selection.length) {
-            CubePuzzleDashboardComponent.clipboard = cloneDeep(this.selection);
+            CubePuzzleDashboardComponent.clipboard = deepClone(this.selection);
         }
     }
 
     /** Adds copies of the given reports, a little down and to the right, and selects them */
     paste(source: ReportDSL[] = CubePuzzleDashboardComponent.clipboard) {
         if (!source.length) return;
-        const copies: ReportDSL[] = cloneDeep(source);
+        const copies: ReportDSL[] = deepClone(source);
         // the copies of a group are a group of their own, not more members of the original
         const groups = new Map<string, string>();
         copies.forEach((it, i) => {
@@ -1360,7 +1360,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
             draggable: {...this.options.draggable, enabled: true},
             resizable: {...this.options.resizable, enabled: true}
         };
-        this.tempDsl = cloneDeep(this.dsl);
+        this.tempDsl = deepClone(this.dsl);
         this.applyLayout();
         this.watchHistory();
         this.markSaved();
@@ -1443,7 +1443,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         this.saving = true;
         this.cubeApiService.updateDsl(this.dashboard.id, this.dsl).subscribe({
             next: () => {
-                this.tempDsl = cloneDeep(this.dsl);
+                this.tempDsl = deepClone(this.dsl);
                 this.markSaved();
                 this.message.success(this.i18n.fanyi('cube.dashboard.saved'));
             },
@@ -1593,7 +1593,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         ref.getContentComponent().cubeMeta = this.cubeMeta;
         ref.getContentComponent().dashboard = this.dashboard;
         ref.getContentComponent().dsl = this.dsl;
-        ref.getContentComponent().report = cloneDeep(item);
+        ref.getContentComponent().report = deepClone(item);
     }
 
     addFilter() {
@@ -1693,7 +1693,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
                 theme: screen ? DashboardTheme.DARK : DashboardTheme.LIGHT,
                 autoRefreshInterval: 0,
                 gap: 12,
-                ...cloneDeep(this.dsl.settings),
+                ...deepClone(this.dsl.settings),
                 ...(screen ? {screen: {...SCREEN_DEFAULT, ...this.dsl.settings?.screen}} : {}),
             }
         };

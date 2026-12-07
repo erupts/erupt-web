@@ -3,7 +3,7 @@ import {DashboardDSL, FieldMapping, SubModelDSL} from '../../model/dashboard.mod
 import {BaseField, CubeMeta} from '../../model/cube.model';
 import {CubeApiService} from '../../service/cube-api.service';
 import {VL} from '../../../erupt/model/erupt-field.model';
-import {cloneDeep} from 'lodash';
+import {deepClone} from "@shared/util/erupt.util";
 
 @Component({
     selector: 'cube-puzzle-sub-model-config',
@@ -149,7 +149,7 @@ export class CubePuzzleSubModelConfig implements OnInit {
 
     startEdit(index: number) {
         this.editingIndex = index;
-        this.editForm = cloneDeep(this.subModels[index]);
+        this.editForm = deepClone(this.subModels[index]);
         this.editForm.source = this.src(this.editForm.source);
         this.editSubMeta = null;
         this.loadCubes(this.src(this.editForm.source));

@@ -3,7 +3,6 @@ import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
 import {AlainThemeModule} from '@delon/theme';
-import {NzAutocompleteModule} from 'ng-zorro-antd/auto-complete';
 import {NzAvatarModule} from 'ng-zorro-antd/avatar';
 import {NzBadgeModule} from 'ng-zorro-antd/badge';
 import {NzCardModule} from 'ng-zorro-antd/card';
@@ -79,7 +78,6 @@ const PASSPORT = [LayoutPassportComponent];
         AlainThemeModule.forChild(),
         NzDropDownModule,
         NzInputModule,
-        NzAutocompleteModule,
         NzGridModule,
         NzFormModule,
         NzSpinModule,

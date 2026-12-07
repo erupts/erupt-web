@@ -84,6 +84,51 @@
                                 "input": "src/styles/themes/compact-dark.less",
                                 "bundleName": "style.compact-dark",
                                 "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/brutalist.less",
+                                "bundleName": "skin.brutalist",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/liquid-glass.less",
+                                "bundleName": "skin.liquid-glass",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/workspace.less",
+                                "bundleName": "skin.workspace",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/classic.less",
+                                "bundleName": "skin.classic",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/material.less",
+                                "bundleName": "skin.material",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/polaris.less",
+                                "bundleName": "skin.polaris",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/linear.less",
+                                "bundleName": "skin.linear",
+                                "inject": false
+                            },
+                            {
+                                "input": "src/styles/themes/terminal.less",
+                                "bundleName": "skin.terminal",
+                                "inject": false
+                            },
+                            {
+                                "input": "node_modules/katex/dist/katex.min.css",
+                                "bundleName": "katex",
+                                "inject": false
                             }
                         ],
                         "scripts": [],
@@ -93,8 +138,6 @@
                             "ajv-formats",
                             "mockjs",
                             "extend",
-                            "moment",
-                            "print-js",
                             "lodash",
                             "html2canvas",
                             "size-sensor",
@@ -116,7 +159,7 @@
                             "dayjs/plugin/duration.js",
                             "markdown-it-link-attributes",
                             "markdown-it-task-lists",
-                            "markdown-it-katex",
+                            "@vscode/markdown-it-katex",
                             "vscode-languageserver-protocol",
                             "vscode-jsonrpc/lib/common/events.js",
                             "vscode-jsonrpc/lib/common/cancellation.js"
@@ -187,15 +230,6 @@
                     "builder": "@angular/build:extract-i18n",
                     "options": {
                         "buildTarget": "erupt:build"
-                    }
-                },
-                "lint": {
-                    "builder": "@angular-eslint/builder:lint",
-                    "options": {
-                        "lintFilePatterns": [
-                            "src/**/*.ts",
-                            "src/**/*.html"
-                        ]
                     }
                 }
             }

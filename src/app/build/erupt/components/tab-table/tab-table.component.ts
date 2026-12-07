@@ -42,6 +42,8 @@ export class TabTableComponent implements OnInit, OnChanges {
     // menu-bound ancestor erupt: set when this tab is nested inside another sub-form (e.g. MULTI_FORM)
     @Input() eruptParentName: string;
 
+    @Input() trail: string[];
+
     clientWidth = document.body.clientWidth;
 
     @HostListener("window:resize")
@@ -79,7 +81,8 @@ export class TabTableComponent implements OnInit, OnChanges {
     }
 
     ngOnInit() {
-        this.gridCapable = !!gridFields(this.tabErupt.eruptBuildModel.eruptModel);
+        // a field no cell holds (a nested sub-table, ...) is edited in the row's dialog
+        this.gridCapable = gridFields(this.tabErupt.eruptBuildModel.eruptModel, false).cells.length > 0;
         this.stConfig.stPage.front = true;
         let tabEdit = this.tabErupt.eruptFieldModel.eruptFieldJson.edit;
         if (tabEdit.$value) {

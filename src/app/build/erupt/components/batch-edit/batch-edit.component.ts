@@ -1,5 +1,5 @@
 import {Component, Input, OnInit} from "@angular/core";
-import {cloneDeep} from "lodash";
+import {deepClone} from "@shared/util/erupt.util";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {EditType, Scene} from "../../model/erupt.enum";
@@ -73,7 +73,7 @@ export class BatchEditComponent implements OnInit {
             this.model = null;
             return;
         }
-        const clone: EruptFieldModel = cloneDeep(field);
+        const clone: EruptFieldModel = deepClone(field);
         this.model = {
             eruptModel: {
                 ...this.eruptBuildModel.eruptModel,

@@ -25,6 +25,9 @@ import {
 } from "@ant-design/icons-angular/icons";
 import {NzCardModule} from 'ng-zorro-antd/card';
 import {SharedModule} from "@shared/shared.module";
+import {NzDatePickerModule} from "ng-zorro-antd/date-picker";
+import {NzColorPickerModule} from "ng-zorro-antd/color-picker";
+import {NzSliderModule} from "ng-zorro-antd/slider";
 import {CommonModule} from "@angular/common";
 import {CubeRoutingModule} from "./cube-routing.module";
 import {CubePuzzleDashboardComponent} from './view/cube-puzzle-dashboard/cube-puzzle-dashboard.component';
@@ -62,6 +65,9 @@ import {CubeScreenProps} from "./view/cube-screen-props/cube-screen-props";
     imports: [
         CubeReportModule,
         SharedModule,
+        NzDatePickerModule,
+        NzColorPickerModule,
+        NzSliderModule,
         CubeRoutingModule,
         CommonModule,
         Gridster,

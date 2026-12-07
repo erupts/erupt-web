@@ -2,6 +2,8 @@ import {NgModule} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {SharedModule} from '@shared/shared.module';
+import {NzAutocompleteModule} from "ng-zorro-antd/auto-complete";
+import {NzStatisticModule} from "ng-zorro-antd/statistic";
 import {AiDevRoutingModule} from './ai-dev-routing.module';
 import {PoolListComponent} from './view/pool-list/pool-list.component';
 import {PoolDetailComponent} from './view/pool-detail/pool-detail.component';
@@ -15,6 +17,8 @@ import {NzTimelineModule} from 'ng-zorro-antd/timeline';
         CommonModule,
         FormsModule,
         SharedModule,
+        NzAutocompleteModule,
+        NzStatisticModule,
         NzTimelineModule,
         AiDevRoutingModule
     ]
