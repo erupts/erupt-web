@@ -385,17 +385,17 @@
                                               (autoSearch)="ask(1, undefined, true)" [actions]="searchActions"/>
                                 <ng-template #searchActions>
                                     @if (saveViewShown) {
-                                        <button nz-button nzSize="small" (click)="saveView()"
+                                        <button nz-button type="button" nzSize="small" (click)="saveView()"
                                                 nz-tooltip [nzTooltipTitle]="(saveOverView ? 'table.view.save' : 'table.view.save_as')|translate">
                                             <i nz-icon nzType="save" nzTheme="outline"></i>{{ 'table.condition.save_view'|translate }}
                                         </button>
                                     }
-                                    <button nz-button nzSize="small" (click)="clearCondition()" id="erupt-btn-reset"
+                                    <button nz-button type="button" nzSize="small" (click)="clearCondition()" id="erupt-btn-reset"
                                             [disabled]="dataPage.querying">
                                         <i nz-icon nzType="undo" nzTheme="outline"></i>{{ 'table.reset'|translate }}
                                     </button>
                                     @if (eruptBuildModel.eruptModel.eruptJson.power.query) {
-                                        <button nz-button nzType="primary" nzSize="small" [nzLoading]="dataPage.querying"
+                                        <button nz-button type="button" nzType="primary" nzSize="small" [nzLoading]="dataPage.querying"
                                                 id="erupt-btn-query" (click)="ask()">
                                             <i nz-icon nzType="search" nzTheme="outline"></i>{{ 'table.query'|translate }}
                                         </button>
