@@ -6,9 +6,10 @@ import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
 import {STColumn} from "@shared/component/st";
 import {I18NService} from "@core";
-import moment from 'moment';
+import {addDays, addMonths, addWeeks, addYears, differenceInCalendarDays, endOfWeek, format, startOfDay, startOfWeek, startOfYear} from 'date-fns';
+import {parseDate, toDate} from "@shared/util/date.util";
 
-const DAY_KEY = 'YYYY-MM-DD';
+const DAY_KEY = 'yyyy-MM-dd';
 
 /**
  * One day column of the week view / one cell of the month view.
@@ -112,50 +113,49 @@ export class CalendarComponent implements OnChanges {
         for (const row of this.data || []) {
             const startVal = row[cv.dateField];
             if (!startVal) continue;
-            const start = moment(startVal).startOf('day');
-            const endVal = cv.endDateField ? row[cv.endDateField] : null;
-            const end = endVal ? moment(endVal).startOf('day') : start.clone();
-            const cur = start.clone();
-            while (cur.isSameOrBefore(end, 'day')) {
-                const key = cur.format(DAY_KEY);
+            const start = toDate(startVal);
+            if (!start) continue;
+            const end = toDate(cv.endDateField ? row[cv.endDateField] : null) ?? start;
+            for (let cur = startOfDay(start); differenceInCalendarDays(end, cur) >= 0; cur = addDays(cur, 1)) {
+                const key = format(cur, DAY_KEY);
                 if (!this.dateMap.has(key)) this.dateMap.set(key, []);
                 this.dateMap.get(key).push(row);
-                cur.add(1, 'day');
             }
         }
     }
 
     private buildWeek() {
-        const start = moment(this.current).startOf('week');
-        const todayKey = moment().format(DAY_KEY);
+        const start = startOfWeek(this.current);
+        const todayKey = format(new Date(), DAY_KEY);
         this.weekDays = [];
         for (let i = 0; i < 7; i++) {
-            const d = start.clone().add(i, 'day');
-            const key = d.format(DAY_KEY);
-            this.weekDays.push({key, date: d.toDate(), today: key === todayKey});
+            const d = addDays(start, i);
+            const key = format(d, DAY_KEY);
+            this.weekDays.push({key, date: d, today: key === todayKey});
         }
     }
 
     private buildYear() {
-        const year = moment(this.current).startOf('year');
-        const todayKey = moment().format(DAY_KEY);
+        const year = startOfYear(this.current);
+        const todayKey = format(new Date(), DAY_KEY);
         let max = 0;
         this.yearMonths = [];
         for (let m = 0; m < 12; m++) {
-            const first = year.clone().add(m, 'month');
-            const start = first.clone().startOf('week');
+            const first = addMonths(year, m);
+            const start = startOfWeek(first);
             const days: YearDay[] = [];
             let count = 0;
             // six rows of seven days always cover a month, whatever weekday it starts on
             for (let i = 0; i < 42; i++) {
-                const d = start.clone().add(i, 'day');
-                const key = d.format(DAY_KEY);
-                const events = d.month() === first.month() ? this.eventsOf(key) : [];
+                const d = addDays(start, i);
+                const key = format(d, DAY_KEY);
+                const inMonth = d.getMonth() === first.getMonth();
+                const events = inMonth ? this.eventsOf(key) : [];
                 count += events.length;
                 max = Math.max(max, events.length);
-                days.push({key, day: d.date(), inMonth: d.month() === first.month(), today: key === todayKey, count: events.length, color: events.length ? this.getEventColor(events[0]) : null});
+                days.push({key, day: d.getDate(), inMonth, today: key === todayKey, count: events.length, color: events.length ? this.getEventColor(events[0]) : null});
             }
-            this.yearMonths.push({key: first.format('YYYY-MM'), label: first.format('MMM'), date: first.toDate(), count, days});
+            this.yearMonths.push({key: format(first, 'yyyy-MM'), label: format(first, 'MMM'), date: first, count, days});
         }
         // heat is relative to the busiest day of the year
         for (const month of this.yearMonths) for (const day of month.days) day.heat = max ? day.count / max : 0;
@@ -175,8 +175,8 @@ export class CalendarComponent implements OnChanges {
     }
 
     shift(step: number) {
-        const unit = this.mode === CalendarMode.MONTH ? 'month' : this.mode === CalendarMode.WEEK ? 'week' : 'year';
-        this.current = moment(this.current).add(step, unit).toDate();
+        const add = this.mode === CalendarMode.MONTH ? addMonths : this.mode === CalendarMode.WEEK ? addWeeks : addYears;
+        this.current = add(this.current, step);
         this.buildWeek();
         this.buildYear();
     }
@@ -195,28 +195,25 @@ export class CalendarComponent implements OnChanges {
     }
 
     periodLabel(): string {
-        const m = moment(this.current);
+        const m = this.current;
         switch (this.mode) {
             case CalendarMode.MONTH:
-                return m.format('YYYY-MM');
-            case CalendarMode.WEEK: {
-                const s = m.clone().startOf('week');
-                const e = m.clone().endOf('week');
-                return s.format(DAY_KEY) + ' ~ ' + e.format(DAY_KEY);
-            }
+                return format(m, 'yyyy-MM');
+            case CalendarMode.WEEK:
+                return format(startOfWeek(m), DAY_KEY) + ' ~ ' + format(endOfWeek(m), DAY_KEY);
             default:
-                return m.format('YYYY');
+                return format(m, 'yyyy');
         }
     }
 
     // ── event lookup ─────────────────────────────────────────────────────
 
     dayKey(date: Date): string {
-        return moment(date).format(DAY_KEY);
+        return format(date, DAY_KEY);
     }
 
     dateOf(key: string): Date {
-        return moment(key, DAY_KEY).toDate();
+        return parseDate(key, DAY_KEY);
     }
 
     eventsOf(key: string): any[] {
@@ -272,7 +269,7 @@ export class CalendarComponent implements OnChanges {
         const toKey: string = event.container.data;
         if (fromKey === toKey) return;
         const row = event.item.data;
-        const delta = moment(toKey, DAY_KEY).diff(moment(fromKey, DAY_KEY), 'day');
+        const delta = differenceInCalendarDays(parseDate(toKey, DAY_KEY), parseDate(fromKey, DAY_KEY));
         this.moveRow(row, delta);
     }
 
@@ -299,8 +296,8 @@ export class CalendarComponent implements OnChanges {
     private shiftValue(value: any, deltaDays: number): string {
         const text = String(value);
         const hasTime = /\d{1,2}:\d{2}/.test(text);
-        const m = moment(value).add(deltaDays, 'day');
-        return hasTime ? m.format('YYYY-MM-DD HH:mm:ss') : m.format(DAY_KEY);
+        const moved = addDays(toDate(value), deltaDays);
+        return format(moved, hasTime ? 'yyyy-MM-dd HH:mm:ss' : DAY_KEY);
     }
 
 }

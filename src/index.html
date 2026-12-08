@@ -426,6 +426,44 @@
         _themeLink.rel = "stylesheet";
         _themeLink.disabled = true;
         document.head.appendChild(_themeLink);
+        // Skins: each is a lazy stylesheet (angular.json skin.<name>, inject:false) loaded
+        // while its <html> class is on. Its <link> sits just before the theme <link>, where
+        // the skins stood inside the main bundle: after the base styles, before the dark /
+        // compact bundle and the component styles. Several places set the class (the saved
+        // choice below, the site default, applySkin()), so the class itself is watched.
+        var _skinLink = document.createElement("link");
+        _skinLink.id = "site-skin-style";
+        _skinLink.rel = "stylesheet";
+        _skinLink.disabled = true;
+        document.head.insertBefore(_skinLink, _themeLink);
+        var _skinBundles = {
+            "brutalist-theme": "brutalist", "liquid-glass": "liquid-glass", "workspace": "workspace", "classic": "classic",
+            "material": "material", "polaris": "polaris", "linear": "linear", "terminal": "terminal"
+        };
+        var _syncSkinBundle = function () {
+            var cls = document.documentElement.classList;
+            var skin = Object.keys(_skinBundles).filter(function (c) { return cls.contains(c); })[0];
+            if (!skin) {
+                _skinLink.disabled = true;
+                return;
+            }
+            var href = "skin." + _skinBundles[skin] + ".css?_=" + __t__;
+            if (_skinLink.getAttribute("href") !== href) {
+                _skinLink.setAttribute("href", href);
+            }
+            _skinLink.disabled = false;
+        };
+        _syncSkinBundle();
+        new MutationObserver(_syncSkinBundle).observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
+        // A lazy stylesheet a feature loads once on first use (e.g. "katex"), appended to <head>
+        window.eruptLoadStyle = function (name) {
+            if (document.getElementById("lazy-style-" + name)) return;
+            var link = document.createElement("link");
+            link.id = "lazy-style-" + name;
+            link.rel = "stylesheet";
+            link.href = name + ".css?_=" + __t__;
+            document.head.appendChild(link);
+        };
         window.eruptSyncThemeBundles = function () {
             var cls = document.documentElement.classList;
             var dark = cls.contains("dark");

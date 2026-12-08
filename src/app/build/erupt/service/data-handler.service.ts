@@ -6,7 +6,7 @@ import {Injectable} from "@angular/core";
 import {EruptBuildModel} from "../model/erupt-build.model";
 import {DataService} from "@shared/service/data.service";
 import {DatePipe} from "@angular/common";
-import moment from 'moment';
+import {parseDate, WEEK_DATE_FNS, WEEK_DATE_PIPE} from "@shared/util/date.util";
 import {QueryCondition, QueryExpression} from "../model/erupt.vo";
 import {isNotNull} from "@shared/util/erupt.util";
 import {NzUploadFile} from "ng-zorro-antd/upload";
@@ -409,7 +409,7 @@ export class DataHandlerService {
                 format = "yyyy-MM";
                 break;
             case DateEnum.WEEK:
-                format = "yyyy-ww";
+                format = WEEK_DATE_PIPE;
                 break;
             case DateEnum.YEAR:
                 format = "yyyy";
@@ -694,16 +694,16 @@ export class DataHandlerService {
                                 edit.$value = object[field.fieldName];
                                 break;
                             case DateEnum.TIME:
-                                edit.$value = moment(object[field.fieldName], "HH:mm:ss").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "HH:mm:ss");
                                 break;
                             case DateEnum.WEEK:
-                                edit.$value = moment(object[field.fieldName], "yyyy-ww").toDate();
+                                edit.$value = parseDate(object[field.fieldName], WEEK_DATE_FNS);
                                 break;
                             case DateEnum.MONTH:
-                                edit.$value = moment(object[field.fieldName], "yyyy-MM").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "yyyy-MM");
                                 break;
                             case DateEnum.YEAR:
-                                edit.$value = moment(object[field.fieldName], "yyyy").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "yyyy");
                                 break;
                         }
                     }

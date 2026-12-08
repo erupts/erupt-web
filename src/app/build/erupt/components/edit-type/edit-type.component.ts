@@ -61,6 +61,9 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
 
     @Input() parentEruptName: string;
 
+    // the records this form is nested in, outermost first: titles the dialogs of its sub-tables
+    @Input() trail: string[];
+
     @Input() readonly: boolean = false;
 
     // Runs the form (linkage rules, change handlers, validation) without drawing it: the host

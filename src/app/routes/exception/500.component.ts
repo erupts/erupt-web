@@ -1,9 +1,10 @@
 import {Component, Inject} from '@angular/core';
 import {Router} from "@angular/router";
 import {NzModalService} from "ng-zorro-antd/modal";
+import {ExceptionComponent} from "./exception.component";
 
 @Component({
-    standalone: false,
+    imports: [ExceptionComponent],
     selector: 'exception-500',
     template: `
         <erupt-exception status="500" [message]="message"/>

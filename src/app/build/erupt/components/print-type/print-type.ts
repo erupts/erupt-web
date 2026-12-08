@@ -1,5 +1,6 @@
 import {Component, ElementRef, Input, OnInit} from "@angular/core";
 import {Router} from "@angular/router";
+import {WEEK_DATE_PIPE} from "@shared/util/date.util";
 import {MenuService} from "@delon/theme";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {AttachmentEnum, DateEnum, EditType, FormSize} from "../../model/erupt.enum";
@@ -200,7 +201,7 @@ export class PrintTypeComponent implements OnInit {
                         format = "yyyy-MM";
                         break;
                     case DateEnum.WEEK:
-                        format = "yyyy-ww";
+                        format = WEEK_DATE_PIPE;
                         break;
                     case DateEnum.YEAR:
                         format = "yyyy";

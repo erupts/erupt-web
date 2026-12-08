@@ -1,12 +1,12 @@
 import {Component, Input, OnChanges} from '@angular/core';
+import {loadHighlight} from "@shared/util/highlight.util";
 
 // one parser for the page, loaded with the first text that needs it
 let parser: Promise<any> | null = null;
 
 function markdownIt(): Promise<any> {
     if (!parser) {
-        parser = Promise.all([import('markdown-it'), import('highlight.js')]).then(([md, hl]) => {
-            const hljs = hl.default;
+        parser = Promise.all([import('markdown-it'), loadHighlight()]).then(([md, hljs]) => {
             return new md.default({
                 // agent output is untrusted: raw HTML in it stays text, never markup
                 html: false,

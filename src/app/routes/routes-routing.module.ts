@@ -5,9 +5,6 @@ import {environment} from '@env/environment';
 import {coreRouter} from './core.routes';
 import {LayoutPassportComponent} from "../layout/passport/passport.component";
 import {UserLoginComponent} from "../layout/passport/login/login.component";
-import {Exception403Component} from "./exception/403.component";
-import {Exception500Component} from "./exception/500.component";
-import {Exception404Component} from "./exception/404.component";
 import {FillComponent} from "./fill/fill.component";
 import {LayoutEruptComponent} from "../layout/erupt/erupt.component";
 import {UserTenantLoginComponent} from "../layout/passport/tenant-login/tenant-login.component";
@@ -40,9 +37,9 @@ const routes: Routes = [
         children: coreRouter
     },
     // Single page without layout wrapper
-    {path: "403", component: Exception403Component, data: {title: "403"}},
-    {path: "404", component: Exception404Component, data: {title: "404"}},
-    {path: "500", component: Exception500Component, data: {title: "500"}},
+    {path: "403", loadComponent: () => import("./exception/403.component").then(m => m.Exception403Component), data: {title: "403"}},
+    {path: "404", loadComponent: () => import("./exception/404.component").then(m => m.Exception404Component), data: {title: "404"}},
+    {path: "500", loadComponent: () => import("./exception/500.component").then(m => m.Exception500Component), data: {title: "500"}},
     {path: "**", redirectTo: ""}
 ];
 

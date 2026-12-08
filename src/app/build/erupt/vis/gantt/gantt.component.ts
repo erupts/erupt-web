@@ -16,7 +16,8 @@ import {
 import {SharedModule} from "@shared/shared.module";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, Vis} from "../../model/erupt.model";
-import moment from 'moment';
+import {format} from 'date-fns';
+import {toDate} from "@shared/util/date.util";
 import {lastValueFrom} from "rxjs";
 import {EruptField} from "../../model/erupt-field.model";
 import {STColumn} from "@shared/component/st";
@@ -140,8 +141,8 @@ export class GanttComponent implements OnChanges, OnInit {
     }
 
     dragEnded(e: GanttDragEvent) {
-        let start = moment(Number(e.item.start) * 1000).format('YYYY-MM-DD[T]00:00:00.SSS');
-        let end = moment(Number(e.item.end) * 1000).format('YYYY-MM-DD[T]23:59:59.SSS');
+        let start = format(Number(e.item.start) * 1000, "yyyy-MM-dd'T'00:00:00.SSS");
+        let end = format(Number(e.item.end) * 1000, "yyyy-MM-dd'T'23:59:59.SSS");
         this.dataService.updateGanttDate(this.eruptBuildModel.eruptModel.eruptName, this.vis.code, e.item.id, start, end).subscribe(res => {
             for (let datum of this.data) {
                 if (datum[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol] == e.item.id) {
@@ -483,14 +484,7 @@ export class GanttComponent implements OnChanges, OnInit {
     }
 
     private parseDate(dateValue: any): number {
-        if (!dateValue) {
-            return null;
-        }
-        const momentDate = moment(dateValue);
-        if (!momentDate.isValid()) {
-            return null;
-        }
-        return momentDate.valueOf();
+        return toDate(dateValue)?.getTime() ?? null;
     }
 
     protected readonly FieldVisibility = FieldVisibility;

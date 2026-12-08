@@ -67,7 +67,8 @@ import {STColumn, STComponent} from "@shared/component/st";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {CubeDrillDetailComponent} from "../cube-drill-detail/cube-drill-detail.component";
 import {forkJoin} from "rxjs";
-import moment from 'moment';
+import {addMonths} from 'date-fns';
+import {localDateTime, toDate} from "@shared/util/date.util";
 import {finalize} from "rxjs/operators";
 
 echarts.use([MapChart, TooltipComponent, VisualMapComponent, CanvasRenderer]);
@@ -1561,8 +1562,8 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
     // A date of a filter moved by months and written as it came: the filter's own local text (no zone), which the
     // backend binds as it is, or a Date when it was picked by hand. A Date for a text would be sent in UTC
     private shiftDateByMonths(date: any, months: number): Date | string {
-        const moved = moment(date).add(months, 'month');
-        return typeof date === 'string' ? moved.format('YYYY-MM-DDTHH:mm:ss') : moved.toDate();
+        const moved = addMonths(toDate(date), months);
+        return typeof date === 'string' ? localDateTime(moved) : moved;
     }
 
     protected readonly DashboardTheme = DashboardTheme;

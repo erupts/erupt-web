@@ -3,6 +3,9 @@ import {CommonModule} from '@angular/common';
 
 import {BiRoutingModule} from './bi-routing.module';
 import {SharedModule} from "@shared/shared.module";
+import {NzDatePickerModule} from "ng-zorro-antd/date-picker";
+import {NzTreeModule} from "ng-zorro-antd/tree";
+import {NzTimePickerModule} from "ng-zorro-antd/time-picker";
 import {DimensionComponent} from './dimension/dimension.component';
 import {BiDataService} from "./service/data.service";
 import {ChartComponent} from './chart/chart.component';
@@ -30,6 +33,9 @@ import {ReferenceTableComponent} from './components/reference-table/reference-ta
         CommonModule,
         BiRoutingModule,
         SharedModule,
+        NzDatePickerModule,
+        NzTreeModule,
+        NzTimePickerModule,
         NzResultModule,
         NzEmptyModule,
         NzStatisticModule,

@@ -3,7 +3,7 @@ import {Bi, Dimension, DimType} from "../model/bi.model";
 import {colRules} from "@shared/model/util.model";
 import {ReferenceComponent} from "../components/reference/reference.component";
 import {PresetRanges} from "ng-zorro-antd/date-picker";
-import moment from 'moment';
+import {quickDateRanges} from "@shared/util/date.util";
 import {DatePipe} from "@angular/common";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {I18NService} from "@core";
@@ -34,34 +34,7 @@ export class DimensionComponent implements OnInit {
     }
 
     ngOnInit() {
-        const fmt = (d: moment.Moment, time: string) =>
-            d.format(`YYYY-MM-DD`) + `T${time}`;
-        this.dateRanges = <any>{
-            [this.i18n.fanyi("global.today")]: [
-                fmt(moment(), '00:00:00'),
-                fmt(moment(), '23:59:59')
-            ],
-            [this.i18n.fanyi("global.yesterday")]: [
-                fmt(moment().subtract(1, 'day'), '00:00:00'),
-                fmt(moment().subtract(1, 'day'), '23:59:59')
-            ],
-            [this.i18n.fanyi("global.date.last_7_day")]: [
-                fmt(moment().subtract(7, 'day'), '00:00:00'),
-                fmt(moment(), '23:59:59')
-            ],
-            [this.i18n.fanyi("global.date.last_30_day")]: [
-                fmt(moment().subtract(30, 'day'), '00:00:00'),
-                fmt(moment(), '23:59:59')
-            ],
-            [this.i18n.fanyi("global.date.this_month")]: [
-                fmt(moment().startOf('month'), '00:00:00'),
-                fmt(moment(), '23:59:59')
-            ],
-            [this.i18n.fanyi("global.date.last_month")]: [
-                fmt(moment().subtract(1, 'month').startOf('month'), '00:00:00'),
-                fmt(moment().subtract(1, 'month').endOf('month'), '23:59:59')
-            ],
-        };
+        this.dateRanges = <any>quickDateRanges(key => this.i18n.fanyi(key));
     }
 
     enterEvent(event) {

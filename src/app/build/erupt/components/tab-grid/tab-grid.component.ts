@@ -9,7 +9,7 @@ import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {RowGridComponent} from "../row-grid/row-grid.component";
 import {I18NService} from "@core";
 import {NzModalService} from "ng-zorro-antd/modal";
-import {buildTemplate, cloneBuild, GridFields, gridFields, stripPk, SubRow} from "../../util/sub-row.util";
+import {buildTemplate, cloneBuild, GridFields, gridFields, rowLabel, stripPk, SubRow, trailTitle} from "../../util/sub-row.util";
 
 /**
  * TAB_TABLE_ADD as an editable grid: rows are typed straight into the table (RowGridComponent)
@@ -33,6 +33,9 @@ export class TabGridComponent implements OnInit, DoCheck {
 
     // menu-bound ancestor erupt: set when this grid is nested inside another sub-form
     @Input() eruptParentName: string;
+
+    // the records the parent form is nested in; none for the top form, whose own record starts it
+    @Input() trail: string[];
 
     @ViewChild("grid", {static: true}) grid: RowGridComponent;
 
@@ -86,7 +89,7 @@ export class TabGridComponent implements OnInit, DoCheck {
 
     ngOnInit() {
         this.template = buildTemplate(this.tabErupt.eruptBuildModel);
-        this.fields = gridFields(this.tabErupt.eruptBuildModel.eruptModel) || this.fields;
+        this.fields = gridFields(this.tabErupt.eruptBuildModel.eruptModel, false);
         this.syncFromValue();
         this.loadInitValue();
     }
@@ -115,13 +118,16 @@ export class TabGridComponent implements OnInit, DoCheck {
     editRow(row: SubRow) {
         const build = cloneBuild(this.template);
         this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(row.build), build);
+        const index = this.rows.indexOf(row);
+        // the top record by its label (its own dialog names the model), a row by its field and label: "O-1 › Lines L1"
+        const trail = [...(this.trail || [rowLabel(this.eruptBuildModel)]), this.edit.title + " " + rowLabel(build, index)];
         const ref = this.modal.create({
             nzWrapClassName: "modal-lg",
             nzDraggable: true,
             nzStyle: {top: "20px"},
             nzMaskClosable: false,
             nzKeyboard: false,
-            nzTitle: this.i18n.fanyi("global.editor") + " #" + (this.rows.indexOf(row) + 1),
+            nzTitle: this.i18n.fanyi("global.editor") + ": " + trailTitle(trail),
             nzContent: EditTypeComponent,
             nzOnOk: () => {
                 if (!ref.getContentComponent().eruptEditValidate()) {
@@ -135,7 +141,8 @@ export class TabGridComponent implements OnInit, DoCheck {
             col: colRules[3],
             eruptBuildModel: build,
             mode: row.pk == null ? Scene.ADD : Scene.EDIT,
-            parentEruptName: this.anchorEruptName
+            parentEruptName: this.anchorEruptName,
+            trail: trail
         });
     }
 

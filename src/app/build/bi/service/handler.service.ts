@@ -1,6 +1,7 @@
 import {Inject, Injectable} from '@angular/core';
 import {Bi, DimType} from "../model/bi.model";
 import {DatePipe} from "@angular/common";
+import {WEEK_DATE_PIPE} from "@shared/util/date.util";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {I18NService} from "@core";
 
@@ -53,7 +54,7 @@ export class HandlerService {
                         val = this.datePipe.transform(val, "yyyy-MM");
                         break;
                     case DimType.WEEK:
-                        val = this.datePipe.transform(val, "yyyy-ww");
+                        val = this.datePipe.transform(val, WEEK_DATE_PIPE);
                         break;
                 }
             }

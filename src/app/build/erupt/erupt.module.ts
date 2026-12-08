@@ -1,6 +1,16 @@
 import {NgModule} from "@angular/core";
 import {CommonModule} from "@angular/common";
 import {SharedModule} from "@shared/shared.module";
+import {NzDatePickerModule} from "ng-zorro-antd/date-picker";
+import {NzTreeModule} from "ng-zorro-antd/tree";
+import {NzTimePickerModule} from "ng-zorro-antd/time-picker";
+import {NzColorPickerModule} from "ng-zorro-antd/color-picker";
+import {NzTransferModule} from "ng-zorro-antd/transfer";
+import {NzSliderModule} from "ng-zorro-antd/slider";
+import {NzAutocompleteModule} from "ng-zorro-antd/auto-complete";
+import {NzCarouselModule} from "ng-zorro-antd/carousel";
+import {NzMentionModule} from "ng-zorro-antd/mention";
+import {NzCollapseModule} from "ng-zorro-antd/collapse";
 import {NzAffixModule} from "ng-zorro-antd/affix";
 import {HttpClientModule} from "@angular/common/http";
 import {DragDropModule} from "@angular/cdk/drag-drop";
@@ -91,6 +101,16 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         NzResizableModule,
         CommonModule,
         SharedModule,
+        NzDatePickerModule,
+        NzTreeModule,
+        NzTimePickerModule,
+        NzColorPickerModule,
+        NzTransferModule,
+        NzSliderModule,
+        NzAutocompleteModule,
+        NzCarouselModule,
+        NzMentionModule,
+        NzCollapseModule,
         HttpClientModule,
         EruptRoutingModule,
         DragDropModule,

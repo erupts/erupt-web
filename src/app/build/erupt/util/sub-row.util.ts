@@ -152,3 +152,20 @@ export function stripPk(data: any, build: EruptBuildModel) {
         }
     }
 }
+
+// What names a record in a dialog title: its first filled single-line text field, else "#index"
+export function rowLabel(build: EruptBuildModel, index?: number): string {
+    for (const field of build.eruptModel.eruptFieldModels) {
+        const edit = field.eruptFieldJson.edit;
+        if (edit && edit.title && edit.show !== false && [EditType.INPUT, EditType.AUTO_COMPLETE, EditType.NUMBER].includes(edit.type)
+            && edit.$value != null && edit.$value !== "") {
+            return String(edit.$value);
+        }
+    }
+    return index == null ? "" : "#" + (index + 1);
+}
+
+// the records a nested dialog sits in, outermost first, e.g. "Order O-1 › Line L1"
+export function trailTitle(trail: string[]): string {
+    return trail.filter(t => !!t).join(" › ");
+}

@@ -18,6 +18,9 @@ import {RestPath} from "../../model/erupt.enum";
 import {DA_SERVICE_TOKEN, ITokenService} from "@delon/auth";
 import {LazyService} from "@delon/util";
 
+// Vditor's bundle, run once per page however many editors ask for it
+let vditorScript: Promise<void> | null = null;
+
 @Component({
     standalone: false,
     selector: 'erupt-markdown',
@@ -116,7 +119,7 @@ export class MarkdownComponent implements OnInit, AfterViewInit, DoCheck, OnDest
         // Script and stylesheet ride together: the css is no longer in the global
         // bundle, so it must land before the editor paints.
         Promise.all([
-            this.lazy.loadScript(`${this.cdnPath}/dist/index.min.js`),
+            this.loadUmdAsGlobal(`${this.cdnPath}/dist/index.min.js`),
             this.lazy.loadStyle(`${this.cdnPath}/dist/index.css`)
         ]).then(() => this.waitForVditorGlobal()).then(ctor => {
             if (this.destroyed) {
@@ -128,6 +131,22 @@ export class MarkdownComponent implements OnInit, AfterViewInit, DoCheck, OnDest
             this.editorError = true;
             console.error('Failed to load Vditor:', error);
         });
+    }
+
+    /**
+     * Vditor's UMD wrapper registers itself as an anonymous AMD module whenever an AMD loader
+     * owns window.define when it runs (monaco's does once a code editor is on the page, and it
+     * can arrive while Vditor is still downloading), and then never sets window.Vditor.
+     * So the bundle runs with define / exports / module shadowed, which leaves it only the global branch.
+     */
+    private loadUmdAsGlobal(src: string): Promise<void> {
+        return vditorScript ??= fetch(src)
+            .then(res => res.ok ? res.text() : Promise.reject(new Error(`${res.status} ${src}`)))
+            .then(code => new Function('define', 'exports', 'module', code).call(window))
+            .catch(error => {
+                vditorScript = null;
+                throw error;
+            });
     }
 
     /**

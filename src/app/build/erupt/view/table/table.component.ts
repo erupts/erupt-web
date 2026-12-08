@@ -17,7 +17,7 @@ import {FormAction, FormModalService, FormNavigator} from "../../service/form-mo
 import {RecordCommentComponent} from "../../components/record-comment/record-comment.component";
 import {RecordRevisionComponent} from "../../components/record-revision/record-revision.component";
 import {EruptBuildModel} from "../../model/erupt-build.model";
-import {cloneDeep} from "lodash";
+import {deepClone} from "@shared/util/erupt.util";
 import {
     EditType,
     FormSize,
@@ -797,7 +797,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 this.operatorSlots = 0;
                 this.flow.load(this.eruptBuildModel);
                 this.buildTableConfig();
-                this.searchErupt = <EruptModel>cloneDeep(this.eruptBuildModel.eruptModel);
+                this.searchErupt = <EruptModel>deepClone(this.eruptBuildModel.eruptModel);
                 for (let fieldModel of this.searchErupt.eruptFieldModels) {
                     let edit = fieldModel.eruptFieldJson.edit;
                     // the header scope decides a bound field, so it is not searched here too
@@ -2348,7 +2348,7 @@ export class TableComponent implements OnInit, OnDestroy {
             return false;
         }
         // the editor is the very same component the row form uses, fed a one-field model
-        const clone: EruptFieldModel = cloneDeep(field);
+        const clone: EruptFieldModel = deepClone(field);
         this.cellEditModel = {
             eruptModel: {
                 ...this.eruptBuildModel.eruptModel,
@@ -2389,7 +2389,7 @@ export class TableComponent implements OnInit, OnDestroy {
         }
         const id = item[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol];
         // the picker writes its selection onto the field it is handed, so it gets a blank clone
-        const clone: EruptFieldModel = cloneDeep(field);
+        const clone: EruptFieldModel = deepClone(field);
         clone.eruptFieldJson.edit.$value = null;
         clone.eruptFieldJson.edit.$tempValue = null;
         if (clone.eruptFieldJson.edit.type === EditType.REFERENCE_TREE) {
@@ -3150,7 +3150,7 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     private openBuiltinPrintModal(data: any) {
-        const printBuildModel = cloneDeep(this.eruptBuildModel);
+        const printBuildModel = deepClone(this.eruptBuildModel);
         this.dataHandler.objectToEruptValue(data, printBuildModel);
         const modal = this.modal.create({
             nzTitle: this.i18n.fanyi("print.preview"),
