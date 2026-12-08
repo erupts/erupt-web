@@ -12,11 +12,10 @@
         @for (vl of eruptField.componentValue; track vl.value) {
           <nz-col nzSpan="4">
             <label nz-checkbox nz-tooltip [nzDisabled]="readonly||vl.disable"
-              [style.color]="!vl.disable && vl.color"
               [nzTooltipTitle]="vl.desc"
               [nzChecked]="includes(this.eruptField.eruptFieldJson.edit.$value, vl.value)"
               (nzCheckedChange)="onCheckChange(vl.value, $event)">
-              {{ vl.label }}
+              @if (vl.color) {<span class="erupt-choice-dot" [style.background]="vl.color"></span>}{{ vl.label }}
             </label>
           </nz-col>
         }
@@ -30,17 +29,21 @@
   @case (multiChoiceEnum.SELECT) {
     <nz-select [(ngModel)]="this.eruptField.eruptFieldJson.edit.$value" [nzSize]="size" nzMode="multiple"
       style="width:100%" [nzOptionOverflowSize]="8" [nzMaxMultipleCount]="999"
-      class="multi-choice-select">
+      [nzCustomTemplate]="picked" class="multi-choice-select">
       @for (vl of eruptField.componentValue; track vl.value) {
         <nz-option [nzLabel]="vl.label"
           [nzDisabled]="readonly||vl.disable" nzCustomContent
-          [nzValue]="isNumeric(vl.value)?parseInt(vl.value):vl.value"
-          [attr.data-color]="vl.color">
-          <div nz-tooltip [nzTooltipPlacement]="'left'" [nzTooltipTitle]="vl.desc"
-            [style.color]="!vl.disable && vl.color">{{ vl.label }}
+          [nzValue]="isNumeric(vl.value)?parseInt(vl.value):vl.value">
+          <div nz-tooltip [nzTooltipPlacement]="'left'" [nzTooltipTitle]="vl.desc">
+            @if (vl.color) {<span class="erupt-choice-dot" [style.background]="vl.color"></span>}{{ vl.label }}
           </div>
         </nz-option>
       }
     </nz-select>
   }
 }
+
+<!-- a picked value: the dot of its colour before the label -->
+<ng-template #picked let-selected>
+  @if (getValueColor(selected.nzValue); as c) {<span class="erupt-choice-dot" [style.background]="c"></span>}{{ selected.nzLabel }}
+</ng-template>

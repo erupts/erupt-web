@@ -4,7 +4,7 @@ import {MenuService} from "@delon/theme";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
 import {NzModalRef} from "ng-zorro-antd/modal";
 import {I18NService} from "@core";
-import {MenuTypeEnum, MenuVo} from "@shared/model/erupt-menu";
+import {menuLink, MenuTypeEnum, MenuVo} from "@shared/model/erupt-menu";
 import {generateMenuPath} from "@shared/util/erupt.util";
 import {RecentMenus} from "@shared/util/recent-menu.util";
 import {MenuComponent} from "../../menu/menu.component";
@@ -219,7 +219,7 @@ export class HeaderSearchComponent implements AfterViewInit {
 
     private menuItems(kw: string): PaletteItem[] {
         return this.menus
-            .filter(m => m.type !== MenuTypeEnum.button && m.type !== MenuTypeEnum.api && m.value)
+            .filter(m => m.type !== MenuTypeEnum.button && m.type !== MenuTypeEnum.api && (m.value || m.type === MenuTypeEnum.tabs))
             .filter(m => (m.name || '').toLowerCase().includes(kw) || String(m.value).toLowerCase().includes(kw))
             .slice(0, MENU_LIMIT)
             .map(m => ({
@@ -227,7 +227,7 @@ export class HeaderSearchComponent implements AfterViewInit {
                 label: m.name,
                 hint: this.parents(m),
                 iconClass: m.icon || undefined,
-                run: () => this.router.navigateByUrl(generateMenuPath(m.type, m.value))
+                run: () => this.router.navigateByUrl(menuLink(m, this.menus, generateMenuPath))
             }));
     }
 

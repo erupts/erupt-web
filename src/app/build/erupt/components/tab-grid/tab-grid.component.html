@@ -1,11 +1,20 @@
 <!-- the look and the keys of the sheet view: the rows differ only in where they are saved (with the parent record) -->
 <erupt-row-grid #grid [rows]="pagedRows" [offset]="pageOffset" [fields]="fields"
                 [parentEruptName]="anchorEruptName" [operation]="operation" [operationWidth]="96"
-                [widthKey]="widthKey"
+                [widthKey]="widthKey" [rowClass]="openMark"
+                [selectable]="true" (selection)="selected = $event"
+                [rangeEdit]="true" [addRows]="addRows" [dropRows]="dropRows"
                 (rowEdit)="editRow($event)" (enterLast)="enterLast($event)">
-    <a class="row-grid-add" [class.row-grid-add-off]="adding" (click)="addRow()">
-        <span nz-icon [nzType]="adding ? 'loading' : 'plus'" nzTheme="outline"></span>{{ 'global.new' | translate }}
-    </a>
+    <div class="tab-grid-foot">
+        <a class="row-grid-add" [class.row-grid-add-off]="adding" (click)="addRow()">
+            <span nz-icon [nzType]="adding ? 'loading' : 'plus'" nzTheme="outline"></span>{{ 'global.new' | translate }}
+        </a>
+        @if (selected.length) {
+            <a class="row-grid-add tab-grid-drop" (click)="removeSelected()">
+                <span nz-icon nzType="delete" nzTheme="outline"></span>{{ 'global.delete' | translate }} ({{ selected.length }})
+            </a>
+        }
+    </div>
 </erupt-row-grid>
 <ng-template #operation let-row let-index="index">
     <span class="tab-grid-ops">
@@ -25,7 +34,7 @@
 </ng-template>
 @if (rows.length > pageSize) {
     <div class="tab-grid-pagination">
-        <nz-pagination [(nzPageIndex)]="pageIndex"
+        <nz-pagination [nzPageIndex]="pageIndex" (nzPageIndexChange)="turn($event)"
                        [nzTotal]="rows.length" [nzPageSize]="pageSize" nzSize="small"></nz-pagination>
     </div>
 }

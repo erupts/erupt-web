@@ -1,4 +1,4 @@
-<div nz-row [nzGutter]="16">
+<div nz-row [nzGutter]="16" [attr.data-erupt]="eruptModel?.eruptName">
     @if (formSteps && !headless) {
         <div style="width: 100%; padding: 8px 8px 24px">
             <nz-steps [nzCurrent]="currentStep" nzSize="small" (nzIndexChange)="stepJumpTo($event)">
@@ -224,7 +224,7 @@
         <!-- Shared field renderer: used by both the main loop and GROUP panels -->
         <ng-template #fieldRenderer let-field>
             <!-- display: contents keeps the column a direct child of the row; carries a server refusal to the control -->
-            <div class="erupt-field" [class.erupt-field-invalid]="fieldError(field)"
+            <div class="erupt-field" [attr.data-field]="field.fieldName" [attr.data-field-title]="field.eruptFieldJson.edit.title" [class.erupt-field-invalid]="fieldError(field)"
                  [style.--erupt-field-error]="fieldErrorCss(field)">
                 @switch (field.eruptFieldJson.edit.type) {
                     @case (editType.INPUT) {
@@ -751,11 +751,14 @@
     </form>
 
     @if (tabErupts.length && !headless && (!formSteps || currentStep === steps.length - 1)) {
-        <nz-tabs class="erupt-tab-panel">
+        <nz-tabs class="erupt-tab-panel" [(nzSelectedIndex)]="tabIndex">
             @for (item of tabErupts; track item) {
                 @if (eruptModel.eruptFieldModelMap.get(item.key).eruptFieldJson.edit.show && !isHidden(eruptModel.eruptFieldModelMap.get(item.key))) {
                     <nz-tab [nzTitle]="tabTitle"
                     >
+                      <!-- the field the tab holds, for whoever points at something in it -->
+                      <div style="display: contents" [attr.data-field]="item.key"
+                           [attr.data-field-title]="eruptModel.eruptFieldModelMap.get(item.key).eruptFieldJson.edit.title">
                         @switch (eruptModel.eruptFieldModelMap.get(item.key).eruptFieldJson.edit.type) {
                             @case (editType.TAB_TABLE_ADD) {
                                 <tab-table [onlyRead]="isReadonly(eruptModel.eruptFieldModelMap.get(item.key))"
@@ -779,6 +782,7 @@
                                 ></erupt-tab-tree>
                             }
                         }
+                      </div>
                     </nz-tab>
                 }
                 <ng-template #tabTitle>

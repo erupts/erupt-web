@@ -1,15 +1,48 @@
 <!-- In side-panel mode the left edge is draggable (nz-resizable); the body delta is translated
      to the modal width by FormModalService. -->
-<div class="erupt-form-body" nz-resizable nzBounds="window" [nzMinWidth]="320"
+<div class="erupt-form-body" [attr.data-record]="id" nz-resizable nzBounds="window" [nzMinWidth]="320"
      [nzDisabled]="panelMode === FormPanelMode.FULL" (nzResizeStart)="onPanelResizeStart($event)" (nzResize)="onPanelResize($event)">
   @if (panelMode !== FormPanelMode.FULL) {
     <nz-resize-handles [nzDirections]="panelMode === FormPanelMode.SIDE ? SIDE_HANDLES : CENTER_HANDLES"></nz-resize-handles>
   }
   @if (eruptBuildModel!=null) {
-    <nz-spin [nzSpinning]="loading">
-      <erupt-edit-type [loading]="loading" #eruptEdit [eruptBuildModel]="eruptBuildModel" [readonly]="readonly"
-      [mode]="behavior" [size]="size"></erupt-edit-type>
-    </nz-spin>
+    <!-- The record form, then a column per sub row opened from a grid, each right of the form it
+         was opened from. Every column stays alive while it is open, since it writes back into a
+         grid of the one before it. Past the room of the dialog the row of panels scrolls sideways;
+         the trail leads to each one, and each panel's right edge drags its width. -->
+    @if (sub.columns.length) {
+      <div class="erupt-form-trail">
+        @for (seg of sub.columns[sub.columns.length - 1].trail; track $index; let i = $index; let last = $last) {
+          <a [class.erupt-form-trail__current]="last" (click)="revealPanel(i)">{{seg}}</a>
+          @if (!last) {
+            <span class="erupt-form-trail__sep">›</span>
+          }
+        }
+      </div>
+    }
+    <div class="erupt-form-panels" #panels [class.erupt-form-panels--columns]="sub.columns.length > 0">
+      <div class="erupt-form-panel" [style.flex]="panelFlex(0)">
+        <nz-spin [nzSpinning]="loading">
+          <erupt-edit-type [loading]="loading" #eruptEdit [eruptBuildModel]="eruptBuildModel" [readonly]="readonly"
+          [mode]="behavior" [size]="size" [col]="panelCol(0)" [tab]="tab"></erupt-edit-type>
+        </nz-spin>
+      </div>
+      @if (sub.columns.length) {
+        <div class="erupt-form-grip" (pointerdown)="resizePanel($event, 0)" (dblclick)="resetPanel(0)"></div>
+      }
+      @for (column of sub.columns; track column; let i = $index) {
+        <div class="erupt-form-panel erupt-form-panel--column" [style.flex]="panelFlex(i + 1)">
+          <div class="erupt-form-panel__head">
+            <span class="erupt-form-panel__title">{{column.trail[column.trail.length - 1]}}</span>
+            <button nz-button nzSize="small" (click)="dropColumns(i)">{{'global.cancel' | translate}}</button>
+            <button nz-button nzSize="small" nzType="primary" (click)="closeColumns(i)">{{'global.ok' | translate}}</button>
+          </div>
+          <erupt-edit-type #columnForm [eruptBuildModel]="column.build" [mode]="column.mode" [size]="size"
+                           [col]="panelCol(i + 1)" [parentEruptName]="column.parentEruptName" [trail]="column.trail"></erupt-edit-type>
+        </div>
+        <div class="erupt-form-grip" (pointerdown)="resizePanel($event, i + 1)" (dblclick)="resetPanel(i + 1)"></div>
+      }
+    </div>
   }
 </div>
 
@@ -23,7 +56,7 @@
   } @else {
     <button nz-button (click)="modalRef.triggerCancel()"
             [nzLoading]="modalRef.getConfig().nzCancelLoading">{{'global.cancel' | translate}}</button>
-    <button nz-button nzType="primary" (click)="modalRef.triggerOk()"
+    <button nz-button nzType="primary" (click)="beforeFooter() && modalRef.triggerOk()"
             [nzLoading]="modalRef.getConfig().nzOkLoading">{{okText || ('global.ok' | translate)}}</button>
   }
 </ng-template>

@@ -373,20 +373,10 @@
             border-radius: @float-radius;
         }
 
-        // draggable (layout-ai-float); "move" would read as a canvas tool
+        // the AI tab (layout-ai-float, an .erupt-edge-tab): icon only, a touch larger
         .ai-float {
-            cursor: grab;
-
-            &.cdk-drag-dragging {
-                cursor: grabbing;
-                transition: none;
-            }
-        }
-
-        // The AI entry owns the corner; back-to-top stacks above it
-        layout-ai-float:has(.ant-float-btn) ~ nz-float-button-top,
-        layout-ai-float:has(.ant-float-btn) ~ nz-float-button-top .ant-float-btn {
-            bottom: 84px;
+            padding: 8px 6px;
+            font-size: 16px;
         }
 
         .alain-default__nav-item, .alain-default__nav nz-badge {

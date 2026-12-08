@@ -31,6 +31,17 @@
             border-bottom-color: var(--ant-border-color-split) !important;
         }
 
+        // the frame is the table's edge: the outermost cells draw no second line along it
+        .ant-table-thead > tr > th:last-child,
+        .ant-table-thead > tr > th:has(+ .ant-table-cell-scrollbar),
+        .ant-table-tbody > tr > td:last-child {
+            border-right: 0 !important;
+        }
+
+        .ant-table-tbody > tr:last-child > td {
+            border-bottom: 0 !important;
+        }
+
         // The column of checkboxes shows the number of the row, as the sheet does (st hands it
         // over as data-no); the checkbox takes its place while the row is pointed at or checked.
         // Where nothing can point (touch), the checkbox stays.

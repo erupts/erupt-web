@@ -1,4 +1,4 @@
-import {Component, DoCheck, Inject, Input, OnInit, ViewChild} from "@angular/core";
+import {Component, DoCheck, Inject, Input, OnInit, Optional, ViewChild} from "@angular/core";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {EditType, Scene} from "../../model/erupt.enum";
@@ -9,7 +9,8 @@ import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {RowGridComponent} from "../row-grid/row-grid.component";
 import {I18NService} from "@core";
 import {NzModalService} from "ng-zorro-antd/modal";
-import {buildTemplate, cloneBuild, GridFields, gridFields, rowLabel, stripPk, SubRow, trailTitle} from "../../util/sub-row.util";
+import {SubRowColumns} from "../../util/sub-row-columns";
+import {buildTemplate, cloneBuild, filledCount, GridFields, gridFields, rowLabel, stripPk, SubRow, trailTitle} from "../../util/sub-row.util";
 
 /**
  * TAB_TABLE_ADD as an editable grid: rows are typed straight into the table (RowGridComponent)
@@ -49,6 +50,12 @@ export class TabGridComponent implements OnInit, DoCheck {
 
     adding: boolean = false;
 
+    // the rows checked in the grid, on the page on screen
+    selected: SubRow[] = [];
+
+    // rows a paste ran past the end of the page with: the page keeps them on screen until it is turned
+    private extra: number = 0;
+
     private template: string;
 
     // initial values of the next new row, serialized
@@ -59,7 +66,8 @@ export class TabGridComponent implements OnInit, DoCheck {
     constructor(private dataService: DataService,
                 private dataHandlerService: DataHandlerService,
                 private i18n: I18NService,
-                @Inject(NzModalService) private modal: NzModalService) {
+                @Inject(NzModalService) private modal: NzModalService,
+                @Optional() private columns: SubRowColumns) {
     }
 
     get edit() {
@@ -67,7 +75,7 @@ export class TabGridComponent implements OnInit, DoCheck {
     }
 
     get pagedRows(): SubRow[] {
-        return this.rows.slice(this.pageOffset, this.pageOffset + this.pageSize);
+        return this.rows.slice(this.pageOffset, this.pageOffset + this.pageSize + this.extra);
     }
 
     get pageOffset(): number {
@@ -101,19 +109,18 @@ export class TabGridComponent implements OnInit, DoCheck {
         }
     }
 
+    // the row open in a column beside the form
+    readonly openMark = (row: SubRow) => this.columns?.isOpen(row) ? "row-grid-open" : null;
+
     // whether a row holds anything in the fields no cell shows, which only its dialog can tell
     restFilled(row: SubRow): boolean {
-        return this.fields.rest.some(f => {
-            const edit = row.build.eruptModel.eruptFieldModelMap.get(f.fieldName).eruptFieldJson.edit;
-            const value = edit.type === EditType.ATTACHMENT ? edit.$viewValue
-                : edit.type === EditType.MULTI_FORM ? (edit.$tempValue || edit.$value) : edit.$value;
-            return Array.isArray(value) ? value.length > 0 : value != null && value !== "";
-        });
+        return this.fields.rest.some(f => filledCount(row.build, f) > 0);
     }
 
     /**
-     * The whole form of a row in a dialog, for the fields no cell holds. It works on a copy of
-     * the row, so cancelling leaves the row as it was and the row's own form keeps running.
+     * The whole form of a row, for the fields no cell holds: in a column beside the form when
+     * the record form keeps columns, else in a dialog. It works on a copy of the row, so
+     * cancelling leaves the row as it was and the row's own form keeps running.
      */
     editRow(row: SubRow) {
         const build = cloneBuild(this.template);
@@ -121,6 +128,14 @@ export class TabGridComponent implements OnInit, DoCheck {
         const index = this.rows.indexOf(row);
         // the top record by its label (its own dialog names the model), a row by its field and label: "O-1 › Lines L1"
         const trail = [...(this.trail || [rowLabel(this.eruptBuildModel)]), this.edit.title + " " + rowLabel(build, index)];
+        const mode = row.pk == null ? Scene.ADD : Scene.EDIT;
+        const apply = () => this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(build), row.build);
+        if (this.columns) {
+            // the form this grid sits in: the record form has no trail, column n - 1 one of n + 1 records
+            this.columns.open(this.trail ? this.trail.length - 1 : 0,
+                {row, build, mode, parentEruptName: this.anchorEruptName, trail, apply});
+            return;
+        }
         const ref = this.modal.create({
             nzWrapClassName: "modal-lg",
             nzDraggable: true,
@@ -133,14 +148,14 @@ export class TabGridComponent implements OnInit, DoCheck {
                 if (!ref.getContentComponent().eruptEditValidate()) {
                     return false;
                 }
-                this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(build), row.build);
+                apply();
                 return true;
             }
         });
         Object.assign(ref.getContentComponent(), {
             col: colRules[3],
             eruptBuildModel: build,
-            mode: row.pk == null ? Scene.ADD : Scene.EDIT,
+            mode: mode,
             parentEruptName: this.anchorEruptName,
             trail: trail
         });
@@ -185,6 +200,47 @@ export class TabGridComponent implements OnInit, DoCheck {
         this.pageIndex = Math.min(this.pageIndex, Math.max(1, Math.ceil(this.rows.length / this.pageSize)));
     }
 
+    removeSelected() {
+        const gone = new Set(this.selected);
+        this.rows = this.rows.filter(row => !gone.has(row));
+        this.extra = Math.max(0, this.extra - gone.size);
+        this.edit.$tempValue = this.rows;
+        this.grid.clearSelection();
+        this.pageIndex = Math.min(this.pageIndex, Math.max(1, Math.ceil(this.rows.length / this.pageSize)));
+    }
+
+    turn(page: number) {
+        this.pageIndex = page;
+        this.extra = 0;
+        this.grid.clearSelection();
+    }
+
+    /**
+     * A paste or a fill that runs past the last row on screen: the rows after it are taken in
+     * first, then new rows are made from the initial values. The grid writes into them at once,
+     * so it is handed the longer page before this returns. Only the rows made are returned:
+     * those are what an undo takes away again.
+     */
+    readonly addRows = (count: number): SubRow[] => {
+        const end = this.pageOffset + this.pagedRows.length, after = this.rows.length - end;
+        const made: SubRow[] = [];
+        for (let i = after; i < count && this.initValue; i++) {
+            this.insert(JSON.parse(this.initValue), this.rows.length);
+            made.push(this.rows[this.rows.length - 1]);
+        }
+        this.extra += Math.min(count, after + made.length);
+        this.grid.rows = this.pagedRows;
+        return made;
+    };
+
+    readonly dropRows = (rows: SubRow[]) => {
+        const gone = new Set(rows);
+        this.rows = this.rows.filter(row => !gone.has(row));
+        this.extra = Math.max(0, this.extra - gone.size);
+        this.edit.$tempValue = this.rows;
+        this.grid.rows = this.pagedRows;
+    };
+
     private loadInitValue(then?: () => void) {
         this.dataService.getInitValue(this.tabErupt.eruptBuildModel.eruptModel.eruptName, this.anchorEruptName).subscribe({
             next: data => {
@@ -213,6 +269,7 @@ export class TabGridComponent implements OnInit, DoCheck {
         }
         this.builtFrom = this.edit.$value;
         this.pageIndex = 1;
+        this.extra = 0;
         this.rows = (<any[]>this.edit.$value).map(origin => {
             const build = cloneBuild(this.template);
             this.dataHandlerService.objectToEruptValue(origin, build);

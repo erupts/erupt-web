@@ -1,0 +1,256 @@
+// above the dialogs (1000) and the page watermark, below nothing of the page's own
+@z: 2147483000;
+
+// a popover that is no box of its own: what it holds is placed on the screen
+:host {
+    position: fixed;
+    inset: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: transparent;
+    font-size: 13px;
+}
+
+.fb-tab {
+    z-index: @z;
+}
+
+.fb-tip {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: @z;
+    padding: 6px 14px;
+    border-radius: 4px;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.75);
+
+    &__link {
+        margin-left: 12px;
+        color: #fff;
+        text-decoration: underline;
+    }
+}
+
+.fb-frame {
+    position: fixed;
+    z-index: @z;
+    box-sizing: border-box;
+    border: 2px solid var(--ant-primary-color);
+    background: color-mix(in srgb, var(--ant-primary-color) 8%, transparent);
+    border-radius: 2px;
+    pointer-events: none;
+
+    &__label {
+        position: absolute;
+        left: -2px;
+        bottom: 100%;
+        max-width: 320px;
+        overflow: hidden;
+        padding: 1px 6px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: #fff;
+        font-size: 12px;
+        background: var(--ant-primary-color);
+        border-radius: 2px 2px 0 0;
+    }
+
+    &--chosen {
+        border-style: dashed;
+        background: transparent;
+    }
+
+    &__no {
+        position: absolute;
+        top: -10px;
+        left: -10px;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        text-align: center;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--ant-primary-color);
+        border-radius: 50%;
+    }
+}
+
+.fb-card {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: @z;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 360px;
+    max-height: calc(100vh - 48px);
+    padding: 14px 16px;
+    background: var(--erupt-bg, #fff);
+    border: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+    border-radius: 4px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+
+    &--list {
+        overflow-y: auto;
+    }
+
+    &__head, &__foot {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__head > span:first-child {
+        flex: 1;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    &__link {
+        font-size: 12px;
+
+        &--danger {
+            color: var(--ant-error-color, #ff4d4f);
+        }
+    }
+}
+
+.fb-spacer {
+    flex: 1;
+}
+
+.fb-targets {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 6px 0;
+
+        & + li {
+            border-top: 1px solid var(--erupt-border, rgba(0, 0, 0, 0.06));
+        }
+    }
+
+    &__no {
+        flex: 0 0 18px;
+        height: 18px;
+        line-height: 18px;
+        text-align: center;
+        color: #fff;
+        font-size: 11px;
+        background: var(--ant-primary-color);
+        border-radius: 50%;
+    }
+
+    &__body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    &__label {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    &__ctx {
+        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        font-size: 12px;
+        word-break: break-all;
+    }
+
+    &__x {
+        cursor: pointer;
+        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+    }
+}
+
+.fb-empty {
+    padding: 24px 0;
+    text-align: center;
+    color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+}
+
+.fb-entry {
+    padding: 8px 0;
+    border-top: 1px solid var(--erupt-border, rgba(0, 0, 0, 0.06));
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+    }
+
+    &__time {
+        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        font-size: 12px;
+    }
+
+    &__text {
+        margin-bottom: 4px;
+        white-space: pre-wrap;
+    }
+}
+
+.fb-kind {
+    padding: 0 6px;
+    font-size: 11px;
+    border-radius: 2px;
+    color: var(--ant-primary-color);
+    background: var(--ant-primary-1);
+
+    &[data-kind="BUG"] {
+        color: var(--ant-error-color, #ff4d4f);
+        background: color-mix(in srgb, var(--ant-error-color, #ff4d4f) 10%, transparent);
+    }
+}
+
+.fb-status {
+    font-size: 11px;
+    color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+
+    &[data-status="OPEN"] {
+        color: var(--ant-warning-color, #faad14);
+    }
+
+    &[data-status="DONE"] {
+        color: var(--ant-success-color, #52c41a);
+    }
+
+    &[data-status="ACCEPTED"] {
+        color: var(--ant-primary-color);
+    }
+}
+
+.fb-reply {
+    margin-top: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    background: color-mix(in srgb, var(--erupt-text, #000) 4%, transparent);
+    border-radius: 2px;
+}
+
+.fb-missing {
+    padding: 6px 8px;
+    font-size: 12px;
+    color: var(--ant-warning-color, #faad14);
+    background: color-mix(in srgb, var(--ant-warning-color, #faad14) 10%, transparent);
+    border-radius: 2px;
+}
+
+.fb-entry--on {
+    border-top-color: transparent;
+}

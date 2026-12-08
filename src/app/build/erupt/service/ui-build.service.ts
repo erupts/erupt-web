@@ -18,6 +18,8 @@ import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
 import {Router} from "@angular/router";
 import {parseTags} from "./data-handler.service";
+import {typeIconHtml} from "../util/sub-row.util";
+import {choiceTagHtml} from "../util/choice-color";
 
 
 @Injectable()
@@ -155,8 +157,7 @@ export class UiBuildService {
                             return "";
                         }
                         const vl = labelField.choiceMap?.get(item[view.column] + "");
-                        return "<span style='color:" + (vl?.color ?? "") + "'>"
-                            + (vl?.label ?? item[view.column]) + "</span>";
+                        return choiceTagHtml(vl?.label ?? String(item[view.column]), vl?.color);
                     };
                     break;
             }
@@ -668,10 +669,10 @@ export class UiBuildService {
                 case ViewType.TAB_VIEW:
                     obj.type = "link";
                     obj.className = "text-center";
-                    obj.format = (item: any) => {
-                        return `<i class='fa fa-adjust' aria-hidden='true' title=""></i>`;
-                    };
+                    // the list does not read the values: the server flags a row with none (false)
+                    obj.format = (item: any) => item[view.column] === false ? "" : typeIconHtml(edit.type);
                     obj.click = (item) => {
+                        if (item[view.column] === false) return;
                         let ref = this.modal.create({
                             nzDraggable: true,
                             nzWrapClassName: "modal-lg",

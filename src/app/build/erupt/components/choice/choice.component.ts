@@ -8,6 +8,7 @@ import {I18NService} from "@core";
 import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {DataHandlerService} from "../../service/data-handler.service";
+import {safeColor} from "../../util/choice-color";
 
 @Component({
     standalone: false,
@@ -84,6 +85,12 @@ export class ChoiceComponent implements OnInit {
         return this.eruptBuildModel
             ? this.dataHandlerService.eruptValueToObject(this.eruptBuildModel)
             : {};
+    }
+
+    // the colour of the picked value, for the pill the select shows it in
+    colorOf(value: any): string {
+        const vl = this.choiceVL.find(it => it.value == value);
+        return safeColor(vl?.color);
     }
 
     refresh() {
