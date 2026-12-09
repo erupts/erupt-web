@@ -108,7 +108,24 @@ export enum MenuTypeEnum {
     cube = "cube",
     form = "form",
     aiCanvas = "aiCanvas",
+    // a page of tabs: its child menus are the tabs (TabsPageComponent)
+    tabs = "tabs",
 }
+
+// Where a menu opens. A tabs menu opens by its code (it has no value), and a menu that is one of
+// its tabs opens on that tab of it.
+export function menuLink(menu: MenuVo, menus: MenuVo[], path: (type: string, value: string) => string): string {
+    if (menu.type === MenuTypeEnum.tabs) {
+        return TABS_ROUTE + menu.code;
+    }
+    const parent = menu.pid == null ? null : menus.find(m => m.id === menu.pid);
+    if (parent?.type === MenuTypeEnum.tabs) {
+        return TABS_ROUTE + parent.code + "?tab=" + encodeURIComponent(menu.code);
+    }
+    return path(menu.type, menu.value);
+}
+
+export const TABS_ROUTE = "/build/tabs/";
 
 // First-level menu items (children of delon's root groups), hidden ones dropped.
 export function topLevelMenus(menus: Menu[]): Menu[] {

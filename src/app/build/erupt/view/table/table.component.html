@@ -696,11 +696,19 @@
             }
             @case ("html") {
                 <!-- TEXT / DATE / DATE_TIME: same as the column's default safeHtml rendering -->
-                <span class="erupt-cell-text" [style.color]="cellColor(item, col)"
-                      [innerHTML]="cellDisplay(item, col) | safeHtml"></span>
+                @if (cellColor(item, col); as c) {
+                    <span class="erupt-cell-text"><span class="erupt-choice-tag" [style.--c]="c"
+                          [innerHTML]="cellDisplay(item, col) | safeHtml"></span></span>
+                } @else {
+                    <span class="erupt-cell-text" [innerHTML]="cellDisplay(item, col) | safeHtml"></span>
+                }
             }
             @default {
-                <span class="erupt-cell-text" [style.color]="cellColor(item, col)">{{ cellDisplay(item, col) }}</span>
+                @if (cellColor(item, col); as c) {
+                    <span class="erupt-cell-text"><span class="erupt-choice-tag" [style.--c]="c">{{ cellDisplay(item, col) }}</span></span>
+                } @else {
+                    <span class="erupt-cell-text">{{ cellDisplay(item, col) }}</span>
+                }
             }
         }
     </div>

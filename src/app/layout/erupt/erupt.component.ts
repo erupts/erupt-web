@@ -40,7 +40,7 @@ import {
 import {DataService} from "@shared/service/data.service";
 import {generateMenuPath} from "@shared/util/erupt.util";
 import {RecentMenus} from "@shared/util/recent-menu.util";
-import {menuSections, MenuTypeEnum, MenuVo, selectedTopMenu, topLevelMenus} from "@shared/model/erupt-menu";
+import {menuLink, menuSections, MenuTypeEnum, MenuVo, selectedTopMenu, topLevelMenus} from "@shared/model/erupt-menu";
 import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
@@ -302,8 +302,9 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
                             i18n: menu.name,
                             linkExact: true,
                             icon: menu.icon || null,
-                            link: generateMenuPath(menu.type, menu.value),
-                            children: generateTree(menus, menu.id)
+                            link: menuLink(menu, menus, generateMenuPath),
+                            // the tabs of a tabs menu are shown on its page, not under it
+                            children: menu.type === MenuTypeEnum.tabs ? [] : generateTree(menus, menu.id)
                         };
                         if (menu.type == MenuTypeEnum.newWindow) {
                             option.target = "_blank";

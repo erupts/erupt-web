@@ -28,7 +28,7 @@
 <ng-template #head let-col>
     @let f = fieldOf(col);
     @if (f) {
-        <i class="fa row-grid-type" [ngClass]="typeIcon(f)"></i>
+        <nz-icon class="row-grid-type" [nzType]="typeIcon(f)"/>
         @if (f.eruptFieldJson.edit.notNull) {
             <span class="row-grid-required">*</span>
         }
@@ -66,11 +66,19 @@
 <ng-template #cell let-line let-col="column">
     @let row = line.ref.row;
     @let f = fieldOf(col);
-    @if (f && rangeEdit) {
+    @if (f && rangeEdit && !stub(f)) {
         <!-- which field the cell is, for the range: the columns may be moved and hidden -->
         <i hidden class="rg-at" [attr.data-f]="f.fieldName"></i>
     }
     @if (!f) {
+    } @else if (stub(f)) {
+        @let n = stubCount(row, f);
+        <a class="row-grid-stub" [class.row-grid-stub-filled]="n > 0" (click)="rowEdit.emit(row); $event.stopPropagation()">
+            <nz-icon [nzType]="typeIcon(f)"/>
+            @if (n > 0 && stubCounts(f)) {
+                <span class="row-grid-stub-count">{{ n }}</span>
+            }
+        </a>
     } @else if (viewOnly(f)) {
         <!-- the files themselves, alike before and after the row is read; once it is, they are
              added and taken out right here -->
@@ -106,12 +114,10 @@
         <!-- not looked at yet: text only, no record read and no control mounted -->
         <span [eruptMarks]="'row-grid-pending ' + cellMarks(row, f)" eruptMarksOn="td">
             @if (isBool(f)) {
-                <!-- the picture of the box: ant's own classes, no component behind them -->
-                <span class="ant-checkbox-wrapper row-grid-bool" [class.ant-checkbox-wrapper-disabled]="locked(row, f)">
-                    <span class="ant-checkbox" [class.ant-checkbox-checked]="boolOn(row, f)"
-                          [class.ant-checkbox-disabled]="locked(row, f)">
-                        <span class="ant-checkbox-inner"></span>
-                    </span>
+                <!-- the picture of the switch: ant's own classes, no component behind them -->
+                <span class="ant-switch ant-switch-small row-grid-bool" [class.ant-switch-checked]="boolOn(row, f)"
+                      [class.ant-switch-disabled]="locked(row, f)">
+                    <span class="ant-switch-handle"></span><span class="ant-switch-inner"></span>
                 </span>
             } @else if (isColor(f)) {
                 @let color = rowText(row, f);
@@ -122,10 +128,11 @@
                 <span class="row-grid-chips">
                     @for (chip of chips(row, f); track $index) {
                         <!-- (a pick the user may not take back is grey and has no cross, as in the list) -->
-                        <span class="row-grid-chip" [class.row-grid-chip-off]="chip.disable"
-                              [style.color]="chip.disable ? null : chip.color">{{ chip.label }}@if (!chip.disable && !locked(row, f)) {<nz-icon nzType="close" class="row-grid-chip-x"/>}</span>
+                        <span class="row-grid-chip" [class.row-grid-chip-off]="chip.disable">@if (!chip.disable && chip.color) {<span class="erupt-choice-dot" [style.background]="chip.color"></span>}{{ chip.label }}@if (!chip.disable && !locked(row, f)) {<nz-icon nzType="close" class="row-grid-chip-x"/>}</span>
                     }
                 </span>
+            } @else if (choiceColor(row, f); as c) {
+                <span class="erupt-choice-tag" [style.--c]="c">{{ rowText(row, f) }}</span>
             } @else {
                 {{ rowText(row, f) }}
             }
@@ -135,8 +142,8 @@
         @if (isBool(f)) {
             @let edit = boolEdit(row, f);
             @if (edit.show) {
-                <label nz-checkbox class="row-grid-bool" [nzChecked]="edit.$value === true || edit.$value === 'true'"
-                       [nzDisabled]="locked(row, f)" (nzCheckedChange)="edit.$value = $event"></label>
+                <nz-switch class="row-grid-bool" nzSize="small" [ngModel]="edit.$value === true || edit.$value === 'true'"
+                           [nzDisabled]="locked(row, f)" (ngModelChange)="edit.$value = $event"></nz-switch>
             }
         } @else if (forms.get(row) && field(row, f).eruptFieldJson.edit.show) {
             <ng-container [ngTemplateOutlet]="forms.get(row).fieldRenderer"

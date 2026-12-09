@@ -1,6 +1,6 @@
-import {Component, DoCheck, Inject, OnDestroy, OnInit, ViewChild} from "@angular/core";
+import {Component, Input, DoCheck, Inject, OnDestroy, OnInit, ViewChild} from "@angular/core";
 import {ActivatedRoute} from "@angular/router";
-import {Subscription} from "rxjs";
+import {of, Subscription} from "rxjs";
 import {DataService} from "@shared/service/data.service";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
@@ -46,8 +46,13 @@ export class FormViewComponent implements OnInit, DoCheck, OnDestroy {
     ) {
     }
 
+    // the model, for a tree / form placed in another page (a tab); else the route's
+    @Input() name: string;
+
     ngOnInit(): void {
-        this.router$ = this.route.params.subscribe((params: any) => {
+        // a tab of a tabs page hands the model in; the page of its own takes it from the route
+        const params$ = this.name ? of({name: this.name}) : this.route.params;
+        this.router$ = params$.subscribe((params: any) => {
             this.eruptBuildModel = null;
             this.eruptName = params.name;
             this.loading = true;

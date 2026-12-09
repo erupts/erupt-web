@@ -16,6 +16,7 @@ export class RestPath {
     public static bi: string = RestPath.erupt + "/bi";
     public static formView: string = RestPath.erupt + "/data/form-view";
     public static comment: string = RestPath.erupt + "/comment";
+    public static feedback: string = RestPath.erupt + "/feedback";
     public static revision: string = RestPath.erupt + "/revision";
     public static share: string = RestPath.erupt + "/share";
     public static tableView: string = RestPath.erupt + "/table-view";

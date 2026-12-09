@@ -147,3 +147,125 @@
         }
     }
 }
+
+// the record form and the sub rows open beside it, side by side
+.erupt-form-panels {
+    display: flex;
+    align-items: flex-start;
+
+    // with columns open: a row of panels that scrolls sideways, each scrolling down on its own
+    &--columns {
+        align-items: stretch;
+        height: calc(100vh - 260px);
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+
+        // each panel a framed card: its head a bar across the top, the form scrolling below it
+        > .erupt-form-panel {
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 0 16px 16px;
+            border: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+            border-radius: 4px;
+            background: var(--erupt-bg, #fff);
+
+            > nz-spin {
+                display: block;
+                padding-top: 16px;
+            }
+
+            > .erupt-form-panel__head {
+                position: sticky;
+                top: 0;
+                z-index: 3;
+                margin: 0 -16px 16px;
+                padding: 10px 16px;
+                background: color-mix(in srgb, var(--erupt-text, #000) 3%, var(--erupt-bg, #fff));
+                border-bottom: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+            }
+        }
+    }
+}
+
+// between two panels: a rule, and the edge dragged to set the width of the one on its left
+.erupt-form-grip {
+    flex: 0 0 10px;
+    position: relative;
+    cursor: col-resize;
+
+    // only seen when pointed at: the cards' own frames part the panels
+    &::before {
+        content: "";
+        position: absolute;
+        top: 8px;
+        bottom: 8px;
+        left: 3px;
+        width: 3px;
+        border-radius: 2px;
+    }
+
+    &:hover::before, &:active::before {
+        background: var(--ant-primary-color);
+    }
+}
+
+.erupt-form-panel {
+    flex: 1 1 0;
+    min-width: 0;
+
+    &--flash {
+        animation: erupt-form-panel-flash 1s ease-out;
+    }
+
+    &__head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--erupt-border, rgba(0, 0, 0, 0.06));
+
+        // the gap already spaces the buttons; drop ant's .ant-btn + .ant-btn margin
+        .ant-btn + .ant-btn {
+            margin-left: 0;
+        }
+    }
+
+    &__title {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+}
+
+@keyframes erupt-form-panel-flash {
+    from {
+        background: color-mix(in srgb, var(--ant-primary-color) 10%, transparent);
+    }
+    to {
+        background: transparent;
+    }
+}
+
+// the records open, outermost first, each a way to its panel
+.erupt-form-trail {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+
+    &__sep {
+        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+    }
+
+    &__current {
+        color: inherit;
+        font-weight: 600;
+    }
+}

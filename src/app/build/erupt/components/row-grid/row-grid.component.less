@@ -485,6 +485,61 @@ td.row-grid-pending {
                 transition: none !important;
             }
         }
+
+        // The grid's own switch, slimmer than ant's: off is an outlined track with a grey knob, so a
+        // column of noes stays quiet; on is filled in the theme colour with a white knob. The same
+        // look for the picture drawn before the row has controls and the live nz-switch after.
+        .ant-switch.row-grid-bool, .row-grid-bool .ant-switch {
+            --rg-off: color-mix(in srgb, var(--erupt-text, #000) 28%, transparent);
+            box-sizing: border-box;
+            min-width: 30px;
+            width: 30px;
+            height: 16px;
+            line-height: 16px;
+            background: transparent !important;
+            border: 1.5px solid var(--rg-off);
+            box-shadow: none !important;
+
+            .ant-switch-handle {
+                top: 1.5px;
+                left: 2px;
+                width: 10px;
+                height: 10px;
+
+                &::before {
+                    background: var(--rg-off);
+                    border-radius: 50%;
+                    box-shadow: none;
+                }
+            }
+
+            &.ant-switch-checked {
+                background: var(--ant-primary-color) !important;
+                border-color: var(--ant-primary-color);
+
+                .ant-switch-handle {
+                    left: calc(100% - 12px);
+
+                    &::before {
+                        background: #fff;
+                    }
+                }
+            }
+
+            &:hover:not(.ant-switch-disabled) {
+                border-color: var(--ant-primary-color);
+            }
+
+            &.ant-switch-disabled {
+                opacity: .4;
+                cursor: default;
+            }
+        }
+
+        nz-switch.row-grid-bool {
+            display: inline-block;
+            line-height: 0;
+        }
     }
 
     // a cell that is only read: shaded as a whole, in every state of its row
@@ -667,4 +722,41 @@ td.row-grid-in-range {
         display: none;
     }
 }
+}
+
+:host ::ng-deep {
+    // a field no cell edits: a mark of what the row holds there, which opens the row's dialog;
+    // an empty one shows only while its row is pointed at
+    td.row-grid-stub-cell {
+        text-align: center;
+
+        .row-grid-stub {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 0 6px;
+            border-radius: 4px;
+            color: var(--ant-text-color-disabled, rgba(0, 0, 0, 0.25));
+            // an empty one shows only while its row is pointed at
+            opacity: 0;
+        }
+
+        .row-grid-stub-filled {
+            color: var(--ant-primary-color);
+            opacity: 1;
+        }
+
+        .row-grid-stub-count {
+            font-size: 12px;
+        }
+    }
+
+    tr:hover > td.row-grid-stub-cell .row-grid-stub {
+        opacity: 1;
+    }
+
+    // the row open in a column beside the form
+    tr.row-grid-open > td {
+        background: var(--ant-primary-1) !important;
+    }
 }

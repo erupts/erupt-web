@@ -1021,7 +1021,13 @@ export class STComponent implements AfterViewInit, OnChanges {
         // A virtual viewport measures itself when the window changes size, and a filling table
         // changes size with whatever shares its container: it is told to measure again
         if (typeof ResizeObserver !== "undefined") {
-            const observer = new ResizeObserver(() => this.filling && this.cdkVirtualScrollViewport?.checkViewportSize());
+            // nz-table decides whether the rows overflow (the shadows of the fixed columns) on a
+            // scroll or a resize of the window only: a table first drawn hidden (a tab not open
+            // yet) reads as overflowing until then. Its body is told it scrolled when it shows.
+            const observer = new ResizeObserver(() => {
+                this.filling && this.cdkVirtualScrollViewport?.checkViewportSize();
+                this.el.querySelector(".ant-table-body, .ant-table-content")?.dispatchEvent(new Event("scroll"));
+            });
             observer.observe(this.el);
             this.destroyRef.onDestroy(() => observer.disconnect());
         }

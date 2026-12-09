@@ -11,6 +11,9 @@ import {Alert, Drill, DrillInput, EruptModel, FieldVisibility, Page, Power, Row,
 import {MenuService, SettingsService} from "@delon/theme";
 import {EditTypeComponent} from "../../components/edit-type/edit-type.component";
 import {EditComponent} from "../edit/edit.component";
+import {stripPk, TYPE_ICONS, typeIconName} from "../../util/sub-row.util";
+import {NzIconService} from "ng-zorro-antd/icon";
+import {safeColor} from "../../util/choice-color";
 import {SearchComponent} from "../../components/search/search.component";
 import {TableViewsComponent} from "./table-views.component";
 import {FormAction, FormModalService, FormNavigator} from "../../service/form-modal.service";
@@ -86,6 +89,9 @@ import {printHtml, printPageCss} from "@shared/util/print.util";
 // menu code of the erupt-atlas graph page (EruptAtlasAutoConfiguration)
 const ATLAS_MENU = "erupt-atlas";
 
+// edit types of a sub table, which a list never reads
+const SUB_TABLE_TYPES: EditType[] = [EditType.TAB_TABLE_ADD, EditType.TAB_TABLE_REFER, EditType.TAB_TREE, EditType.MULTI_FORM];
+
 @Component({
     standalone: false,
     selector: "erupt-table",
@@ -101,6 +107,8 @@ export class TableComponent implements OnInit, OnDestroy {
     private cdr = inject(ChangeDetectorRef);
 
     private host = inject(ElementRef);
+
+    private iconSrv = inject(NzIconService);
 
     // How many icon actions the operation column is sized for when cells wrap (@Layout
     // tableTruncate = false); the rest flow onto further lines.
@@ -509,6 +517,7 @@ export class TableComponent implements OnInit, OnDestroy {
         // reuse-tab reattaches a cached table instead of recreating it, so a deep link arriving on an
         // already open tab shows up here as a query-param change rather than through init()
         this.deepLink$ = this.route.queryParamMap.subscribe(q => {
+            if (this.embedded) return;
             const id = q.get("id");
             if (id !== this.deepLinkId) {
                 this.deepLinkId = id;
@@ -835,7 +844,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 }
                 this.urlTreeNode = this.routed() ? this.route.snapshot.queryParamMap.get(TableComponent.NODE_PARAM) : null;
                 // the view the URL names comes before the one this browser remembers
-                const urlVis = this.visIndexOf(this.route.snapshot.queryParamMap.get(TableComponent.VIS_PARAM));
+                const urlVis = this.visIndexOf(this.embedded ? this.visCode : this.route.snapshot.queryParamMap.get(TableComponent.VIS_PARAM));
                 if (urlVis !== null) {
                     this.selectedVisIndex = urlVis;
                 } else if (savedSettings.visIndex !== undefined && savedSettings.visIndex < this.vis.length) {
@@ -871,8 +880,14 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // The table a route shows owns the URL; one in a drill or a reference dialog sits on another page's
     private routed(): boolean {
-        return !this._drill && !this._reference;
+        return !this._drill && !this._reference && !this.embedded;
     }
+
+    // a table placed in a page of its own (a tab of a tabs menu): the URL is that page's, not the table's
+    @Input() embedded: boolean = false;
+
+    // the view an embedded table opens on, by its code (the `?vis=` of its menu value)
+    @Input() visCode: string;
 
     private urlSearchState(): { [field: string]: any } | null {
         try {
@@ -916,7 +931,10 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     visChange(e: number) {
-        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {visIndex: e});
+        // a tab that names its view opens on it every time: what is picked there is not the model's last view
+        if (!(this.embedded && this.visCode)) {
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {visIndex: e});
+        }
         if (this.routed()) {
             this.router.navigate([], {
                 relativeTo: this.route,
@@ -1102,7 +1120,7 @@ export class TableComponent implements OnInit, OnDestroy {
             // (whether a column shows at all is its user's to say, and st's to keep: see columnStore)
             viewCol.iif = () => this.visFieldVisible(this.colIndexStr(viewCol));
         }
-        _columns.push(...viewCols);
+        _columns.push(...viewCols, ...this.subTableColumns());
         const tableOperators: STColumnButton[] = [];
         const collapseAction = this.eruptBuildModel.eruptModel.eruptJson.layout?.collapseActionButton;
         const collapsedStd: STColumnButton[] = [];
@@ -1471,7 +1489,32 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // Read-only detail panel; `into` reloads an open panel (record browsing, leaving edit mode).
-    openView(record: any, into?: NzModalRef<EditComponent>) {
+    // A sub table the list has no column for: the list does not read it, so each row holding
+    // anything there only gets a mark of the field, which opens the record on the field's tab
+    private subTableColumns(): STColumn[] {
+        this.iconSrv.addIcon(...Object.values(TYPE_ICONS));
+        return this.eruptBuildModel.eruptModel.eruptFieldModels.filter(field => {
+            const edit = field.eruptFieldJson.edit;
+            return edit?.title && edit.show && !field.eruptFieldJson.views?.length && SUB_TABLE_TYPES.includes(edit.type);
+        }).map(field => ({
+            title: {text: field.eruptFieldJson.edit.title},
+            index: field.fieldName,
+            width: Math.max(80, UiBuildService.measureTitle(field.eruptFieldJson.edit.title) + 26),
+            className: "text-center",
+            buttons: [{
+                // a button's text is sanitized (an inline svg would be stripped): draw the mark with nz-icon
+                icon: typeIconName(field.eruptFieldJson.edit.type),
+                // the server flags a row with nothing there (false); a source that cannot tell leaves the flag out
+                iif: (record: any) => record[field.fieldName] !== false,
+                click: (record: any) => this.editAllowed?.(record)
+                    ? this.openEdit(record, undefined, field.fieldName)
+                    : this.openView(record, undefined, field.fieldName)
+            }],
+            iif: () => this.visFieldVisible(field.fieldName)
+        }));
+    }
+
+    openView(record: any, into?: NzModalRef<EditComponent>, tab?: string) {
         this.formModal.open({
             owner: this,
             into,
@@ -1481,7 +1524,8 @@ export class TableComponent implements OnInit, OnDestroy {
                 readonly: true,
                 eruptBuildModel: this.eruptBuildModel,
                 behavior: Scene.EDIT,
-                id: record[this.pkCol]
+                id: record[this.pkCol],
+                tab
             },
             navigator: this.recordNavigator(record, (r, ref) => this.openView(r, ref)),
             toggleEdit: this.editAllowed?.(record) ? ref => this.openEdit(record, ref) : undefined,
@@ -1505,7 +1549,7 @@ export class TableComponent implements OnInit, OnDestroy {
         });
     }
 
-    openEdit(record: any, into?: NzModalRef<EditComponent>) {
+    openEdit(record: any, into?: NzModalRef<EditComponent>, tab?: string) {
         const pk = record[this.pkCol];
         const doSave = async (ref: NzModalRef<EditComponent>): Promise<boolean> => {
             if (!ref.getContentComponent().beforeSaveValidate()) return false;
@@ -1519,7 +1563,8 @@ export class TableComponent implements OnInit, OnDestroy {
             params: {
                 eruptBuildModel: this.eruptBuildModel,
                 id: pk,
-                behavior: Scene.EDIT
+                behavior: Scene.EDIT,
+                tab
             },
             navigator: this.recordNavigator(record, (r, ref) => this.openEdit(r, ref)),
             toggleEdit: this.viewAllowed?.(record) ? ref => this.openView(record, ref) : undefined,
@@ -2613,7 +2658,8 @@ export class TableComponent implements OnInit, OnDestroy {
         if (edit?.type !== EditType.CHOICE) {
             return null;
         }
-        return this.cellChoice(fieldName, item[fieldName])?.color || null;
+        const vl = this.cellChoice(fieldName, item[fieldName]);
+        return safeColor(vl?.color);
     }
 
     // options may be declared inline or produced by a fetch handler, and choiceMap holds both
@@ -2858,7 +2904,8 @@ export class TableComponent implements OnInit, OnDestroy {
         const id = selectedRow[pkCol];
         const eruptName = this.eruptBuildModel.eruptModel.eruptName;
         this.dataService.queryEruptDataById(eruptName, id).subscribe(data => {
-            delete data[pkCol];
+            // the copy is a new record all the way down: its one-to-many rows and one-to-one record too
+            stripPk(data, this.eruptBuildModel);
             let fullLine = false;
             const layout = this.eruptBuildModel.eruptModel.eruptJson.layout;
             if (layout && layout.formSize == FormSize.FULL_LINE) fullLine = true;

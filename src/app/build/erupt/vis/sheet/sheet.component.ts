@@ -255,7 +255,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     ngOnInit() {
         this.template = buildTemplate(this.eruptBuildModel);
         const fields = gridFields(this.eruptBuildModel.eruptModel, false);
-        this.fields = {cells: fields.cells.filter(f => this.listed(f)), rest: fields.rest};
+        this.fields = {cells: fields.cells.filter(f => this.listed(f)), rest: fields.rest, columns: fields.columns.filter(f => this.listed(f))};
         const paging = this.eruptBuildModel.eruptModel.eruptJson.layout?.pagingType;
         if (!paging || paging === PagingType.BACKEND) {
             this.sorted = new Set((this.eruptBuildModel.eruptModel.tableColumns || [])

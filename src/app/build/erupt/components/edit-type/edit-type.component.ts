@@ -120,6 +120,11 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
         value: EruptBuildModel
     }[] = [];
 
+    // the field whose tab is open first
+    @Input() tab?: string;
+
+    tabIndex = 0;
+
     // ---- TPL bridge ----
     // A TPL field is an isolated iframe, so it cannot see the form around it.
     // These fields carry a postMessage channel that hands the iframe the current
@@ -231,6 +236,13 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
                 case EditType.TAB_TABLE_REFER:
                 case EditType.TAB_TABLE_ADD:
                 case EditType.TAB_TREE:
+                    if (model.fieldName === this.tab) {
+                        // among the tabs drawn: a hidden one takes no place
+                        this.tabIndex = this.tabErupts.filter(t => {
+                            const f = this.eruptModel.eruptFieldModelMap.get(t.key);
+                            return f.eruptFieldJson.edit.show && !this.isHidden(f);
+                        }).length;
+                    }
                     this.tabErupts.push({
                         key: model.fieldName,
                         value: this.eruptBuildModel.tabErupts[model.fieldName]

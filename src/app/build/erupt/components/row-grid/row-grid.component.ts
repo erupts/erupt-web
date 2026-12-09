@@ -9,11 +9,13 @@ import {EruptFieldModel} from "../../model/erupt-field.model";
 import {AttachmentEnum, DateEnum, EditType, RestPath, Scene} from "../../model/erupt.enum";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
-import {GRID_VIEW_TYPES, GridFields, SubRow} from "../../util/sub-row.util";
+import {filledCount, GRID_VIEW_TYPES, GridFields, SubRow, TYPE_ICONS, typeIconName} from "../../util/sub-row.util";
+import {NzIconService} from "ng-zorro-antd/icon";
 import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {EruptApiModel, Status} from "../../model/erupt-api.model";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {fillValues, GridBounds, GridCell, GridChange, GridClip, GridStep, isBlock, parseTsv, storedToText, textToStored, toTsv} from "./grid-range";
+import {safeColor} from "../../util/choice-color";
 
 // a file shown in an attachment cell
 export interface GridFile {
@@ -24,27 +26,6 @@ export interface GridFile {
 }
 
 const IMAGE_ACCEPT = [".bmp", ".jpg", ".jpeg", ".png", ".gif", ".webp", ".heic", ".avif", ".svg"];
-
-// what a field holds, told by an icon ahead of its column title
-const TYPE_ICONS: Partial<Record<EditType, string>> = {
-    [EditType.INPUT]: "fa-font",
-    [EditType.TEXTAREA]: "fa-align-left",
-    [EditType.PASSWORD]: "fa-lock",
-    [EditType.NUMBER]: "fa-hashtag",
-    [EditType.SLIDER]: "fa-sliders",
-    [EditType.RATE]: "fa-star-o",
-    [EditType.CHOICE]: "fa-chevron-circle-down",
-    [EditType.MULTI_CHOICE]: "fa-list-ul",
-    [EditType.TAGS]: "fa-tags",
-    [EditType.BOOLEAN]: "fa-check-square-o",
-    [EditType.DATE]: "fa-calendar-o",
-    [EditType.REFERENCE_TABLE]: "fa-link",
-    [EditType.REFERENCE_TREE]: "fa-sitemap",
-    [EditType.AUTO_COMPLETE]: "fa-search",
-    [EditType.ATTACHMENT]: "fa-paperclip",
-    [EditType.COLOR]: "fa-paint-brush",
-    [EditType.ICON]: "fa-smile-o"
-};
 
 // where what a user makes of the columns of a grid is remembered, followed by its widthKey
 const COLUMNS = "erupt-grid-columns:";
@@ -213,6 +194,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     readonly uploadUrl = RestPath.file + "/upload/";
 
     constructor(private host: ElementRef<HTMLElement>, private zone: NgZone, private app: ApplicationRef) {
+        inject(NzIconService).addIcon(...Object.values(TYPE_ICONS));
     }
 
     ngOnInit() {
@@ -229,7 +211,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
             this.lines = rows.map(row => ({ref: new RowRef(row)}));
         }
         const shape = [this.selectable, this.operationWidth,
-            ...this.fields.cells.map(field => field.fieldName + (this.sortable(field) ? "+" : ""))].join("|");
+            ...this.columnFields.map(field => field.fieldName + (this.sortable(field) ? "+" : ""))].join("|");
         if (shape !== this.shape) {
             this.shape = shape;
             this.columns = this.layColumns();
@@ -243,7 +225,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     // The number and the operations stay in sight. The last field
     // has no width of its own: it takes whatever room is left, until its user gives it one.
     private layColumns(): STColumn[] {
-        const cells = this.fields.cells;
+        const cells = this.columnFields;
         return [
             {
                 title: {render: this.indexHead}, render: this.indexCell, width: this.indexWidth,
@@ -255,7 +237,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
                 title: {text: field.eruptFieldJson.edit.title, render: this.head},
                 render: this.cell,
                 width: i === cells.length - 1 ? undefined : Math.max(this.ownWidth(field), this.titleWidth(field)),
-                className: this.viewOnly(field) ? "row-grid-view" : "row-grid-cell",
+                className: this.stub(field) ? "row-grid-view row-grid-stub-cell" : this.viewOnly(field) ? "row-grid-view" : "row-grid-cell",
                 // the host sorts, not the table: the rows on screen are a page of them
                 sort: this.sortable(field) ? {compare: null, reName: {ascend: "asc", descend: "desc"}} : undefined
             })),
@@ -278,7 +260,27 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
 
     // the field a column of the table stands for
     fieldOf(col: STColumn): EruptFieldModel {
-        return this.fields.cells.find(field => field.fieldName === col.key);
+        return this.columnFields.find(field => field.fieldName === col.key);
+    }
+
+    private get columnFields(): EruptFieldModel[] {
+        return this.fields.columns ?? this.fields.cells;
+    }
+
+    // a column whose field no cell edits: it only says whether the row holds something there,
+    // and opens the row's dialog
+    stub(field: EruptFieldModel): boolean {
+        return !this.fields.cells.includes(field);
+    }
+
+    stubCount(row: SubRow, field: EruptFieldModel): number {
+        return filledCount(row.build, field);
+    }
+
+    // a sub table tells how many rows it holds; anything else only whether it is filled
+    stubCounts(field: EruptFieldModel): boolean {
+        return [EditType.TAB_TABLE_ADD, EditType.TAB_TABLE_REFER, EditType.TAB_TREE, EditType.MULTI_FORM, EditType.CHECKBOX, EditType.TRANSFER]
+            .includes(field.eruptFieldJson.edit.type);
     }
 
     // the row of the grid something happened in
@@ -431,7 +433,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     readonly indexWidth: number = 48;
 
     typeIcon(field: EruptFieldModel): string {
-        return TYPE_ICONS[field.eruptFieldJson.edit.type] ?? "fa-font";
+        return typeIconName(field.eruptFieldJson.edit.type);
     }
 
     // The room the title of a column takes, all of it: its text and the marks around it (the type,
@@ -445,6 +447,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     // the width a field asks for by its type
     private ownWidth(field: EruptFieldModel): number {
         const edit = field.eruptFieldJson.edit;
+        if (this.stub(field)) {
+            return 90;
+        }
         switch (edit.type) {
             case EditType.BOOLEAN:
                 return 110;
@@ -477,14 +482,14 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
             + (this.inRange(row, field) ? " row-grid-in-range" : "") + " " + (this.cellClass(row, field) || "");
     }
 
-    // A yes or no is a box to tick, whatever the form draws for it (a switch, two buttons): the
+    // A yes or no is a small switch, whatever the form draws for it (a switch, two buttons): the
     // grid draws it itself, the same before its row has controls and after, so nothing changes
     // as the pointer comes by.
     isBool(field: EruptFieldModel): boolean {
         return field.eruptFieldJson.edit.type === EditType.BOOLEAN;
     }
 
-    // what the box shows before the row has controls
+    // what the switch shows before the row has controls
     boolOn(row: SubRow, field: EruptFieldModel): boolean {
         const value = this.rowValue(row, field);
         return value === true || value === "true";
@@ -498,6 +503,16 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     // A multiple choice shows its picks as the tags its list will, before the list is mounted
     isMulti(field: EruptFieldModel): boolean {
         return field.eruptFieldJson.edit.type === EditType.MULTI_CHOICE;
+    }
+
+    // the colour of a single choice's value, for the pill it is shown in until the cell is mounted
+    choiceColor(row: SubRow, field: EruptFieldModel): string {
+        if (field.eruptFieldJson.edit.type !== EditType.CHOICE) {
+            return null;
+        }
+        const value = this.rowValue(row, field);
+        const vl = value == null ? null : (this.field(row, field).choiceMap ?? field.choiceMap)?.get(String(value));
+        return safeColor(vl?.color);
     }
 
     chips(row: SubRow, field: EruptFieldModel): { label: string, color?: string, disable?: boolean }[] {

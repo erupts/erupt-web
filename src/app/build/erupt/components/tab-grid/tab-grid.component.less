@@ -41,3 +41,21 @@
     justify-content: flex-end;
     margin-top: 8px;
 }
+
+// the add line, and the delete of the checked rows at its end
+.tab-grid-foot {
+    display: flex;
+
+    .row-grid-add {
+        flex: 1;
+    }
+
+    .tab-grid-drop {
+        flex: none;
+        border-left-width: 0;
+
+        &:hover {
+            color: var(--ant-error-color, #ff4d4f);
+        }
+    }
+}

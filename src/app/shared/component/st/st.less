@@ -101,16 +101,34 @@
   .@{ant-prefix}-table-thead > tr > th .@{ant-prefix}-table-filter-selected.@{ant-prefix}-table-filter-icon {
     color: @primary-color;
   }
-  .text-truncate.@{ant-prefix}-table {
-    &-cell-fix-left-first::after,
-    &-cell-fix-left-last::after {
-      transform: translateX(80%);
+  // The shadow a fixed column casts on the rows scrolling under it lies outside the column's last
+  // cell, so that cell must not clip (a truncated cell otherwise shows a hard sliver of it):
+  // the cell lets it through and its content truncates instead. The shadow itself is a soft fade.
+  .@{ant-prefix}-table-cell-fix-left-last,
+  .@{ant-prefix}-table-cell-fix-right-first {
+    &.text-truncate {
+      overflow: visible;
+
+      > st-td,
+      > .@{ant-prefix}-table-column-sorters,
+      > .@{ant-prefix}-table-column-title {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
     }
 
-    &-cell-fix-right-first::after,
-    &-cell-fix-right-last::after {
-      transform: translateX(-80%);
+    &::after {
+      width: 16px;
     }
+  }
+
+  .@{ant-prefix}-table-ping-left .@{ant-prefix}-table-cell-fix-left-last::after {
+    box-shadow: inset 12px 0 10px -10px rgba(0, 0, 0, 0.12);
+  }
+
+  .@{ant-prefix}-table-ping-right .@{ant-prefix}-table-cell-fix-right-first::after {
+    box-shadow: inset -12px 0 10px -10px rgba(0, 0, 0, 0.12);
   }
 
   &__no-column {

@@ -40,6 +40,7 @@ import {EruptRoutingModule} from "./erupt-routing.module";
 import {TreeComponent} from "./view/tree/tree.component";
 import {FlowModelComponent} from "./components/flow-model/flow-model.component";
 import {TableViewComponent} from "./view/table-view/table-view.component";
+import {TabsPageComponent} from "./view/tabs-page/tabs-page.component";
 import {EditComponent} from "./view/edit/edit.component";
 import {FormModalService} from "./service/form-modal.service";
 import {RecordCommentComponent} from "./components/record-comment/record-comment.component";
@@ -179,6 +180,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         TreeComponent,
         FlowModelComponent,
         TableViewComponent,
+        TabsPageComponent,
         TableComponent,
         LayoutTreeComponent,
         CodeEditorComponent,

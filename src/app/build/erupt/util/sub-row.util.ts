@@ -2,6 +2,40 @@ import {EruptBuildModel} from "../model/erupt-build.model";
 import {EruptModel} from "../model/erupt.model";
 import {EruptFieldModel} from "../model/erupt-field.model";
 import {ChoiceEnum, EditType, MultiChoiceEnum} from "../model/erupt.enum";
+import {IconDefinition} from "@ant-design/icons-angular";
+import {
+    AlignLeftOutline,
+    ApartmentOutline,
+    BgColorsOutline,
+    BlockOutline,
+    BuildOutline,
+    CalendarOutline,
+    CheckSquareOutline,
+    ClusterOutline,
+    CodeOutline,
+    DownSquareOutline,
+    EnvironmentOutline,
+    FileMarkdownOutline,
+    FileTextOutline,
+    FontSizeOutline,
+    GroupOutline,
+    KeyOutline,
+    LinkOutline,
+    LockOutline,
+    NumberOutline,
+    PaperClipOutline,
+    PoweroffOutline,
+    ProfileOutline,
+    SearchOutline,
+    SignatureOutline,
+    SlidersOutline,
+    SmileOutline,
+    StarOutline,
+    SwapOutline,
+    TableOutline,
+    TagsOutline,
+    UnorderedListOutline
+} from "@ant-design/icons-angular/icons";
 
 /**
  * One editable row of a one-to-many field (MULTI_FORM block, TAB_TABLE_ADD grid row). Every row
@@ -47,6 +81,9 @@ export interface GridFields {
     cells: EruptFieldModel[];
     // too large for a cell: edited in the row's dialog, which shows the whole form
     rest: EruptFieldModel[];
+    // every field with a column, in field order: the cells, and the rest the form shows, drawn as
+    // a mark that opens the row's dialog (none: the cells only)
+    columns?: EruptFieldModel[];
 }
 
 /**
@@ -56,7 +93,7 @@ export interface GridFields {
  * for a grid whose rows open the full edit form.
  */
 export function gridFields(model: EruptModel, strict: boolean = true): GridFields | null {
-    const fields: GridFields = {cells: [], rest: []};
+    const fields: GridFields = {cells: [], rest: [], columns: []};
     for (const field of model.eruptFieldModels) {
         const edit = field.eruptFieldJson.edit;
         if (!edit || !edit.title || GRID_LAYOUT_TYPES.includes(edit.type)) {
@@ -67,6 +104,9 @@ export function gridFields(model: EruptModel, strict: boolean = true): GridField
                 return null;
             }
             fields.rest.push(field);
+            if (edit.show || edit.dynamic) {
+                fields.columns.push(field);
+            }
             continue;
         }
         // a field hidden for good takes no column; one a dynamic rule may show keeps its place
@@ -74,8 +114,22 @@ export function gridFields(model: EruptModel, strict: boolean = true): GridField
             continue;
         }
         (GRID_CELL_TYPES.includes(edit.type) || GRID_VIEW_TYPES.includes(edit.type) ? fields.cells : fields.rest).push(field);
+        // a button holds no value to show
+        if (edit.type !== EditType.BUTTON) {
+            fields.columns.push(field);
+        }
     }
     return fields;
+}
+
+// How much a field of a row holds, for a field no cell edits: the rows of a sub table, 1 for any
+// other value, 0 for none
+export function filledCount(build: EruptBuildModel, field: EruptFieldModel): number {
+    const edit = build.eruptModel.eruptFieldModelMap.get(field.fieldName).eruptFieldJson.edit;
+    const value = edit.type === EditType.ATTACHMENT ? edit.$viewValue
+        : edit.type === EditType.MULTI_FORM || edit.type === EditType.TAB_TABLE_ADD ? (edit.$tempValue || edit.$value)
+            : edit.$value;
+    return Array.isArray(value) ? value.length : value != null && value !== "" ? 1 : 0;
 }
 
 // Snapshot of a build model to clone rows from. Runtime state ($value, $valueSubject, ...) is
@@ -151,6 +205,12 @@ export function stripPk(data: any, build: EruptBuildModel) {
             }
         }
     }
+    // a COMBINE (one-to-one) record is owned by this one: a copy gets a new one too
+    for (const key in build.combineErupts || {}) {
+        if (data[key]) {
+            delete data[key][build.combineErupts[key].eruptJson.primaryKeyCol];
+        }
+    }
 }
 
 // What names a record in a dialog title: its first filled single-line text field, else "#index"
@@ -168,4 +228,51 @@ export function rowLabel(build: EruptBuildModel, index?: number): string {
 // the records a nested dialog sits in, outermost first, e.g. "Order O-1 › Line L1"
 export function trailTitle(trail: string[]): string {
     return trail.filter(t => !!t).join(" › ");
+}
+
+// the mark of a field by its edit type (an ant icon), alike in a grid head, a sheet cell and a list column
+export const TYPE_ICONS: Partial<Record<EditType, IconDefinition>> = {
+    [EditType.INPUT]: FontSizeOutline,
+    [EditType.TEXTAREA]: AlignLeftOutline,
+    [EditType.PASSWORD]: LockOutline,
+    [EditType.NUMBER]: NumberOutline,
+    [EditType.SLIDER]: SlidersOutline,
+    [EditType.RATE]: StarOutline,
+    [EditType.CHOICE]: DownSquareOutline,
+    [EditType.MULTI_CHOICE]: UnorderedListOutline,
+    [EditType.TAGS]: TagsOutline,
+    [EditType.BOOLEAN]: PoweroffOutline,
+    [EditType.DATE]: CalendarOutline,
+    [EditType.REFERENCE_TABLE]: LinkOutline,
+    [EditType.REFERENCE_TREE]: ApartmentOutline,
+    [EditType.AUTO_COMPLETE]: SearchOutline,
+    [EditType.ATTACHMENT]: PaperClipOutline,
+    [EditType.COLOR]: BgColorsOutline,
+    [EditType.ICON]: SmileOutline,
+    // shown as a mark that opens the row's dialog
+    [EditType.TAB_TABLE_ADD]: TableOutline,
+    [EditType.TAB_TABLE_REFER]: ProfileOutline,
+    [EditType.TAB_TREE]: ClusterOutline,
+    [EditType.MULTI_FORM]: BlockOutline,
+    [EditType.COMBINE]: GroupOutline,
+    [EditType.CHECKBOX]: CheckSquareOutline,
+    [EditType.TRANSFER]: SwapOutline,
+    [EditType.KEY_VALUE]: KeyOutline,
+    [EditType.MARKDOWN]: FileMarkdownOutline,
+    [EditType.HTML_EDITOR]: FileTextOutline,
+    [EditType.CODE_EDITOR]: CodeOutline,
+    [EditType.MAP]: EnvironmentOutline,
+    [EditType.SIGNATURE]: SignatureOutline,
+    [EditType.TPL]: BuildOutline
+};
+
+// the name nz-icon knows a type's mark by (the grid registers TYPE_ICONS)
+export function typeIconName(type: EditType): string {
+    return (TYPE_ICONS[type] ?? FontSizeOutline).name;
+}
+
+// the mark as markup, for a cell drawn from a string (a list column), sized and coloured as nz-icon draws it
+export function typeIconHtml(type: EditType, fallback: IconDefinition = FontSizeOutline): string {
+    const svg = (TYPE_ICONS[type] ?? fallback).icon.replace("<svg ", '<svg width="1em" height="1em" fill="currentColor" aria-hidden="true" ');
+    return `<span class="anticon">${svg}</span>`;
 }

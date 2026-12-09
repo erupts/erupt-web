@@ -1,3 +1,4 @@
+import {FeedbackComponent} from "@shared/component/feedback/feedback.component";
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -51,7 +52,7 @@ import {LockScreenComponent} from "./erupt/component/lock-screen/lock-screen.com
 import {ReloginComponent} from "./erupt/component/relogin/relogin.component";
 import {ReloginService} from "@shared/service/relogin.service";
 
-const COMPONENTS = [LayoutEruptComponent, LayoutBlankComponent, LockScreenComponent, ReloginComponent, AiFloatComponent];
+const COMPONENTS = [LayoutEruptComponent, LayoutBlankComponent, LockScreenComponent, ReloginComponent, AiFloatComponent, FeedbackComponent];
 
 const HEADER_COMPONENTS = [
     HeaderSearchComponent,

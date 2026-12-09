@@ -1991,3 +1991,27 @@ matrix.clear_line,清除「{0}」的 {1} 条记录？,清除「{0}」的 {1} 筆
 matrix.flip,行列对调,行列對調,Swap rows and columns,Inverser lignes et colonnes,行と列を入れ替え,행과 열 바꾸기,Поменять строки и столбцы,Intercambiar filas y columnas,Zeilen und Spalten tauschen,Trocar linhas e colunas,Tukar baris dan kolom,تبديل الصفوف والأعمدة
 matrix.cleared,已清除,已清除,Cleared,Effacé,クリアしました,지웠습니다,Очищено,Borrado,Gelöscht,Limpo,Dihapus,تم المسح
 matrix.undo,撤销,復原,Undo,Annuler,元に戻す,실행 취소,Отменить,Deshacer,Rückgängig,Desfazer,Urungkan,تراجع
+feedback.title,反馈,回饋,Feedback,Retour,フィードバック,피드백,Отзыв,Comentarios,Feedback,Feedback,Umpan Balik,ملاحظات
+feedback.tip,点选有问题的元素 · 按住 Alt 选更细的元素 · Esc 退出,點選有問題的元素 · 按住 Alt 選更細的元素 · Esc 退出,Click the element in question · hold Alt for a finer one · Esc to quit,Cliquez sur l’élément concerné · Alt pour un élément plus fin · Échap pour quitter,対象の要素をクリック · Alt で細かい要素 · Esc で終了,문제 요소를 클릭 · Alt로 더 작은 요소 · Esc로 종료,Щёлкните по элементу · Alt — точнее · Esc — выход,Haga clic en el elemento · Alt para uno más fino · Esc para salir,Element anklicken · Alt für ein feineres · Esc zum Beenden,Clique no elemento · Alt para um mais fino · Esc para sair,Klik elemen yang bermasalah · tahan Alt untuk elemen lebih kecil · Esc untuk keluar,انقر على العنصر · Alt لعنصر أدق · Esc للخروج
+feedback.mine,我的反馈,我的回饋,My feedback,Mes retours,自分のフィードバック,내 피드백,Мои отзывы,Mis comentarios,Mein Feedback,O meu feedback,Umpan balik saya,ملاحظاتي
+feedback.pick_more,再选一个,再選一個,Pick another,Choisir un autre,もう一つ選ぶ,하나 더 선택,Выбрать ещё,Elegir otro,Weiteres wählen,Escolher outro,Pilih lagi,اختر عنصرًا آخر
+feedback.placeholder,哪里不对，希望是什么样,哪裡不對，希望是什麼樣,"What is wrong, and how should it be","Ce qui ne va pas, et ce qui est attendu",何が問題で、どうあるべきか,무엇이 문제이고 어떻게 되어야 하는지,Что не так и как должно быть,Qué está mal y cómo debería ser,"Was ist falsch, und wie sollte es sein",O que está errado e como deveria ser,"Apa yang salah, dan seharusnya bagaimana",ما المشكلة وكيف ينبغي أن يكون
+feedback.submit,提交,提交,Submit,Envoyer,送信,제출,Отправить,Enviar,Senden,Enviar,Kirim,إرسال
+feedback.need_text,写一句哪里不对,寫一句哪裡不對,Say what is wrong,Dites ce qui ne va pas,問題点を入力してください,무엇이 문제인지 적어 주세요,"Опишите, что не так",Diga qué está mal,Beschreiben Sie das Problem,Diga o que está errado,Tuliskan apa yang salah,اذكر ما المشكلة
+feedback.thanks,已记下，谢谢,已記下，謝謝,"Noted, thank you","Noté, merci",受け付けました。ありがとうございます,접수되었습니다. 감사합니다,"Записано, спасибо","Anotado, gracias","Notiert, danke","Registado, obrigado","Tercatat, terima kasih",تم التسجيل، شكرًا
+feedback.empty,还没有反馈,還沒有回饋,No feedback yet,Aucun retour,フィードバックはまだありません,아직 피드백이 없습니다,Отзывов пока нет,Aún no hay comentarios,Noch kein Feedback,Ainda sem feedback,Belum ada umpan balik,لا توجد ملاحظات بعد
+feedback.locate,定位,定位,Locate,Localiser,位置を表示,위치 찾기,Показать,Localizar,Anzeigen,Localizar,Temukan,تحديد الموقع
+feedback.reply,回复,回覆,Reply,Réponse,返信,답변,Ответ,Respuesta,Antwort,Resposta,Balasan,الرد
+feedback.missing,{0} 个元素不在当前页面上，可能在已关闭的弹窗里,{0} 個元素不在當前頁面上，可能在已關閉的彈窗裡,"{0} element(s) are not on this page, maybe in a closed dialog","{0} élément(s) absents de la page, peut-être dans une fenêtre fermée",{0} 個の要素がこのページにありません（閉じたダイアログ内かもしれません）,{0}개 요소가 이 페이지에 없습니다(닫힌 대화상자 안일 수 있음),"{0} элемент(ов) нет на странице — возможно, в закрытом окне","{0} elemento(s) no están en la página, quizá en un diálogo cerrado","{0} Element(e) nicht auf der Seite, evtl. in einem geschlossenen Dialog","{0} elemento(s) não estão na página, talvez num diálogo fechado","{0} elemen tidak ada di halaman ini, mungkin di dialog yang tertutup",{0} عنصر غير موجود في الصفحة، ربما في نافذة مغلقة
+feedback.panel,第 {0} 栏,第 {0} 欄,panel {0},panneau {0},{0} 列目,{0}번째 패널,панель {0},panel {0},Bereich {0},painel {0},panel {0},اللوحة {0}
+feedback.bug,Bug,Bug,Bug,Bug,バグ,버그,Ошибка,Error,Fehler,Erro,Bug,خطأ
+feedback.suggestion,建议,建議,Suggestion,Suggestion,提案,제안,Предложение,Sugerencia,Vorschlag,Sugestão,Saran,اقتراح
+feedback.style,样式,樣式,Style,Style,スタイル,스타일,Оформление,Estilo,Gestaltung,Estilo,Tampilan,التنسيق
+feedback.open,待处理,待處理,Open,Ouvert,未対応,대기,Открыт,Abierto,Offen,Aberto,Terbuka,مفتوح
+feedback.accepted,已受理,已受理,Accepted,Accepté,受付済,접수됨,Принят,Aceptado,Angenommen,Aceite,Diterima,مقبول
+feedback.done,已完成,已完成,Done,Terminé,完了,완료,Готово,Hecho,Erledigt,Concluído,Selesai,منجز
+feedback.rejected,不处理,不處理,Rejected,Rejeté,対応しない,반려,Отклонён,Rechazado,Abgelehnt,Rejeitado,Ditolak,مرفوض
+feedback.table,列表,列表,List,Liste,一覧,목록,Список,Lista,Liste,Lista,Daftar,القائمة
+feedback.sheet,多维表格,多維表格,Sheet,Feuille,シート,시트,Таблица,Hoja,Tabelle,Folha,Lembar,الجدول
+feedback.form,编辑,編輯,Form,Formulaire,フォーム,양식,Форма,Formulario,Formular,Formulário,Formulir,النموذج
+feedback.page,页面,頁面,Page,Page,ページ,페이지,Страница,Página,Seite,Página,Halaman,الصفحة

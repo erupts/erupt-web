@@ -18,6 +18,7 @@ import {EruptBuildModel} from "../../build/erupt/model/erupt-build.model";
 import {EruptAppData, EruptAppModel} from "@shared/model/erupt-app.model";
 import {R, SimplePage} from "@shared/model/api.model";
 import {MentionUser, RecordComment} from "../../build/erupt/model/record-comment.model";
+import {FeedbackEntry, FeedbackInput} from "@shared/component/feedback/feedback.util";
 import {RecordRevision} from "../../build/erupt/model/record-revision.model";
 import {TableView, TableViewInput} from "../../build/erupt/model/table-view.model";
 import {NoticeStatus} from "@shared/model/notice.model";
@@ -833,6 +834,24 @@ export class DataService {
 
     printVars() {
         return this._http.get<R<VL[]>>(RestPath.erupt + "/print/vars");
+    }
+
+    // ---------- feedback on the page (erupt-feedback module) ----------
+
+    feedbackAdd(entry: FeedbackInput) {
+        return this._http.post<R<FeedbackEntry>>(RestPath.feedback, entry, null, {observe: "body"});
+    }
+
+    feedbackMine() {
+        return this._http.get<R<FeedbackEntry[]>>(RestPath.feedback + "/mine", null, {observe: "body"});
+    }
+
+    feedbackGet(id: number | string) {
+        return this._http.get<R<FeedbackEntry>>(RestPath.feedback + "/" + encodeURIComponent(id), null, {observe: "body"});
+    }
+
+    feedbackDelete(id: number) {
+        return this._http.delete<R<void>>(RestPath.feedback + "/" + id, null, {observe: "body"});
     }
 
     // ---------- record comments (erupt-comment module) ----------

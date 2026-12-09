@@ -32,6 +32,8 @@ export interface FormParams {
     // values laid over the init value of a new record (the search bar's fillAdd conditions)
     fillData?: object;
     header?: object;
+    // the field whose tab the form opens on
+    tab?: string;
 }
 
 // Previous / next record browsing, implemented by the list that opened the panel.
@@ -143,6 +145,7 @@ export class FormModalService {
         comp.prefillData = p.prefillData;
         comp.fillData = p.fillData;
         comp.header = p.header || {};
+        comp.tab = p.tab;
         comp.title = opts.title;
         comp.panelMode = this.mode;
         comp.navigator = opts.navigator;
