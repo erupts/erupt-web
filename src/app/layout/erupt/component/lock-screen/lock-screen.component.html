@@ -2,10 +2,12 @@
      (click)="panel = null">
   <!-- appearance: inline controls, the cover covers every overlay -->
   <div class="lock-tools" (click)="$event.stopPropagation()">
+    @if (!skinForcesDark(skin)) {
     <button type="button" class="lock-tool" (click)="toggleDarkTheme()"
             [title]="'setting.dark' | translate" [attr.aria-label]="'setting.dark' | translate">
       <i nz-icon [nzType]="darkTheme ? 'sun' : 'moon'" nzTheme="outline"></i>
     </button>
+    }
     <!-- skin and theme color are branding: hidden when the site config locks the appearance -->
     @if (appearanceCustomizable) {
       <button type="button" class="lock-tool" [class.lock-tool--on]="panel === LockPanel.SKIN"

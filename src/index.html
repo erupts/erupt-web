@@ -387,6 +387,11 @@
         if (_lnPref === "true" && _nbPref !== "true" && _lgPref !== "true" && _wsPref !== "true" && _cpPref !== "true" && _tmPref !== "true" && _m3Pref !== "true" && _poPref !== "true") {
             document.documentElement.classList.add("linear");
         }
+        // Optional Neon skin (deep-space sci-fi console) — same treatment.
+        var _nnPref = localStorage.getItem("neon");
+        if (_nnPref === "true" && _nbPref !== "true" && _lgPref !== "true" && _wsPref !== "true" && _cpPref !== "true" && _tmPref !== "true" && _m3Pref !== "true" && _poPref !== "true" && _lnPref !== "true") {
+            document.documentElement.classList.add("neon");
+        }
         // A saved workspace frame gradient (settings drawer stores the whole
         // preset) tints the preloader the same way the app shell will be.
         var _paintWorkspacePreloader = function () {
@@ -438,10 +443,23 @@
         document.head.insertBefore(_skinLink, _themeLink);
         var _skinBundles = {
             "brutalist-theme": "brutalist", "liquid-glass": "liquid-glass", "workspace": "workspace", "classic": "classic",
-            "material": "material", "polaris": "polaris", "linear": "linear", "terminal": "terminal"
+            "material": "material", "polaris": "polaris", "linear": "linear", "neon": "neon", "terminal": "terminal"
         };
+        // Skins that only exist in the dark (skinForcesDark() in theme.util)
+        var _darkSkins = ["neon", "terminal"];
+        var _darkSkinOn = function () {
+            var cls = document.documentElement.classList;
+            return _darkSkins.some(function (c) { return cls.contains(c); });
+        };
+        // the saved skin is already on the class (applied above, with the dark it needs below)
+        var _forcedDark = _darkSkinOn();
         var _syncSkinBundle = function () {
             var cls = document.documentElement.classList;
+            // entering or leaving a dark-only skin re-applies the light / dark choice
+            if (_darkSkinOn() !== _forcedDark) {
+                _forcedDark = _darkSkinOn();
+                window.eruptApplyDarkTheme(_forcedDark || _darkWanted());
+            }
             var skin = Object.keys(_skinBundles).filter(function (c) { return cls.contains(c); })[0];
             if (!skin) {
                 _skinLink.disabled = true;
@@ -481,8 +499,10 @@
             }
             _themeLink.disabled = false;
         };
+        // A dark-only skin (neon, terminal) keeps the page dark whatever is asked; the
+        // saved choice stays as it was and comes back with any other skin.
         window.eruptApplyDarkTheme = function (dark) {
-            document.documentElement.classList.toggle("dark", dark);
+            document.documentElement.classList.toggle("dark", dark || _darkSkinOn());
             window.eruptSyncThemeBundles();
             window.eruptSyncThemeColor();
         };
@@ -745,7 +765,7 @@
         // choice the site config decides (eruptSiteConfig.darkTheme, same three values).
         var _darkPref = localStorage.getItem("dark-theme");
         var _mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-        if (_darkPref === "true" || (_darkPref === "auto" && _mqDark && _mqDark.matches)) {
+        if (_darkPref === "true" || (_darkPref === "auto" && _mqDark && _mqDark.matches) || _forcedDark) {
             window.eruptApplyDarkTheme(true);
         }
         // Appearance defaults live in eruptSiteConfig.theme; the older top-level keys
@@ -760,6 +780,13 @@
                 // theme.customizable === false locks the appearance to the site config
                 customizable: th.customizable !== false
             };
+        };
+        // The light / dark choice in effect: the saved one, else the site default
+        var _darkWanted = function () {
+            var pref = localStorage.getItem("dark-theme");
+            var mode = pref === null ? (window.eruptSiteConfig ? _appearance().dark : false)
+                : pref === "auto" ? "auto" : pref === "true";
+            return mode === "auto" ? !!(_mqDark && _mqDark.matches) : !!mode;
         };
         var _darkIsAuto = function () {
             var pref = localStorage.getItem("dark-theme");
@@ -791,17 +818,17 @@
                 // been chosen. Light/dark and compact stay per-user comfort settings.
                 // startup.service reads the same keys afterwards and finds them gone too.
                 if (!look.customizable) {
-                    ["brutalist-theme", "liquid-glass", "workspace", "classic", "terminal", "material", "polaris", "linear",
-                        "theme-color", "theme-color-brutalist", "theme-color-terminal", "theme-color-polaris", "header-color", "workspace-frame", "login-layout"]
+                    ["brutalist-theme", "liquid-glass", "workspace", "classic", "terminal", "material", "polaris", "linear", "neon",
+                        "theme-color", "theme-color-brutalist", "theme-color-terminal", "theme-color-polaris", "theme-color-neon", "header-color", "workspace-frame", "login-layout"]
                         .forEach(function (k) { localStorage.removeItem(k); });
-                    document.documentElement.classList.remove("brutalist-theme", "liquid-glass", "workspace", "classic", "terminal", "material", "polaris", "linear");
+                    document.documentElement.classList.remove("brutalist-theme", "liquid-glass", "workspace", "classic", "terminal", "material", "polaris", "linear", "neon");
                     _preloaderEl.style.removeProperty("--pl-accent");
                     _preloaderEl.style.removeProperty("background-image");
                     _preloaderEl.style.removeProperty("background-color");
-                    _nbPref = _lgPref = _wsPref = _cpPref = _tmPref = _m3Pref = _poPref = _lnPref = _tcPref = null;
+                    _nbPref = _lgPref = _wsPref = _cpPref = _tmPref = _m3Pref = _poPref = _lnPref = _nnPref = _tcPref = null;
                 }
-                // No saved skin choice — theme.skin ("default" | "brutalist" | "liquid-glass" | "workspace" | "classic" | "terminal" | "material" | "polaris" | "linear")
-                if (_nbPref === null && _lgPref === null && _wsPref === null && _cpPref === null && _tmPref === null && _m3Pref === null && _poPref === null && _lnPref === null) {
+                // No saved skin choice — theme.skin ("default" | "brutalist" | "liquid-glass" | "workspace" | "classic" | "terminal" | "material" | "polaris" | "linear" | "neon")
+                if (_nbPref === null && _lgPref === null && _wsPref === null && _cpPref === null && _tmPref === null && _m3Pref === null && _poPref === null && _lnPref === null && _nnPref === null) {
                     if (look.skin === "brutalist") {
                         document.documentElement.classList.add("brutalist-theme");
                     } else if (look.skin === "liquid-glass") {
@@ -819,6 +846,8 @@
                         document.documentElement.classList.add("polaris");
                     } else if (look.skin === "linear") {
                         document.documentElement.classList.add("linear");
+                    } else if (look.skin === "neon") {
+                        document.documentElement.classList.add("neon");
                     }
                 }
                 // theme.dark: true | false | "auto"

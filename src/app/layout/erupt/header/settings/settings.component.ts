@@ -16,6 +16,7 @@ import {
     WORKSPACE_FRAME_PRESETS,
     currentSkin,
     headerColorLocked,
+    skinForcesDark,
     resolveHeaderColor, resolveThemeColor,
     skinPresetColors,
     savedWorkspaceFrame,
@@ -63,6 +64,11 @@ export class SettingsComponent implements OnInit {
     skin: Skin = currentSkin();
 
     // Brutalist / terminal own their bar: no header color picker there
+    // a dark-only skin (neon, terminal) has no light / dark choice
+    get forcesDark(): boolean {
+        return skinForcesDark(this.skin);
+    }
+
     get headerColorLocked(): boolean {
         return headerColorLocked(this.skin);
     }

@@ -121,6 +121,11 @@
                                 "inject": false
                             },
                             {
+                                "input": "src/styles/themes/neon.less",
+                                "bundleName": "skin.neon",
+                                "inject": false
+                            },
+                            {
                                 "input": "src/styles/themes/terminal.less",
                                 "bundleName": "skin.terminal",
                                 "inject": false
