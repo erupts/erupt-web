@@ -1,0 +1,350 @@
+<div class="ia">
+    <!-- left: whom or what to look up, the way a link tree sits beside a table -->
+    <div class="ia-side">
+        <div class="ia-seg ia-side-seg">
+            <div class="ia-seg-item" [class.on]="mode === 'user'" (click)="mode = 'user'"><i nz-icon nzType="user"></i>{{ t('by_user') }}</div>
+            <div class="ia-seg-item" [class.on]="mode === 'menu'" (click)="mode = 'menu'"><i nz-icon nzType="unordered-list"></i>{{ t('by_menu') }}</div>
+        </div>
+        <div class="ia-side-search">
+            <nz-input-group [nzSuffix]="searchIcon" nzSize="small">
+                @if (mode === 'user') {
+                    <input nz-input [(ngModel)]="keyword" (ngModelChange)="search($event)" [placeholder]="t('pick_user')">
+                } @else {
+                    <input nz-input [(ngModel)]="menuKeyword" [placeholder]="t('pick_menu')">
+                }
+            </nz-input-group>
+            <ng-template #searchIcon><i nz-icon nzType="search"></i></ng-template>
+        </div>
+        <div class="ia-side-body">
+            @if (mode === 'user') {
+                @for (u of users; track u.id) {
+                    <div class="ia-node ia-user" [class.selected]="u.id === userId" [class.off]="!u.active" (click)="pickUser(u)">
+                        <ng-container *ngTemplateOutlet="avatarTpl; context: {$implicit: u}"></ng-container>
+                        <span class="ia-node-text">{{ u.name }}</span>
+                        @if (u.account !== u.name) {
+                            <span class="ia-sub">{{ u.account }}</span>
+                        }
+                        @if (!u.active) {
+                            <i nz-icon nzType="lock" class="ia-node-mark" [nz-tooltip]="t('locked')"></i>
+                        } @else if (u.admin) {
+                            <i nz-icon nzType="safety-certificate" class="ia-node-mark ia-gold" [nz-tooltip]="t('admin')"></i>
+                        }
+                    </div>
+                } @empty {
+                    <div class="ia-empty">{{ t('no_user') }}</div>
+                }
+            } @else {
+                <ng-container *ngTemplateOutlet="pickTpl; context: {$implicit: menuPicks(), depth: 0}"></ng-container>
+            }
+        </div>
+    </div>
+
+    <!-- right: the answer -->
+    <div class="ia-main">
+        <nz-spin [nzSpinning]="loading">
+            @if (mode === 'user') {
+                @if (access; as a) {
+                    <div class="ia-top">
+                    <div class="ia-head">
+                        <ng-container *ngTemplateOutlet="avatarTpl; context: {$implicit: a.user, lg: true}"></ng-container>
+                        <div class="ia-head-text">
+                            <div class="name">{{ a.user.name }}</div>
+                            <div class="desc">{{ a.user.account }}{{ subtitle(a.user) ? ' · ' + subtitle(a.user) : '' }}</div>
+                        </div>
+                        <div class="actions">
+                            @if (!a.user.active) {
+                                <nz-tag nzColor="red">{{ t('locked') }}</nz-tag>
+                            }
+                            @if (a.user.admin) {
+                                <nz-tag nzColor="gold">{{ t('admin') }}</nz-tag>
+                            } @else {
+                                @for (r of a.roles; track r.id) {
+                                    <nz-tag [nzColor]="!r.active ? 'default' : r.until ? 'purple' : 'blue'" [class.ia-strike]="!r.active"
+                                            [nz-tooltip]="!r.active ? t('role_off') : r.until ? t('until') + ' ' + (r.until | date: 'yyyy-MM-dd HH:mm') : r.code">
+                                        @if (r.until) {
+                                            <i nz-icon nzType="clock-circle"></i>
+                                        }
+                                        {{ r.name }}
+                                    </nz-tag>
+                                } @empty {
+                                    <span class="ia-sub">{{ t('no_role') }}</span>
+                                }
+                            }
+                        </div>
+                    </div>
+                    @if (stats(); as st) {
+                        <div class="ia-stats">
+                            <div class="ia-stat" (click)="tab = 1"><b>{{ st.pages }}</b><span>{{ t('stat_pages') }}</span></div>
+                            <div class="ia-stat" (click)="tab = 1"><b>{{ st.buttons }}</b><span>{{ t('stat_buttons') }}</span></div>
+                            <div class="ia-stat" (click)="tab = 0"><b>{{ st.models }}</b><span>{{ t('stat_models') }}</span></div>
+                            <div class="ia-stat" (click)="tab = 0"><b [class.ia-warn]="st.rows">{{ st.rows }}</b><span>{{ t('stat_rows') }}</span></div>
+                            <div class="ia-stat" (click)="tab = 0"><b [class.ia-warn]="st.fields">{{ st.fields }}</b><span>{{ t('fields_restricted') }}</span></div>
+                        </div>
+                    }
+                    </div>
+
+                    <div class="ia-body">
+                        @if (a.user.admin) {
+                            <nz-alert nzType="info" nzShowIcon [nzMessage]="t('admin_hint')" class="ia-gap"></nz-alert>
+                        }
+                        <div class="ia-panel">
+                            <div class="ia-bar">
+                                <div class="ia-seg">
+                                    <div class="ia-seg-item" [class.on]="tab === 0" (click)="tab = 0"><i nz-icon nzType="table"></i>{{ t('tab_models') }}<span class="ia-count">{{ models().length }}</span></div>
+                                    <div class="ia-seg-item" [class.on]="tab === 1" (click)="tab = 1"><i nz-icon nzType="unordered-list"></i>{{ t('tab_menus') }}<span class="ia-count">{{ stats().pages }}</span></div>
+                                </div>
+                                @if (!a.user.admin && tab === 0) {
+                                    <label nz-checkbox [(ngModel)]="onlyNotable">{{ t('only_notable') }}</label>
+                                }
+                            </div>
+                                @if (tab === 0) {
+                                    <nz-table #modelTable class="ia-flush" nzSize="small" [nzData]="models()" [nzShowPagination]="false"
+                                              [nzFrontPagination]="false" [nzNoResult]="noModel">
+                                        <thead>
+                                        <tr>
+                                            <th nzWidth="40px"></th>
+                                            <th>{{ t('model') }}</th>
+                                            <th nzWidth="260px">{{ t('row_title') }}</th>
+                                            <th nzWidth="140px" nzAlign="center">{{ t('fields_restricted') }}</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                            @for (m of modelTable.data; track m.erupt) {
+                                                <tr class="ia-row" [class.open]="expanded.has(m.erupt)" (click)="toggleModel(m.erupt)">
+                                                    <td [nzExpand]="expanded.has(m.erupt)" (nzExpandChange)="toggleModel(m.erupt)" (click)="$event.stopPropagation()"></td>
+                                                    <td>
+                                                        {{ m.title }} <span class="ia-sub">{{ m.erupt }}</span>
+                                                        @if (!m.opened) {
+                                                            <nz-tag class="ia-tag-gap" [nzBordered]="false" [nz-tooltip]="t('sub_model_hint')">{{ t('sub_model') }}</nz-tag>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        @if (m.row.error) {
+                                                            <span class="ia-warn"><i nz-icon nzType="info-circle"></i> {{ t('row_error') }}</span>
+                                                        } @else if (m.row.all) {
+                                                            <span class="ia-dot ok"></span>{{ t('rows_all') }}
+                                                        } @else {
+                                                            <span class="ia-dot warn"></span>{{ reach(m) }}
+                                                        }
+                                                    </td>
+                                                    <td nzAlign="center">
+                                                        @if (restricted(m); as n) {
+                                                            <nz-tag nzColor="orange">{{ n }}</nz-tag>
+                                                        } @else {
+                                                            <span class="ia-sub">-</span>
+                                                        }
+                                                    </td>
+                                                </tr>
+                                                <tr [nzExpand]="expanded.has(m.erupt)">
+                                                    @if (a.user.admin) {
+                                                        <span class="ia-sub">{{ t('admin_hint') }}</span>
+                                                    } @else {
+                                                        <div class="ia-section-title">{{ t('row_title') }}
+                                                            @if (m.row.roles.length > 1) {
+                                                                <span class="ia-sub">{{ t('row_merge') }}</span>
+                                                            }
+                                                        </div>
+                                                        @if (m.row.error) {
+                                                            <nz-alert nzType="warning" nzShowIcon [nzMessage]="m.row.error" class="ia-gap-sm"></nz-alert>
+                                                        }
+                                                        <div class="ia-rules ia-gap">
+                                                            @for (r of m.row.roles; track $index) {
+                                                                <div class="ia-rule">
+                                                                    <nz-tag nzColor="blue" [nzBordered]="false">{{ r.role ? roleName(r.role) : t('no_role') }}</nz-tag>
+                                                                    <span [class.ia-muted]="!r.rule">{{ r.rule || r.reach }}</span>
+                                                                </div>
+                                                            }
+                                                        </div>
+                                                        @if (m.fields.length) {
+                                                            <div class="ia-section-title">{{ t('field_title') }}
+                                                                @if (m.roles.length > 1) {
+                                                                    <span class="ia-sub">{{ t('field_merge') }}</span>
+                                                                }
+                                                            </div>
+                                                            <nz-table nzSize="small" nzBordered [nzData]="m.fields" [nzShowPagination]="false" [nzFrontPagination]="false">
+                                                                <thead>
+                                                                <tr>
+                                                                    <th nzWidth="200px">{{ t('field') }}</th>
+                                                                    @for (s of a.scenes; track s.value) {
+                                                                        <th nzAlign="center">{{ s.label }}</th>
+                                                                    }
+                                                                </tr>
+                                                                </thead>
+                                                                <tbody>
+                                                                    @for (f of m.fields; track f.field) {
+                                                                        <tr>
+                                                                            <td>{{ f.title }}
+                                                                                @if (twin(m, f.title)) {
+                                                                                    <span class="ia-sub">{{ f.field }}</span>
+                                                                                }
+                                                                            </td>
+                                                                            @for (s of a.scenes; track s.value) {
+                                                                                <td nzAlign="center">
+                                                                                    <ng-template #why>
+                                                                                        @for (r of m.roles; track r) {
+                                                                                            <div class="ia-why">
+                                                                                                <span>{{ roleName(r) }}</span>
+                                                                                                <span>{{ accessLabel(f.roles[r]?.[s.value]) || t('open') }}</span>
+                                                                                            </div>
+                                                                                        }
+                                                                                    </ng-template>
+                                                                                    <span nz-popover [nzPopoverContent]="why" [nzPopoverTitle]="t('why')">
+                                                                                        @if (f.merged[s.value]; as acc) {
+                                                                                            <nz-tag [nzColor]="accessColor(acc)">{{ accessLabel(acc) }}</nz-tag>
+                                                                                        } @else if (overruled(m, f.field, s.value)) {
+                                                                                            <span class="ia-open">{{ t('open') }}</span>
+                                                                                        } @else {
+                                                                                            <span class="ia-muted">-</span>
+                                                                                        }
+                                                                                        @if (overruled(m, f.field, s.value)) {
+                                                                                            <i nz-icon nzType="swap" class="ia-merge"></i>
+                                                                                        }
+                                                                                    </span>
+                                                                                </td>
+                                                                            }
+                                                                        </tr>
+                                                                    }
+                                                                </tbody>
+                                                            </nz-table>
+                                                        }
+                                                    }
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </nz-table>
+                                } @else {
+                                    <div class="ia-tree">
+                                        <ng-container *ngTemplateOutlet="menuTpl; context: {$implicit: tree, depth: 0}"></ng-container>
+                                    </div>
+                                }
+                            <ng-template #noModel>
+                                <div class="ia-none">
+                                    @if (a.models.length) {
+                                        <i nz-icon nzType="check-circle"></i>
+                                        <div>{{ t('none_notable') }}</div>
+                                        <a (click)="onlyNotable = false">{{ t('tab_models') }} · {{ a.models.length }}</a>
+                                    } @else {
+                                        <i nz-icon nzType="inbox"></i>
+                                        <div>{{ t('no_model') }}</div>
+                                    }
+                                </div>
+                            </ng-template>
+                        </div>
+                    </div>
+                } @else {
+                    <div class="ia-placeholder"><span class="icon"><i nz-icon nzType="user"></i></span><b>{{ t('by_user') }}</b>{{ t('intro_user') }}</div>
+                }
+            } @else {
+                @if (holders; as h) {
+                    <div class="ia-head ia-top">
+                        <span class="ia-avatar lg square"><i nz-icon [nzType]="menuIcon(h.menu)"></i></span>
+                        <div class="ia-head-text">
+                            <div class="name">{{ h.menu.name }}</div>
+                            <div class="desc">{{ h.menu.value || '-' }}</div>
+                        </div>
+                        <div class="ia-stat plain"><b>{{ h.holders.length }}{{ h.truncated ? '+' : '' }}</b><span>{{ t('holders') }}</span></div>
+                    </div>
+                    <div class="ia-body">
+                        <div class="ia-panel">
+                            <nz-table #holderTable class="ia-flush" nzSize="small" [nzData]="h.holders" [nzShowPagination]="false"
+                                      [nzFrontPagination]="false" [nzNoResult]="t('no_holder')">
+                                <thead>
+                                <tr>
+                                    <th nzWidth="56px" nzAlign="center">#</th>
+                                    <th>{{ t('user') }}</th>
+                                    <th>{{ t('org') }}</th>
+                                    <th>{{ t('via') }}</th>
+                                    <th nzWidth="100px" nzAlign="center"></th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                    @for (it of holderTable.data; track it.user.id) {
+                                        <tr [class.ia-dim]="!it.user.active">
+                                            <td nzAlign="center" class="ia-sub">{{ $index + 1 }}</td>
+                                            <td><ng-container *ngTemplateOutlet="avatarTpl; context: {$implicit: it.user}"></ng-container>{{ it.user.name }}
+                                                @if (it.user.account !== it.user.name) {
+                                                    <span class="ia-sub">{{ it.user.account }}</span>
+                                                }
+                                                @if (!it.user.active) {
+                                                    <i nz-icon nzType="lock" class="ia-sub" [nz-tooltip]="t('locked')"></i>
+                                                }
+                                            </td>
+                                            <td>{{ it.user.org || '-' }}</td>
+                                            <td>
+                                                @if (it.user.admin) {
+                                                    <nz-tag nzColor="gold" [nzBordered]="false">{{ t('admin') }}</nz-tag>
+                                                }
+                                                @for (r of it.roles; track r) {
+                                                    <nz-tag nzColor="blue" [nzBordered]="false">{{ r }}</nz-tag>
+                                                }
+                                            </td>
+                                            <td nzAlign="center"><a (click)="inspect(it.user)">{{ t('inspect') }}</a></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </nz-table>
+                        </div>
+                    </div>
+                } @else {
+                    <div class="ia-placeholder"><span class="icon"><i nz-icon nzType="unordered-list"></i></span><b>{{ t('by_menu') }}</b>{{ t('intro_menu') }}</div>
+                }
+            }
+        </nz-spin>
+    </div>
+</div>
+
+<!-- the user's menus: folders fold, a page's buttons follow it as chips -->
+<ng-template #menuTpl let-nodes let-depth="depth">
+    @for (n of nodes; track n.id) {
+        <div class="ia-menu" [class.folder]="n.children.length" [style.padding-left.px]="12 + depth * 22"
+             (click)="n.children.length && toggleFolder(n.id)">
+            <span class="ia-fold" [class.shut]="closed.has(n.id)">
+                @if (n.children.length) {
+                    <i nz-icon nzType="caret-down"></i>
+                }
+            </span>
+            <i nz-icon [nzType]="menuIcon(n)" class="ia-menu-icon"></i>
+            <span class="ia-menu-name">{{ n.name }}</span>
+            <span class="ia-chips">
+                @for (b of n.buttons; track b.id) {
+                    <span class="ia-chip" [nz-tooltip]="manyRoles() && b.roles.length ? b.roles.join(', ') : null">{{ b.name }}</span>
+                }
+            </span>
+            <span class="ia-via">
+                @for (r of (manyRoles() ? n.roles : []); track r) {
+                    <nz-tag nzColor="blue" [nzBordered]="false">{{ roleName(r) }}</nz-tag>
+                }
+            </span>
+        </div>
+        @if (!closed.has(n.id)) {
+            <ng-container *ngTemplateOutlet="menuTpl; context: {$implicit: n.children, depth: depth + 1}"></ng-container>
+        }
+    }
+</ng-template>
+
+<!-- every menu, to pick one: a page keeps its buttons folded until asked -->
+<ng-template #pickTpl let-nodes let-depth="depth">
+    @for (n of nodes; track n.id) {
+        <div class="ia-node" [class.selected]="n.id === menuId" [style.padding-left.px]="4 + depth * 14" (click)="pickMenu(n)">
+            <span class="ia-fold" [class.shut]="folded(n)" (click)="fold(n, $event)">
+                @if (n.children.length) {
+                    <i nz-icon nzType="caret-down"></i>
+                }
+            </span>
+            <i nz-icon [nzType]="menuIcon(n)"></i>
+            <span class="ia-node-text">{{ n.name }}</span>
+        </div>
+        @if (!folded(n)) {
+            <ng-container *ngTemplateOutlet="pickTpl; context: {$implicit: n.children, depth: depth + 1}"></ng-container>
+        }
+    }
+</ng-template>
+
+<!-- a user's picture, the first letter of the name without one -->
+<ng-template #avatarTpl let-u let-lg="lg">
+    @if (avatar(u); as src) {
+        <img class="ia-avatar" [class.lg]="lg" [src]="src" alt="">
+    } @else {
+        <span class="ia-avatar" [class.lg]="lg" [class.admin]="u.admin">{{ initial(u) }}</span>
+    }
+</ng-template>
