@@ -231,6 +231,25 @@
     }
   }
 
+  // The rows scroll under titles that stick to the top of the same box (see `sticky`), above
+  // the fixed cells of the rows
+  &__sticky .@{ant-prefix}-table-content {
+    overflow-y: auto !important;
+    max-height: var(--st-y);
+
+    > table > thead {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    // (ant draws the shadow of a fixed cell 1px past its bottom edge: under the last row that
+    // would be 1px to scroll, in a box that holds all of its rows)
+    > table > tbody > tr:last-child > td::after {
+      bottom: 0;
+    }
+  }
+
   // scroll.y = "fill": every box from the table down to its rows may shrink, so the rows give way
   // (and scroll) when the container has no more room, and nothing is taller than it has to be
   &__fill {
@@ -254,7 +273,8 @@
       flex: none;
     }
 
-    .@{ant-prefix}-table-body {
+    .@{ant-prefix}-table-body,
+    .@{ant-prefix}-table-content {
       min-height: 0;
       max-height: none !important;
     }
