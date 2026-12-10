@@ -679,11 +679,24 @@ td.row-grid-pending {
             }
         }
 
-        // the arrows and clear marks of a control show with the pointer, not on every row at once
+        // the arrows and clear marks of a control show with the pointer, not on every row at once;
+        // until then they hold no room either, so a narrow column gives all of its width to the value
         &:not(:hover):not(:focus-within) {
-            .ant-select-arrow, .ant-picker-suffix, .ant-input-number-handler-wrap, .ant-input-suffix,
-            .ant-input-group-addon {
+            .ant-select-arrow, .ant-input-number-handler-wrap {
                 opacity: 0;
+            }
+
+            .ant-picker-suffix, .ant-input-suffix, .ant-input-group-addon {
+                display: none;
+            }
+
+            // (the arrow of a select lies over its box, which keeps the room for it)
+            .ant-select-single .ant-select-selector .ant-select-selection-item {
+                padding-right: 0;
+            }
+
+            .ant-select-multiple .ant-select-selector {
+                padding-right: 4px;
             }
         }
     }
