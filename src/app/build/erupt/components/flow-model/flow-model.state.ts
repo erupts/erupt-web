@@ -6,6 +6,7 @@ import {FlowAction} from "@flow/model/flow.model";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {Status} from "../../model/erupt-api.model";
+import {EruptTagEnum} from "../../model/erupt.enum";
 
 /** What a record's flow button shows, mirrors xyz.erupt.flow.pojo.vo.RecordMarkVo. */
 export interface FlowMark {
@@ -46,7 +47,7 @@ export class FlowModelState {
 
     load(eruptBuildModel: EruptBuildModel) {
         this.eruptBuildModel = eruptBuildModel;
-        this.active = !!eruptBuildModel.eruptModel.tags?.["EruptFlow"];
+        this.active = !!eruptBuildModel.eruptModel.tags?.[EruptTagEnum.FLOW];
         this.flowActions = [];
         this.flowConfigurable = false;
         this.boundFlows = [];

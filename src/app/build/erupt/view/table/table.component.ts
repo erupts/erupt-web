@@ -33,7 +33,8 @@ import {
     SelectMode,
     SortType,
     TableSize,
-    ViewType
+    ViewType,
+    EruptTagEnum
 } from "../../model/erupt.enum";
 import {DataHandlerService, parseTags} from "../../service/data-handler.service";
 import {ExcelImportComponent} from "../../components/excel-import/excel-import.component";
@@ -84,10 +85,16 @@ import {layoutVis} from "./table-layout";
 import {TableView, TableViewConfig} from "../../model/table-view.model";
 import {eruptToPrintVars, PrintTemplate, PrintVar} from "@shared/component/print-template/print-template";
 import {printHtml, printPageCss} from "@shared/util/print.util";
+import {StatusService} from "@shared/service/status.service";
 
 
 // menu code of the erupt-atlas graph page (EruptAtlasAutoConfiguration)
 const ATLAS_MENU = "erupt-atlas";
+// the permissions the server checks (@EruptMenuAuth, by menu value): erupt-iam's extended fields, which
+// add fields to an extensible model, and the designer, which changes a model built in it. Checked on all
+// the menus held, as the extended fields are a tab of a tabs menu, never in the sidebar
+const EXTEND_AUTH = "IamExtend";
+const DESIGNER_AUTH = "DesignerEntity";
 
 // edit types of a sub table, which a list never reads
 const SUB_TABLE_TYPES: EditType[] = [EditType.TAB_TABLE_ADD, EditType.TAB_TABLE_REFER, EditType.TAB_TREE, EditType.MULTI_FORM];
@@ -109,6 +116,8 @@ export class TableComponent implements OnInit, OnDestroy {
     private host = inject(ElementRef);
 
     private iconSrv = inject(NzIconService);
+
+    private statusService = inject(StatusService);
 
     // How many icon actions the operation column is sized for when cells wrap (@Layout
     // tableTruncate = false); the rest flow onto further lines.
@@ -3243,6 +3252,17 @@ export class TableComponent implements OnInit, OnDestroy {
     get atlasRoute(): string | null {
         const link = this._drill || this._reference ? null : this.menuSrv.getItem(ATLAS_MENU)?.link;
         return link ? `${link}?erupt=${encodeURIComponent(this.eruptBuildModel.eruptModel.eruptName)}` : null;
+    }
+
+    // the designer on this model, for whoever may design it: a model built in the designer opens its
+    // design, a code model that allows added fields (@EruptExtensible) the design of those fields
+    get designRoute(): string | null {
+        const model = this.eruptBuildModel.eruptModel;
+        if (this._drill || this._reference) return null;
+        const name = encodeURIComponent(model.eruptName);
+        if (model.tags?.[EruptTagEnum.DESIGNED]) return this.statusService.hasMenuValue(DESIGNER_AUTH) ? "/designer/" + name : null;
+        if (model.tags?.[EruptTagEnum.EXTENSIBLE]) return this.statusService.hasMenuValue(EXTEND_AUTH) ? "/designer/extend/" + name : null;
+        return null;
     }
 
     managePrintConfig() {

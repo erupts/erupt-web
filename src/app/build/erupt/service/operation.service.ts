@@ -1,4 +1,5 @@
 import {inject, Inject, Injectable} from "@angular/core";
+import {Router} from "@angular/router";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalRef, NzModalService} from "ng-zorro-antd/modal";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
@@ -32,6 +33,8 @@ export interface OperationRun {
 export class OperationService {
 
     private clipboard = inject(ClipboardService);
+
+    private router = inject(Router);
 
     constructor(private dataService: DataService,
                 private dataHandler: DataHandlerService,
@@ -142,6 +145,8 @@ export class OperationService {
         const ev = {
             // copies text with the http fallback and tells the user; success: the message, or none
             copy: (text: string, success?: string) => this.clipboard.copy(text, success),
+            // opens a page of this app in place, e.g. navigate("/designer/extend/EruptUser")
+            navigate: (url: string) => this.router.navigateByUrl(url),
             codeModal: (lang: string, code: any) => {
                 const ref = this.modal.create({
                     nzDraggable: true,

@@ -2,33 +2,39 @@
     <!-- Toolbar -->
     <div class="designer-toolbar">
         <div class="header-left">
-            @if (boundClassName) {
+            @if (boundClassName || extendErupt) {
                 <button nz-button nzType="text" (click)="back()" class="toolbar-back">
                     <span nz-icon nzType="arrow-left"></span>
                 </button>
             }
             <span nz-icon nzType="layout" class="toolbar-logo"></span>
             <span class="toolbar-name">{{ form.erupt.name || ('designer.erupt_name' | translate) }}</span>
+            @if (extendErupt) {
+                <nz-tag nzColor="orange" class="toolbar-extend">{{ 'designer.extend.mode' | translate }}</nz-tag>
+            }
             @if (dirty) {
                 <span class="toolbar-dirty">{{ 'designer.unsaved' | translate }}</span>
             }
         </div>
         <div class="header-right">
             <span class="toolbar-count">{{ form.fields.length }} {{ 'designer.fields' | translate }}</span>
-            <button nz-button nzType="text" (click)="clear()" [title]="'designer.clear' | translate">
-                <span nz-icon nzType="clear"></span>
-            </button>
-            <nz-divider nzType="vertical"></nz-divider>
-            <button nz-button (click)="formConfigVisible = true">
-                <span nz-icon nzType="setting"></span>
-                {{ 'designer.tab.form' | translate }}
-            </button>
-            <nz-badge [nzCount]="form.erupt.vis?.length || 0" nzSize="small">
-                <button nz-button (click)="visConfigVisible = true">
-                    <span nz-icon nzType="appstore"></span>
-                    {{ 'designer.vis.title' | translate }}
+            <!-- extend mode designs fields only: the model's own settings and views live in its code -->
+            @if (!extendErupt) {
+                <button nz-button nzType="text" (click)="clear()" [title]="'designer.clear' | translate">
+                    <span nz-icon nzType="clear"></span>
                 </button>
-            </nz-badge>
+                <nz-divider nzType="vertical"></nz-divider>
+                <button nz-button (click)="formConfigVisible = true">
+                    <span nz-icon nzType="setting"></span>
+                    {{ 'designer.tab.form' | translate }}
+                </button>
+                <nz-badge [nzCount]="form.erupt.vis?.length || 0" nzSize="small">
+                    <button nz-button (click)="visConfigVisible = true">
+                        <span nz-icon nzType="appstore"></span>
+                        {{ 'designer.vis.title' | translate }}
+                    </button>
+                </nz-badge>
+            }
             <nz-divider nzType="vertical"></nz-divider>
             <button nz-button class="toolbar-preview" [nzLoading]="previewLoading" (click)="preview()">
                 <span nz-icon nzType="eye"></span>
@@ -38,7 +44,7 @@
                     [title]="'designer.generate_code' | translate">
                 <span nz-icon nzType="code"></span>
             </button>
-            @if (boundClassName) {
+            @if (boundClassName || extendErupt) {
                 <nz-divider nzType="vertical"></nz-divider>
                 <button nz-button nzType="primary" [nzLoading]="publishing" (click)="publish()">
                     <span nz-icon nzType="cloud-upload"></span>
@@ -88,12 +94,39 @@
         <div class="designer-canvas-wrap" (click)="deselect()">
             <!-- the sheet of paper the form is drawn on: its title, then its fields -->
             <div class="canvas-paper">
-            <div class="canvas-head" (click)="$event.stopPropagation(); formConfigVisible = true">
+            <div class="canvas-head" [class.canvas-head-static]="!!extendErupt"
+                 (click)="$event.stopPropagation(); formConfigVisible = !extendErupt">
                 <div class="canvas-title">{{ form.erupt.name || ('designer.erupt_name' | translate) }}</div>
                 @if (form.erupt.desc) {
                     <div class="canvas-desc">{{ form.erupt.desc }}</div>
                 }
             </div>
+            @if (extendErupt) {
+                <!-- the fields annotated in the model's code: shown for context, never edited here -->
+                <div class="extend-code" (click)="$event.stopPropagation()">
+                    <div class="extend-section">
+                        <span nz-icon nzType="lock"></span>
+                        <span class="extend-section-title">{{ 'designer.extend.code_fields' | translate }}</span>
+                        <span class="extend-section-hint">{{ 'designer.extend.code_fields_hint' | translate }}</span>
+                    </div>
+                    <div class="extend-code-fields">
+                        @for (field of codeFields; track field.fieldName) {
+                            <div class="extend-code-field">
+                                <div class="extend-code-label">
+                                    <span>{{ field.title }}</span>
+                                    <span class="extend-code-name">{{ field.fieldName }}</span>
+                                </div>
+                                <div class="extend-code-type">{{ typeLabel(field.type) | translate }}</div>
+                            </div>
+                        }
+                    </div>
+                    <div class="extend-section">
+                        <span nz-icon nzType="plus-square"></span>
+                        <span class="extend-section-title">{{ 'designer.extend.added_fields' | translate }}</span>
+                        <span class="extend-section-hint">{{ 'designer.extend.added_fields_hint' | translate }}</span>
+                    </div>
+                </div>
+            }
             <div class="designer-canvas" id="designer-canvas" cdkDropList #canvasEl
                  [class.canvas-default-mode]="form.erupt.layout?.formSize !== formSize.FULL_LINE"
                  [class.canvas-resizing]="!!resizing"
@@ -150,6 +183,11 @@
                                 }
                                 <span class="field-title">{{ field.edit.title }}</span>
                                 <span class="field-name">{{ field.fieldName }}</span>
+                                @if (extendErupt && !publishedNames.has(field.fieldName)) {
+                                    <nz-tag nzColor="orange" class="field-unpublished">{{ 'designer.extend.unpublished' | translate }}</nz-tag>
+                                } @else if (field.disabled) {
+                                    <nz-tag class="field-unpublished">{{ 'designer.extend.disabled' | translate }}</nz-tag>
+                                }
                             </div>
                             <div class="field-control">
                                 @switch (field.edit.type) {
@@ -320,8 +358,20 @@
                     <div class="props-form" (change)="saveDraft()">
                         <div class="prop-item">
                             <label><span style="color:#ff4d4f">*</span> {{ 'designer.field_name' | translate }}</label>
-                            <input nz-input [(ngModel)]="selected.fieldName"
-                                   (focus)="renameFrom = selected.fieldName" (blur)="commitRename(selected)"/>
+                            @if (extendErupt) {
+                                <!-- an added field's name is its column, which the server gives and never changes -->
+                                <input nz-input [value]="publishedNames.has(selected.fieldName) ? selected.fieldName : ('designer.extend.column_pending' | translate)" readonly/>
+                                <div class="prop-hint">{{ 'designer.extend.column_hint' | translate }}</div>
+                                <div class="prop-item prop-enabled">
+                                    <label>{{ 'designer.extend.enabled' | translate }}</label>
+                                    <nz-switch nzSize="small" [ngModel]="!selected.disabled"
+                                               (ngModelChange)="selected.disabled = !$event; saveDraft()"></nz-switch>
+                                    <div class="prop-hint">{{ 'designer.extend.enabled_hint' | translate }}</div>
+                                </div>
+                            } @else {
+                                <input nz-input [(ngModel)]="selected.fieldName"
+                                       (focus)="renameFrom = selected.fieldName" (blur)="commitRename(selected)"/>
+                            }
                         </div>
                         <div class="prop-item">
                             <label><span style="color:#ff4d4f">*</span> {{ 'designer.field_title' | translate }}</label>

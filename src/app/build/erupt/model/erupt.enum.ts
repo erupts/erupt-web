@@ -191,4 +191,12 @@ export enum TableSize {
     SMALL = "small",
     MIDDLE = "middle",
     DEFAULT = "default",
+}// class-level annotations the server lists under eruptModel.tags (meta-annotated @EruptTag), by simple name
+export enum EruptTagEnum {
+    FLOW = "EruptFlow",
+    EXTENSIBLE = "EruptExtensible",
+    // built in the designer (erupt-designer)
+    DESIGNED = "EruptDesigned"
 }
+
+

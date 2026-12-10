@@ -111,6 +111,7 @@ export interface DesignerField {
                             // existing column instead of adding an empty one. Never reuse it.
     fieldName: string;
     linkErupt?: string;     // linked @Erupt class name for reference-type fields
+    disabled?: boolean;     // extend mode: switched off, so it leaves the model while its column and data stay
     view?: DesignerView;
     edit: DesignerEdit;
 }
@@ -378,3 +379,31 @@ export const PALETTE_GROUPS: PaletteGroup[] = [
         ]
     },
 ];
+
+// ---------------- Extend mode: fields added to a code model (@EruptExtensible) ----------------
+
+// the types a field added to a code model can have: scalars only (DesignerExtendService.TYPES on the server)
+export const EXTEND_TYPES: ReadonlySet<EditType> = new Set<EditType>([
+    EditType.INPUT, EditType.TEXTAREA, EditType.NUMBER, EditType.SLIDER, EditType.RATE, EditType.BOOLEAN,
+    EditType.DATE, EditType.CHOICE, EditType.TAGS, EditType.ATTACHMENT, EditType.COLOR, EditType.HTML_EDITOR,
+    EditType.MARKDOWN, EditType.CODE_EDITOR
+]);
+
+// added fields are stored in columns the server names x_1, x_2…
+export const EXTEND_COLUMN_PREFIX = "x_";
+
+// a field annotated in the model's code, shown read-only beside the added ones
+export interface ExtendCodeField {
+    fieldName: string;
+    title: string;
+    type: EditType;
+}
+
+export interface ExtendDesign {
+    erupt: string;
+    name: string;
+    table: string;
+    codeFields: ExtendCodeField[];
+    form: DesignerForm;
+    publishTime?: string;
+}

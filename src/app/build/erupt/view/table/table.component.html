@@ -199,7 +199,8 @@
                         }
                         <!-- what is set up rather than used day to day: shown only when one of them is there -->
                         @let atlas = atlasRoute;
-                        @if (hasPrintConfig || flow.flowConfigurable || atlas) {
+                        @let design = designRoute;
+                        @if (hasPrintConfig || flow.flowConfigurable || atlas || design) {
                             <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="moreMenu" nzPlacement="bottomRight"
                                     nz-tooltip [nzTooltipTitle]="'global.more'|translate" [attr.aria-label]="'global.more'|translate"
                                     [nzLoading]="printConfigLoading">
@@ -226,6 +227,15 @@
                                         <li nz-menu-item (click)="router.navigateByUrl(atlas)" id="erupt-open-atlas">
                                             <i class="fa fa-diagram-project" style="margin-right:8px"></i>
                                             <span>{{ 'table.open_atlas'|translate }}</span>
+                                        </li>
+                                    }
+                                    @if (design) {
+                                        @if (hasPrintConfig || flow.flowConfigurable || atlas) {
+                                            <li nz-menu-divider></li>
+                                        }
+                                        <li nz-menu-item (click)="router.navigateByUrl(design)" id="erupt-open-design">
+                                            <i nz-icon nzType="form" nzTheme="outline" style="margin-right:8px"></i>
+                                            <span>{{ 'table.design'|translate }}</span>
                                         </li>
                                     }
                                 </ul>

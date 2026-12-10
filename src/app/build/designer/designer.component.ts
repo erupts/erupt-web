@@ -19,6 +19,9 @@ import {
     DesignerField,
     DesignerForm,
     DesignerVis,
+    EXTEND_COLUMN_PREFIX,
+    EXTEND_TYPES,
+    ExtendCodeField,
     FieldVisibility,
     PALETTE_GROUPS,
     PaletteGroup,
@@ -38,7 +41,8 @@ export class DesignerComponent implements OnInit, OnDestroy {
 
     private clipboard = inject(ClipboardService);
 
-    readonly paletteGroups: PaletteGroup[] = PALETTE_GROUPS;
+    // the palette: in extend mode the types a column cannot hold stay visible but disabled
+    paletteGroups: PaletteGroup[] = PALETTE_GROUPS;
     readonly editType = EditType;
     // Compact toolbar for the callout content editor in the narrow props panel
     readonly calloutToolbar: string[] = [
@@ -88,6 +92,15 @@ export class DesignerComponent implements OnInit, OnDestroy {
 
     publishing: boolean = false;
 
+    // extend mode: the code model whose added fields are designed (route extend/:erupt)
+    extendErupt: string | null = null;
+
+    // extend mode: the model's annotated fields, read only
+    codeFields: ExtendCodeField[] = [];
+
+    // extend mode: the added fields already published, so with a column of their own
+    publishedNames: Set<string> = new Set<string>();
+
     // has unpublished changes
     dirty: boolean = false;
 
@@ -122,7 +135,9 @@ export class DesignerComponent implements OnInit, OnDestroy {
         this.router$ = this.route.params.subscribe(params => {
             this.boundClassName = params["className"] || null;
             this.selected = null;
-            if (this.boundClassName) {
+            if (this.route.snapshot.data["extend"]) {
+                this.loadExtend(params["erupt"]);
+            } else if (this.boundClassName) {
                 this.designerService.getConfig(this.boundClassName).subscribe(res => {
                     if (res.data.config) {
                         this.form = this.normalize(JSON.parse(res.data.config));
@@ -149,12 +164,36 @@ export class DesignerComponent implements OnInit, OnDestroy {
         });
     }
 
+    // extend mode: the model's annotated fields read only, its added fields as the design
+    private loadExtend(erupt: string): void {
+        this.extendErupt = erupt;
+        this.paletteGroups = PALETTE_GROUPS.map(group => ({
+            ...group,
+            items: group.items.map(item => EXTEND_TYPES.has(item.type) ? item
+                : {...item, disabled: true, disabledTip: "designer.extend.code_only"})
+        }));
+        this.designerService.extendDesign(erupt).subscribe(res => {
+            let design = res.data;
+            let empty = this.emptyForm();
+            this.form = this.normalize({...empty, ...design.form, erupt: {...empty.erupt, ...(design.form.erupt || {}), name: design.name}});
+            this.form.fields.forEach(f => f.key = f.key || "f" + (++this.keySeq) + "_" + Date.now());
+            this.codeFields = design.codeFields;
+            this.publishedNames = new Set(this.form.fields.map(f => f.fieldName));
+            setReuseTabTitle(this.reuseTab, this.route, design.name);
+            this.dirty = false;
+        });
+    }
+
     ngOnDestroy(): void {
         this.router$ && this.router$.unsubscribe();
     }
 
     // Publish: save design and register runtime model without restart
     publish(): void {
+        if (this.extendErupt) {
+            this.publishExtend();
+            return;
+        }
         if (!this.boundClassName || !this.validate(true)) return;
         this.publishing = true;
         this.designerService.publish(this.boundClassName, this.form).subscribe({
@@ -168,6 +207,39 @@ export class DesignerComponent implements OnInit, OnDestroy {
                 }
             },
             error: () => this.publishing = false
+        });
+    }
+
+    // extend mode: add the new fields' columns (the server names them) and reload the design
+    private publishExtend(): void {
+        if (!this.validate()) return;
+        let added = this.form.fields.filter(f => !this.publishedNames.has(f.fieldName)).length;
+        let publish = () => {
+            this.publishing = true;
+            this.designerService.extendPublish(this.extendErupt, this.form).subscribe({
+                next: res => {
+                    this.publishing = false;
+                    if (res.success) {
+                        this.msg.success(this.i18n.fanyi("designer.extend.published"));
+                        this.selected = null;
+                        this.loadExtend(this.extendErupt);
+                    } else {
+                        this.msg.error(res.message);
+                    }
+                },
+                error: () => this.publishing = false
+            });
+        };
+        if (added === 0) {
+            publish();
+            return;
+        }
+        this.modal.confirm({
+            nzTitle: this.i18n.fanyi("designer.extend.publish_confirm"),
+            nzContent: this.i18n.fanyi("designer.extend.publish_confirm_desc").replace("{}", String(added)),
+            nzOkText: this.i18n.fanyi("global.ok"),
+            nzCancelText: this.i18n.fanyi("global.cancel"),
+            nzOnOk: publish
         });
     }
 
@@ -241,6 +313,15 @@ export class DesignerComponent implements OnInit, OnDestroy {
     }
 
     private nextFieldName(): string {
+        // extend mode: a placeholder in the server's naming; the server gives every new field its own column on publish
+        if (this.extendErupt) {
+            let max = 0;
+            for (let f of this.form.fields) {
+                let n = f.fieldName.startsWith(EXTEND_COLUMN_PREFIX) ? Number(f.fieldName.substring(EXTEND_COLUMN_PREFIX.length)) : NaN;
+                if (!isNaN(n)) max = Math.max(max, n);
+            }
+            return EXTEND_COLUMN_PREFIX + (max + 1);
+        }
         let i = this.form.fields.length + 1;
         while (this.form.fields.some(f => f.fieldName === "field" + i)) i++;
         return "field" + i;
@@ -323,7 +404,7 @@ export class DesignerComponent implements OnInit, OnDestroy {
     }
 
     back(): void {
-        leaveReuseTab(this.reuseTab, this.router, this.location, '/designer');
+        leaveReuseTab(this.reuseTab, this.router, this.location, this.extendErupt ? '/' : '/designer');
     }
 
     // Delete key removes selected field (no-op when an input is focused)
@@ -414,7 +495,7 @@ export class DesignerComponent implements OnInit, OnDestroy {
     saveDraft(): void {
         this.dirty = true;
         // in backend persistence mode, publish is the source of truth; local draft is only for sandbox mode
-        if (!this.boundClassName) {
+        if (!this.boundClassName && !this.extendErupt) {
             localStorage.setItem(DRAFT_KEY, JSON.stringify(this.form));
         }
     }
@@ -543,7 +624,8 @@ export class DesignerComponent implements OnInit, OnDestroy {
     preview(): void {
         if (!this.validate()) return;
         this.previewLoading = true;
-        this.designerService.preview(this.form).subscribe({
+        (this.extendErupt ? this.designerService.extendPreview(this.extendErupt, this.form)
+            : this.designerService.preview(this.form)).subscribe({
             next: build => {
                 this.dataHandlerService.initErupt(build);
                 this.dataHandlerService.emptyEruptValue(build);
@@ -558,7 +640,8 @@ export class DesignerComponent implements OnInit, OnDestroy {
     generateCode(): void {
         if (!this.validate()) return;
         this.codeLoading = true;
-        this.designerService.javaCode(this.form).subscribe({
+        (this.extendErupt ? this.designerService.extendJavaCode(this.extendErupt, this.form)
+            : this.designerService.javaCode(this.form)).subscribe({
             next: res => {
                 this.codeLoading = false;
                 if (res.success) {
