@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, DoCheck, Input, OnInit} from '@angular/core';
 import {ChoiceEnum} from "../../model/erupt.enum";
 import {EruptFieldModel, VL} from "../../model/erupt-field.model";
 import {DataService} from "@shared/service/data.service";
@@ -9,6 +9,7 @@ import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {safeColor} from "../../util/choice-color";
+import {PARENT_FIELD} from "../../util/sub-row.util";
 
 @Component({
     standalone: false,
@@ -17,7 +18,7 @@ import {safeColor} from "../../util/choice-color";
     styleUrls: ['./choice.component.less'],
     styles: []
 })
-export class ChoiceComponent implements OnInit {
+export class ChoiceComponent implements OnInit, DoCheck {
 
     @Input() eruptModel: EruptModel;
 
@@ -52,8 +53,20 @@ export class ChoiceComponent implements OnInit {
                 private dataHandlerService: DataHandlerService) {
     }
 
+    // options that follow the form the row sits in are handed to the row by its grid, which asks them once for all its rows
+    private handed: boolean = false;
+
+    ngDoCheck() {
+        if (this.handed && this.choiceVL !== this.eruptField.componentValue) {
+            this.choiceVL = this.eruptField.componentValue || [];
+        }
+    }
+
     ngOnInit() {
-        if (this.eruptField.eruptFieldJson.edit.choiceType.dependField) {
+        if (this.eruptField.eruptFieldJson.edit.choiceType.dependField?.startsWith(PARENT_FIELD)) {
+            this.handed = true;
+            this.choiceVL = this.eruptField.componentValue || [];
+        } else if (this.eruptField.eruptFieldJson.edit.choiceType.dependField) {
             // The value the field it depends on first holds is the record's, not a change: the options
             // are read for it, but the value of this one is kept even when they do not offer it
             // (opening a record, or a sheet mounting its row, must not change it)

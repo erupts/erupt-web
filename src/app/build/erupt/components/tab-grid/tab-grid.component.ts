@@ -1,6 +1,7 @@
-import {Component, DoCheck, Inject, Input, OnInit, Optional, ViewChild} from "@angular/core";
+import {Component, DoCheck, Inject, Input, OnDestroy, OnInit, Optional, ViewChild} from "@angular/core";
+import {Subscription} from "rxjs";
 import {EruptBuildModel} from "../../model/erupt-build.model";
-import {EruptFieldModel} from "../../model/erupt-field.model";
+import {EruptFieldModel, VL} from "../../model/erupt-field.model";
 import {EditType, Scene} from "../../model/erupt.enum";
 import {DataService} from "@shared/service/data.service";
 import {DataHandlerService} from "../../service/data-handler.service";
@@ -10,7 +11,7 @@ import {RowGridComponent} from "../row-grid/row-grid.component";
 import {I18NService} from "@core";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {SubRowColumns} from "../../util/sub-row-columns";
-import {buildTemplate, cloneBuild, filledCount, GridFields, gridFields, rowLabel, stripPk, SubRow, trailTitle} from "../../util/sub-row.util";
+import {buildTemplate, cloneBuild, filledCount, GridFields, gridFields, offer, PARENT_FIELD, rowLabel, stripPk, SubRow, trailTitle} from "../../util/sub-row.util";
 
 /**
  * TAB_TABLE_ADD as an editable grid: rows are typed straight into the table (RowGridComponent)
@@ -23,7 +24,7 @@ import {buildTemplate, cloneBuild, filledCount, GridFields, gridFields, rowLabel
     templateUrl: "./tab-grid.component.html",
     styleUrls: ["./tab-grid.component.less"]
 })
-export class TabGridComponent implements OnInit, DoCheck {
+export class TabGridComponent implements OnInit, DoCheck, OnDestroy {
 
     @Input() eruptBuildModel: EruptBuildModel;
 
@@ -63,6 +64,12 @@ export class TabGridComponent implements OnInit, DoCheck {
 
     private builtFrom: any;
 
+    // the options of the row fields that follow a field of the form the rows sit in, by field:
+    // asked once for all the rows, each time the form's field changes
+    private followed: Record<string, VL[]> = {};
+
+    private follows: Subscription[] = [];
+
     constructor(private dataService: DataService,
                 private dataHandlerService: DataHandlerService,
                 private i18n: I18NService,
@@ -100,6 +107,43 @@ export class TabGridComponent implements OnInit, DoCheck {
         this.fields = gridFields(this.tabErupt.eruptBuildModel.eruptModel, false);
         this.syncFromValue();
         this.loadInitValue();
+        this.followForm();
+    }
+
+    ngOnDestroy() {
+        this.follows.forEach(it => it.unsubscribe());
+    }
+
+    private followForm() {
+        const sub = this.tabErupt.eruptBuildModel.eruptModel;
+        for (const field of sub.eruptFieldModels) {
+            const edit = field.eruptFieldJson.edit;
+            const depend = (edit.choiceType || edit.multiChoiceType)?.dependField;
+            if (!depend?.startsWith(PARENT_FIELD)) continue;
+            const source = this.eruptBuildModel.eruptModel.eruptFieldModelMap.get(depend.substring(PARENT_FIELD.length));
+            // the value the form's field first holds is the record's, not a change: the rows keep theirs
+            let depended: string = null;
+            const follow = source?.eruptFieldJson.edit.$valueSubject?.subscribe(val => {
+                const key = val == null || val === "" ? null : JSON.stringify(val);
+                const changed = depended != null && key !== depended;
+                depended = key ?? depended;
+                const form = {erupt: this.eruptBuildModel.eruptModel.eruptName, data: this.dataHandlerService.eruptValueToObject(this.eruptBuildModel)};
+                this.dataService.findChoiceItemFilter(sub.eruptName, field.fieldName, {$parent: form}, this.anchorEruptName).subscribe(options => {
+                    this.followed[field.fieldName] = options;
+                    this.rows.forEach(row => offer(row.build.eruptModel.eruptFieldModelMap.get(field.fieldName), options, changed));
+                });
+            });
+            follow && this.follows.push(follow);
+        }
+    }
+
+    // a row's build, with the options the form has its fields take
+    private build(): EruptBuildModel {
+        const build = cloneBuild(this.template);
+        for (const name in this.followed) {
+            offer(build.eruptModel.eruptFieldModelMap.get(name), this.followed[name]);
+        }
+        return build;
     }
 
     // rebuild the rows when $value is replaced after init (the record loads, a handler fills the form)
@@ -123,7 +167,7 @@ export class TabGridComponent implements OnInit, DoCheck {
      * cancelling leaves the row as it was and the row's own form keeps running.
      */
     editRow(row: SubRow) {
-        const build = cloneBuild(this.template);
+        const build = this.build();
         this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(row.build), build);
         const index = this.rows.indexOf(row);
         // the top record by its label (its own dialog names the model), a row by its field and label: "O-1 › Lines L1"
@@ -252,7 +296,7 @@ export class TabGridComponent implements OnInit, DoCheck {
     }
 
     private insert(data: any, index: number) {
-        const build = cloneBuild(this.template);
+        const build = this.build();
         this.dataHandlerService.objectToEruptValue(data, build);
         this.rows.splice(index, 0, {build: build, pk: null});
     }
@@ -271,7 +315,7 @@ export class TabGridComponent implements OnInit, DoCheck {
         this.pageIndex = 1;
         this.extra = 0;
         this.rows = (<any[]>this.edit.$value).map(origin => {
-            const build = cloneBuild(this.template);
+            const build = this.build();
             this.dataHandlerService.objectToEruptValue(origin, build);
             const row: SubRow = {build: build, pk: origin[this.pkCol], origin: origin};
             row.base = JSON.stringify(this.dataHandlerService.subRowToObject({build: build, pk: row.pk}, this.pkCol));
