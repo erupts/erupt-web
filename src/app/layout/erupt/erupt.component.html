@@ -3,7 +3,8 @@
 }
 <nz-watermark [nzContent]="nickName" [nzZIndex]="999999" style="position: static" [nzFont]="{fontSize:13}">
     <layout-header class="erupt-header erupt-header_fixed" [menu]="menu"></layout-header>
-    <layout-sidebar class="erupt-side alain-default__aside"></layout-sidebar>
+    <layout-sidebar class="erupt-side alain-default__aside"
+                    ripper rippleTarget=".sidebar-nav__item-link, .dual-menu__rail-item"></layout-sidebar>
     <section class="erupt_content">
         @if (settingSrv.layout['reuse']) {
             <reuse-tab class="hidden-mobile" [max]="30" tabType="card" [tabBarGutter]="0"

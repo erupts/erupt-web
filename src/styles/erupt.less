@@ -20,27 +20,23 @@
     }
 }
 
-span.ripple {
+// Press ripple (RipperDirective): a clipping layer over the target, and the
+// wave inside it, sized and animated by the directive
+span.ripple-host {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
     pointer-events: none;
-    background: var(--ant-primary-color);
-    opacity: .07;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    z-index: 99;
-    animation: ripple 1.5s;
-    transition: all 300ms;
 }
 
-@keyframes ripple {
-    100% {
-        transform: scale(40);
-    }
+span.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: var(--ant-primary-color);
+    opacity: .12;
+    transform: scale(0);
+    pointer-events: none;
 }
 
 .e-table-img {

@@ -334,24 +334,6 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
             this.menuSrv.add(menuItems);
             this.router.navigateByUrl(this.router.url).then();
 
-            // add ripple effect to all menu elements
-            let menuEle = this.el.nativeElement.getElementsByClassName("sidebar-nav__item");
-            for (let i = 0; i < menuEle.length; i++) {
-                let ele = menuEle.item(i);
-                ele.style.position = "relative";
-                ele.style.overflow = "hidden";
-                ele.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    let spanRipper = document.createElement("span");
-                    spanRipper.className = "ripple";
-                    spanRipper.style.left = e.offsetX + "px";
-                    spanRipper.style.top = e.offsetY + "px";
-                    ele.appendChild(spanRipper);
-                    setTimeout(() => {
-                        ele.removeChild(spanRipper);
-                    }, 800);
-                });
-            }
         }));
     }
 
