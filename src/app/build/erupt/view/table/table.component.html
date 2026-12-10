@@ -702,7 +702,7 @@
                 <span class="erupt-cell-text e-progress">
                     <span class="e-progress-outer">
                         <span class="e-progress-inner" [style.width.%]="cellProgress(item, col)"
-                              [style.background]="cellProgress(item, col) >= 100 ? '#52c41a' : '#1890ff'"></span>
+                              [style.background]="cellProgress(item, col) >= 100 ? '#52c41a' : 'var(--ant-primary-color)'"></span>
                     </span>
                     <span class="e-progress-text">{{ cellProgress(item, col) }}%</span>
                 </span>

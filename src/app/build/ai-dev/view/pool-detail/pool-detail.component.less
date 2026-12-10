@@ -98,7 +98,7 @@
         color: #fff;
         border-color: var(--ant-primary-color, #1890ff);
         background: var(--ant-primary-color, #1890ff);
-        box-shadow: 0 0 0 4px rgba(24, 144, 255, 0.12);
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--ant-primary-color) 12%, transparent);
     }
 
     .is-failed & {
@@ -216,11 +216,11 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    color: var(--ant-text-color-secondary, #999);
+    color: var(--erupt-text-tertiary, #999);
 
     > i {
         font-size: 48px;
-        color: var(--ant-border-color-base, #ddd);
+        color: var(--erupt-border, #ddd);
     }
 }
 
@@ -645,7 +645,7 @@
         min-width: 40px;
         padding-right: 8px;
         text-align: right;
-        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
         user-select: none;
     }
 

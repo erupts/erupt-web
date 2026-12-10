@@ -77,8 +77,8 @@
             }
             @if (!configLoading) {
                 @for (config of getCurrentConfigs(); track config) {
-                    <div class="flow-item" cdkDrag [style.--item-color]="config.color || '#1890ff'">
-                        <div class="flow-icon" [style.background-color]="config.color || '#1890ff'">
+                    <div class="flow-item" cdkDrag [style.--item-color]="config.color || 'var(--ant-primary-color)'">
+                        <div class="flow-icon" [style.background-color]="config.color || 'var(--ant-primary-color)'">
                             <span [class]="config.icon || 'fa fa-dot-circle-o'"></span>
                         </div>
                         <div class="flow-info">

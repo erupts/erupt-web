@@ -43,7 +43,7 @@
   margin-bottom: 10px;
   padding: 12px 14px;
   border: 1px solid var(--erupt-border, #f0f0f0);
-  border-left: 3px solid #1677ff;
+  border-left: 3px solid var(--ant-primary-color);
   border-radius: 6px;
   background: var(--erupt-bg-container, #fff);
   cursor: pointer;
@@ -77,8 +77,8 @@
     border-radius: 4px;
     font-size: 12px;
     line-height: 20px;
-    color: #1677ff;
-    background: rgba(22, 119, 255, .08);
+    color: var(--ant-primary-color);
+    background: color-mix(in srgb, var(--ant-primary-color) 8%, transparent);
 
     &.fpc-delete {
       color: #ff4d4f;
@@ -137,7 +137,7 @@
     gap: 2px;
     margin-top: 8px;
     font-size: 12px;
-    color: #1677ff;
+    color: var(--ant-primary-color);
     opacity: .7;
     transition: opacity .2s;
   }
@@ -161,12 +161,12 @@
   transition: border-color .2s, background .2s;
 
   &:hover {
-    border-color: #1677ff;
+    border-color: var(--ant-primary-color);
   }
 
   &.active {
-    border-color: #1677ff;
-    background: rgba(22, 119, 255, .04);
+    border-color: var(--ant-primary-color);
+    background: color-mix(in srgb, var(--ant-primary-color) 4%, transparent);
 
     .flow-pick-check {
       opacity: 1;
@@ -206,7 +206,7 @@
   }
 
   .flow-pick-check {
-    color: #1677ff;
+    color: var(--ant-primary-color);
     font-size: 16px;
     opacity: 0;
     transition: opacity .2s;
@@ -252,8 +252,8 @@
     transition: border-color .2s, background .2s;
 
     &:hover {
-      border-color: #1677ff;
-      background: rgba(22, 119, 255, .03);
+      border-color: var(--ant-primary-color);
+      background: color-mix(in srgb, var(--ant-primary-color) 3%, transparent);
 
       .fs-edit {
         opacity: 1;
@@ -290,7 +290,7 @@
 
   .fs-edit {
     margin-left: auto;
-    color: #1677ff;
+    color: var(--ant-primary-color);
     opacity: 0;
     transition: opacity .2s;
   }
@@ -309,8 +309,8 @@
     padding: 0 6px;
     border-radius: 4px;
     line-height: 20px;
-    color: #1677ff;
-    background: rgba(22, 119, 255, .08);
+    color: var(--ant-primary-color);
+    background: color-mix(in srgb, var(--ant-primary-color) 8%, transparent);
 
     &.fs-act-edit {
       color: #d46b08;
@@ -355,7 +355,7 @@
 
   &:hover {
     border-color: var(--ant-primary-color, #1890ff);
-    box-shadow: 0 1px 6px rgba(24, 144, 255, 0.12);
+    box-shadow: 0 1px 6px color-mix(in srgb, var(--ant-primary-color) 12%, transparent);
   }
 
   .item-header {
