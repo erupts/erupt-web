@@ -471,33 +471,25 @@ export class UiBuildService {
                     obj.type = "link";
                     obj.className = ["text-center", "p-mini"];
                     obj.width = titleWidth + 30;
+                    // the pictures of a cell, split the way the field joins them: drawn and previewed alike
+                    const images = (item: any): string[] => (<string>item[view.column] || "")
+                        .split(view.eruptFieldModel.eruptFieldJson.edit.attachmentType?.fileSeparator || "|")
+                        .map(it => it.trim()).filter(Boolean);
                     obj.format = (item: any) => {
-                        if (item[view.column]) {
-                            const attachmentType = view.eruptFieldModel.eruptFieldJson.edit.attachmentType;
-                            let imgs;
-                            if (attachmentType) {
-                                imgs = (<string>item[view.column]).split(attachmentType.fileSeparator);
-                            } else {
-                                imgs = (<string>item[view.column]).split("|");
-                            }
-                            let imgElements = [];
-                            for (let i in imgs) {
-                                imgElements[i] = `<img width="100%" class="e-table-img" src="${DataService.previewAttachment(imgs[i])}" alt="${imgs[i]}"/>`;
-                            }
-                            return `<div style="text-align: center;display:flex;justify-content: center;" title="${view.title}">
-                                        ${imgElements.join(" ")}
-                                    </div>`;
-                        } else {
-                            return '';
-                        }
+                        const imgs = images(item);
+                        if (!imgs.length) return '';
+                        return `<div style="text-align: center;display:flex;justify-content: center;" title="${view.title}">
+                                    ${imgs.map(img => `<img class="e-table-img" src="${DataService.previewAttachment(img)}" alt="${img}"/>`).join(" ")}
+                                </div>`;
                     };
-                    obj.click = (item) => {
-                        if (!item[view.column]) return;
-                        this.imageService.preview(item[view.column].split("|").map(it => {
-                            return {
-                                src: DataService.previewAttachment(it.trim())
-                            }
-                        }))
+                    obj.click = (item, _st, event) => {
+                        const imgs = images(item);
+                        if (!imgs.length) return;
+                        // opens on the picture that was clicked, not on the first of the cell
+                        const img = (event?.target as HTMLElement)?.closest?.("img");
+                        const at = img ? Array.from(img.parentElement.querySelectorAll("img")).indexOf(img) : 0;
+                        this.imageService.preview(imgs.map(it => ({src: DataService.previewAttachment(it)})))
+                            .switchTo(Math.max(at, 0));
                     };
                     break;
                 case ViewType.AVATAR:
@@ -602,7 +594,7 @@ export class UiBuildService {
                     obj.className = ["text-center", "p-sm"];
                     obj.format = (item: any) => {
                         if (item[view.column]) {
-                            return `<img width="100%" alt="${obj.title}" src="${item[view.column]}" title=""/>`;
+                            return `<img class="e-table-img" alt="" src="${item[view.column]}" title=""/>`;
                         } else {
                             return "";
                         }

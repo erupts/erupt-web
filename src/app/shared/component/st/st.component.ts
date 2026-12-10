@@ -123,7 +123,7 @@ export class STTdComponent {
 
     _link(e: Event): boolean {
         this._stopPropagation(e);
-        this.c.click!(this.i, this.stComp);
+        this.c.click!(this.i, this.stComp, e);
         return false;
     }
 
