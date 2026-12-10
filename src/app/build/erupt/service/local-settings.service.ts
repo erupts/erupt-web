@@ -1,4 +1,5 @@
 import {Injectable} from "@angular/core";
+import {TableSize} from "../model/erupt.enum";
 
 export interface EruptColumnConfig {
     show?: boolean;
@@ -22,6 +23,8 @@ export interface EruptLocalSettings {
     visIndex?: number;
     // the saved view last opened on the model
     viewId?: string;
+    // how tall the model's rows are; unset: as the settings panel says
+    tableSize?: TableSize;
 }
 
 @Injectable({providedIn: "root"})

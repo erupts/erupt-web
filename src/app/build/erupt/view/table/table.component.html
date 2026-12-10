@@ -279,18 +279,20 @@
                             </ul>
                         </nz-dropdown-menu>
                         <!-- the height of a row: the density of the settings panel, within reach of the table -->
-                        <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="rowHeightMenu" nzPlacement="bottomRight"
-                                nz-tooltip [nzTooltipTitle]="'setting.table-size'|translate" [attr.aria-label]="'setting.table-size'|translate">
-                            <i nz-icon nzType="column-height" nzTheme="outline"></i>
-                        </button>
-                        <nz-dropdown-menu #rowHeightMenu="nzDropdownMenu">
-                            <ul nz-menu nzSelectable>
-                                @for (size of tableSizes; track size.value) {
-                                    <li nz-menu-item [nzSelected]="(settingSrv.layout['tableSize'] || TableSize.SMALL) === size.value"
-                                        (click)="settingSrv.setLayout('tableSize', size.value)">{{ size.label | translate }}</li>
-                                }
-                            </ul>
-                        </nz-dropdown-menu>
+                        @if (dense) {
+                            <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="rowHeightMenu" nzPlacement="bottomRight"
+                                    nz-tooltip [nzTooltipTitle]="'setting.table-size'|translate" [attr.aria-label]="'setting.table-size'|translate">
+                                <i nz-icon nzType="column-height" nzTheme="outline"></i>
+                            </button>
+                            <nz-dropdown-menu #rowHeightMenu="nzDropdownMenu">
+                                <ul nz-menu nzSelectable>
+                                    @for (size of tableSizes; track size.value) {
+                                        <li nz-menu-item [nzSelected]="tableSize === size.value"
+                                            (click)="resize(size.value)">{{ size.label | translate }}</li>
+                                    }
+                                </ul>
+                            </nz-dropdown-menu>
+                        }
                         <button nz-button nzSize="small" class="hidden-mobile"
                                 nz-tooltip [nzTooltipTitle]="'global.fullscreen'|translate" [attr.aria-label]="'global.fullscreen'|translate"
                                 (click)="toggleFullscreen()">
@@ -433,7 +435,7 @@
                         <!-- ── Data area ── -->
                         <div class="tc-body">
                             <ng-template #sheetTpl>
-                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [headTools]="colCtrlBtn" [class.tc-sheet-fill]="tableScrollY === 'fill'"
+                                <vis-sheet [eruptBuildModel]="eruptBuildModel" [data]="sheetData" [rowHeight]="rowHeight" [headTools]="colCtrlBtn" [class.tc-sheet-fill]="tableScrollY === 'fill'"
                                            [add]="addRecord" [update]="updateRecord" [buttons]="rowButtons" (onAdd)="addData()"
                                            [tints]="tint.tints" [drag]="sheetDrag" [scrollY]="tableScrollY" [querying]="dataPage.querying"
                                            (onEdit)="onEdit($event)" (onSort)="ask(1, $any($event))"
@@ -471,7 +473,7 @@
                                                              [columns]="columns" [columnStore]="columnStore" [loading]="dataPage.querying"
                                                              [scrollX]="clientWidth > 768 ? tableWidth : '0px'"
                                                              [bordered]="settingSrv.layout['bordered']"
-                                                             [size]="settingSrv.layout['tableSize'] || TableSize.SMALL"
+                                                             [size]="tableSize"
                                                              [cellEditor]="cellEditor" [cellEditorTpl]="cellEditorTpl"
                                                              [rowClassName]="tint.row" [cellClassName]="tint.cell"
                                                              (change)="tableDataChange($event)"
@@ -606,7 +608,7 @@
             [virtualItemSize]="rowHeight"
             [scroll]="{x: (clientWidth > 768 ? tableWidth : '0px'), y: tableScrollY}"
             (change)="tableDataChange($event)" [bordered]="settingSrv.layout['bordered']"
-            [page]="dataPage.page" [size]="settingSrv.layout['tableSize'] || TableSize.SMALL"
+            [page]="dataPage.page" [size]="tableSize"
         >
             <ng-template #bodyTpl>
                 @if (extraRows) {

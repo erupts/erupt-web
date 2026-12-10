@@ -1,4 +1,4 @@
-import {AfterViewChecked, AfterViewInit, ApplicationRef, Component, DoCheck, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, TemplateRef, ViewChild} from "@angular/core";
+import {AfterViewChecked, AfterViewInit, ApplicationRef, Component, DoCheck, ElementRef, EventEmitter, inject, Input, NgZone, OnDestroy, OnInit, Output, TemplateRef, ViewChild, HostBinding} from "@angular/core";
 import {DA_SERVICE_TOKEN} from "@delon/auth";
 import {NzImageService} from "ng-zorro-antd/image";
 import {NzMessageService} from "ng-zorro-antd/message";
@@ -313,6 +313,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
         if (this.rangeEdit) {
             this.listen();
         }
+        this.zone.runOutsideAngular(() => this.watchText());
         if (!this.rowWanted.observed) {
             return;
         }
@@ -328,7 +329,101 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
         this.observer?.disconnect();
         this.unlisten.forEach(off => off());
         this.frame?.remove();
+        this.shrink();
     }
+
+    // #region A text control in focus grows past its cell to show what it holds: a line of text to the
+    // right, over the cells beside it; a textarea into the lines of its text, over the rows below.
+    // It is its cell's own again once it is left.
+
+    private grown: { td: HTMLElement, shell: HTMLElement, control: HTMLInputElement, chrome: number } = null;
+
+    private static ruler: CanvasRenderingContext2D;
+
+    private watchText() {
+        const host = this.host.nativeElement;
+        const on = (target: EventTarget, type: string, handler: (event: any) => void, capture = false) => {
+            target.addEventListener(type, handler, capture);
+            this.unlisten.push(() => target.removeEventListener(type, handler, capture));
+        };
+        on(host, "focusin", event => {
+            const control = event.target as HTMLInputElement;
+            control.matches("input.ant-input, textarea") && !control.readOnly && control.closest("td.row-grid-cell") && this.grow(control);
+        });
+        on(host, "input", event => this.grown?.control === event.target && this.grow(this.grown.control));
+        on(host, "focusout", () => this.shrink());
+        // what stands around the text (the cross that clears it) is pressed without the text losing the focus
+        on(host, "mousedown", event => this.grown?.shell.contains(event.target) && event.target !== this.grown.control && event.preventDefault(), true);
+        on(window, "scroll", () => this.grown && this.place(), true);
+        on(window, "resize", () => this.grown && this.grow(this.grown.control));
+        on(host, "pointerover", event => this.hint(event.target));
+    }
+
+    private grow(control: HTMLInputElement) {
+        this.grown && this.grown.control !== control && this.shrink();
+        const td = control.closest("td"), area = control.tagName === "TEXTAREA";
+        const shell = control.closest<HTMLElement>(area ? ".erupt-textarea-shell" : ".ant-input-affix-wrapper") ?? control;
+        const cell = td.getBoundingClientRect(), room = document.documentElement.clientWidth - cell.left - 12;
+        const style = getComputedStyle(control);
+        // what the shell takes besides the text, as it stands in its cell
+        const chrome = this.grown?.chrome ?? shell.getBoundingClientRect().width - control.clientWidth + parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        let width = Math.max(cell.width, 360);
+        if (!area) {
+            const ruler = RowGridComponent.ruler ??= document.createElement("canvas").getContext("2d");
+            // (the shorthand reads empty where a part of it is not a plain value)
+            ruler.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+            width = ruler.measureText(control.value).width + chrome + 16;
+            if (width <= cell.width) {
+                // it fits: the cell shows all of it
+                this.shrink();
+                return;
+            }
+        }
+        this.grown = {td, shell, control, chrome};
+        shell.classList.add("row-grid-grown");
+        shell.style.width = Math.min(width, room) + "px";
+        if (area) {
+            shell.style.setProperty("--rg-grown", "1px");
+            shell.style.setProperty("--rg-grown", Math.min(Math.max(control.scrollHeight + 2, 64), 240) + "px");
+        } else {
+            shell.style.height = cell.height + "px";
+        }
+        this.place();
+    }
+
+    // over its cell, wherever that has scrolled to
+    private place() {
+        const {td, shell} = this.grown, cell = td.getBoundingClientRect();
+        const put = (left: number, top: number) => Object.assign(shell.style, {left: left + "px", top: top + "px"});
+        put(cell.left, cell.top);
+        // inside something transformed (a drawer sliding in) the page's corner is not where it counts from
+        const at = shell.getBoundingClientRect();
+        (Math.abs(at.left - cell.left) > 1 || Math.abs(at.top - cell.top) > 1) && put(2 * cell.left - at.left, 2 * cell.top - at.top);
+    }
+
+    private shrink() {
+        if (this.grown) {
+            const {shell} = this.grown;
+            shell.classList.remove("row-grid-grown");
+            ["width", "height", "left", "top", "--rg-grown"].forEach(name => shell.style.removeProperty(name));
+            this.grown = null;
+        }
+    }
+
+    // a cell whose text is cut tells all of it to the pointer
+    private hint(target: HTMLElement) {
+        const td = target.closest?.<HTMLElement>("td.row-grid-cell");
+        if (!td) {
+            return;
+        }
+        const control = td.querySelector<HTMLInputElement>("input.ant-input, textarea");
+        const cut = control ? document.activeElement !== control && control.scrollWidth > control.clientWidth + 1
+            : td.classList.contains("row-grid-pending") && td.scrollWidth > td.clientWidth + 1;
+        const text = cut ? (control ? control.value : td.innerText.trim()) : "";
+        text ? td.title !== text && (td.title = text) : td.hasAttribute("title") && td.removeAttribute("title");
+    }
+
+    // #endregion
 
     private settling: boolean = false;
 
@@ -701,6 +796,9 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     // spreadsheet, and undone. Only the values of the cells change; the host saves its rows as ever.
 
     @Input() rangeEdit: boolean = false;
+
+    // how tall a row is, as the density of the page's table sets it; unset: the grid's own
+    @HostBinding("style.--row-grid-h.px") @Input() rowHeight: number = null;
 
     // the host reads the records of rows about to be written into and mounts their controls
     @Input() prepare: (rows: SubRow[]) => Promise<void> = () => Promise.resolve();
