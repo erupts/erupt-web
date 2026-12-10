@@ -48,6 +48,7 @@ import {STDataSource} from "./st-data-source";
 import {STFilterComponent} from "./st-filter.component";
 import {STWidgetHostDirective} from "./st-widget";
 import {ST_CONFIG} from "./st.config";
+import {STOverflowTip} from "./st-overflow-tip";
 import type {
     STCellEdit,
     STCellEditor,
@@ -155,6 +156,7 @@ export class STTdComponent {
         "[class.st__p-left]": `page.placement === 'left'`,
         "[class.st__p-center]": `page.placement === 'center'`,
         "[class.st__width-strict]": `widthMode.type === 'strict'`,
+        "[class.st__nowrap]": `widthMode.strictBehavior !== 'wrap'`,
         "[class.st__fill]": `filling`,
         "[style.--st-rows-height.px]": `filling && virtualScroll ? _data.length * _itemSize : null`,
         "[class.st__sticky]": `sticky`,
@@ -421,6 +423,9 @@ export class STComponent implements AfterViewInit, OnChanges {
     }
 
     constructor() {
+        // what a cell cuts short is read in a card on resting the pointer on it
+        const tip = new STOverflowTip(this.el, this.doc, this.zone);
+        this.destroyRef.onDestroy(() => tip.destroy());
         // the text of the total follows the language
         effect(() => {
             this.locale();

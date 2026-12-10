@@ -220,8 +220,11 @@
     width: calc(100cqw + 2px) !important;
   }
 
-  // The rows of a virtual body are all one height, or there would be no telling how far it
-  // scrolls: no cell wraps. (A fixed cell is not clipped, its shadow lies outside of it)
+  // A row is one line high whatever it holds: no cell wraps, what does not fit ends in an
+  // ellipsis and is read in the card of st-overflow-tip (`widthMode.strictBehavior: 'wrap'`
+  // opts a table out). A virtual body needs it too, or there would be no telling how far it
+  // scrolls. (A fixed cell is not clipped, its shadow lies outside of it)
+  &__nowrap .@{ant-prefix}-table-tbody > tr > td,
   cdk-virtual-scroll-viewport .@{ant-prefix}-table-tbody > tr > td {
     white-space: nowrap;
 
@@ -334,4 +337,24 @@
   to {
     background-position: 0 50%;
   }
+}
+
+// the whole of a cell that was cut short, see st-overflow-tip.ts
+.st-overflow-tip {
+  position: fixed;
+  z-index: 1070;
+  box-sizing: border-box;
+  max-width: min(480px, calc(100vw - 8px));
+  max-height: 320px;
+  padding: 8px 12px;
+  overflow: auto;
+  color: @text-color;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--erupt-bg-elevated, @component-background);
+  border: 1px solid @border-color-split;
+  border-radius: 6px;
+  box-shadow: @box-shadow-base;
 }

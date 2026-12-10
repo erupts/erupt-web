@@ -3323,5 +3323,18 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     protected readonly TableSize = TableSize;
+
+    // the row heights on offer in the toolbar, worded as the settings panel words them;
+    // `height` is what the table's look (st-look.less) gives a row of that density
+    protected readonly tableSizes = [
+        {value: TableSize.SMALL, label: "global.density.small", height: 37},
+        {value: TableSize.MIDDLE, label: "global.density.middle", height: 56},
+        {value: TableSize.DEFAULT, label: "global.density.large", height: 96}
+    ];
+
+    // what the virtual scroller starts from before it has measured a row
+    get rowHeight(): number {
+        return this.tableSizes.find(it => it.value === this.settingSrv.layout["tableSize"])?.height ?? this.tableSizes[0].height;
+    }
 }
 

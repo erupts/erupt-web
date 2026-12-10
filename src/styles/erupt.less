@@ -39,10 +39,13 @@ span.ripple {
     pointer-events: none;
 }
 
+// a picture in a cell is as tall as a line of the table lets it be (--erupt-row-img, set per
+// density by the table's look) and as wide as it then comes out, cropped past 88px
 .e-table-img {
-    min-width: 36px;
+    width: auto;
+    height: var(--erupt-row-img, 30px);
     max-width: 88px;
-    //max-height: 112px;
+    object-fit: cover;
     margin: 0 2px;
     vertical-align: middle;
     border-radius: 4px;
