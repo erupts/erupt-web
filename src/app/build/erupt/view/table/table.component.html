@@ -35,6 +35,11 @@
     </div>
 }
 @if (eruptBuildModel) {
+    <!-- ── Model description (@Erupt desc): spans the whole page, above the tree and the table;
+         folds into the toolbar info button ── -->
+    <erupt-page-desc [desc]="eruptBuildModel.eruptModel.eruptJson.desc"
+                     [key]="eruptBuildModel.eruptModel.eruptName"
+                     [mode]="PageDescMode.STRIP"></erupt-page-desc>
     <div class="table-split-layout">
         @if (linkTree) {
             <div class="tree-panel" [class.tree-panel-collapsed]="treeCollapsed"
@@ -47,11 +52,6 @@
         <div class="table-panel" [hidden]="!showTable"
              [ngStyle]="{overflowX:'hidden',overflowY:(linkTree||showAiPanel)?'auto':'hidden',height:(linkTree||showAiPanel)?'100%':'auto'}">
             <div class="tc-container">
-
-                <!-- ── Model description (@Erupt desc), folds into the toolbar info button ── -->
-                <erupt-page-desc [desc]="eruptBuildModel.eruptModel.eruptJson.desc"
-                                 [key]="eruptBuildModel.eruptModel.eruptName"
-                                 [mode]="PageDescMode.STRIP"></erupt-page-desc>
 
                 <!-- ── Toolbar ── -->
                 <div class="tc-toolbar">
