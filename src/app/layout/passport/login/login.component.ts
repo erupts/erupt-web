@@ -20,6 +20,7 @@ import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
+import {PasskeyService} from "@shared/service/passkey.service";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {EruptTenantInfoData} from "../../../build/erupt/model/erupt-tenant";
 import {SsoProvider} from "@shared/model/user.model";
@@ -91,6 +92,8 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
     //sign-on buttons, empty when no provider is configured
     ssoProviders: SsoProvider[] = [];
 
+    readonly passkey = PasskeyService.available();
+
     //the browser came back from a provider and the ticket is being cashed in
     ssoLoading = false;
 
@@ -114,7 +117,8 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
         @Inject(ReuseTabService)
         private reuseTabService: ReuseTabService,
         @Inject(DA_SERVICE_TOKEN) private tokenService: TokenService,
-        private cacheService: CacheService
+        private cacheService: CacheService,
+        private passkeys: PasskeyService
     ) {
         this.tenantLogin = !!(EruptAppData.get().properties && EruptAppData.get().properties["erupt-tenant"])
         const savedAccount = localStorage.getItem(UserLoginComponent.REMEMBER_KEY);
@@ -296,6 +300,29 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
     //three named buttons still fit one row of the card; past that only the icons do
     get ssoCompact(): boolean {
         return this.ssoProviders.length > 3;
+    }
+
+    //erupt-iam signs in with a passkey alone: the device verifies the user, so no second step follows
+    signInWithPasskey() {
+        this.error = "";
+        if (this.consentMissing()) return;
+        this.loading = true;
+        this.passkeys.signIn().subscribe({
+            next: result => {
+                if (result.pass) {
+                    this.enterApp(result.token, result.account);
+                    this.reuseTabService?.clear();
+                    return;
+                }
+                this.loading = false;
+                this.fail(result.reason);
+            },
+            //the user closing the browser's prompt is no failure worth a message
+            error: e => {
+                this.loading = false;
+                if (e?.name && e.name !== "NotAllowedError" && e.name !== "AbortError") this.fail(e.message);
+            }
+        });
     }
 
     toSso(provider: SsoProvider) {

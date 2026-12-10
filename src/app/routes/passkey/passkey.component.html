@@ -1,0 +1,36 @@
+@if (forced) {
+  <nz-alert nzType="warning" nzShowIcon [nzMessage]="'passkey.required'|translate" class="pk-required"></nz-alert>
+}
+<p class="pk-intro">{{ 'passkey.intro'|translate }}</p>
+
+@if (passkeys === null) {
+  <div class="pk-loading"><nz-spin nzSimple></nz-spin></div>
+} @else {
+  <div class="pk-list">
+    @for (p of passkeys; track p.id) {
+      <div class="pk-item">
+        <i class="fa fa-key pk-icon" aria-hidden="true"></i>
+        <div class="pk-body">
+          <div class="pk-name">{{ p.name }}</div>
+          <div class="pk-meta">
+            {{ 'passkey.created'|translate }} {{ p.createTime | date: 'yyyy-MM-dd HH:mm' }}
+            · {{ 'passkey.last_used'|translate }} {{ p.lastUsedTime ? (p.lastUsedTime | date: 'yyyy-MM-dd HH:mm') : ('passkey.never'|translate) }}
+          </div>
+        </div>
+        <a nz-popconfirm [nzPopconfirmTitle]="'passkey.remove_confirm'|translate" (nzOnConfirm)="remove(p)" class="pk-remove">
+          {{ 'passkey.remove'|translate }}
+        </a>
+      </div>
+    } @empty {
+      <div class="pk-empty">{{ 'passkey.empty'|translate }}</div>
+    }
+  </div>
+}
+
+<div class="pk-add">
+  <input nz-input [(ngModel)]="name" maxlength="60" [placeholder]="'passkey.name_placeholder'|translate" [disabled]="adding"
+         (keydown.enter)="add()">
+  <button nz-button nzType="primary" [nzLoading]="adding" (click)="add()">
+    <i nz-icon nzType="plus"></i>{{ 'passkey.add'|translate }}
+  </button>
+</div>

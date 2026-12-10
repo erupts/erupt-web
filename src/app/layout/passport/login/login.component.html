@@ -139,9 +139,16 @@
         <span class="lf-submit-arrow" aria-hidden="true">&rarr;</span>
       </button>
     </nz-form-item>
-    @if (ssoProviders.length && !mfaTicket) {
+    @if ((ssoProviders.length || passkey) && !mfaTicket) {
       <div class="lf-sso">
         <div class="lf-sso-rule"><span>{{ 'login.sso.divider'|translate }}</span></div>
+        @if (passkey) {
+          <button type="button" nz-button nzSize="large" class="lf-sso-btn lf-passkey" [disabled]="loading" (click)="signInWithPasskey()">
+            <i class="fa fa-key" aria-hidden="true"></i>
+            <span>{{ 'login.passkey'|translate }}</span>
+          </button>
+        }
+        @if (ssoProviders.length) {
         <!-- up to three providers share one row with their names; more than that
              become a row of icon buttons, the name moving into a tooltip -->
         <div class="lf-sso-list" [class.lf-sso-compact]="ssoCompact"
@@ -169,6 +176,7 @@
             }
           }
         </div>
+        }
       </div>
     }
     @if (tenantLogin && !mfaTicket) {
