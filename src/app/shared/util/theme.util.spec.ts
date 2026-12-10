@@ -99,7 +99,7 @@ describe("theme.util", () => {
 
         it("offers each skin its own palette", () => {
             expect(skinPresetColors(Skin.BRUTALIST)).toBe(BRUTALIST_PRESET_COLORS);
-            expect(skinPresetColors(Skin.MATERIAL)).toBe(THEME_PRESET_COLORS);
+            expect(skinPresetColors(Skin.WORKSPACE)).toBe(THEME_PRESET_COLORS);
             expect(skinPresetColors(Skin.POLARIS)).toBe(POLARIS_PRESET_COLORS);
         });
     });
