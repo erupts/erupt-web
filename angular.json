@@ -106,18 +106,8 @@
                                 "inject": false
                             },
                             {
-                                "input": "src/styles/themes/material.less",
-                                "bundleName": "skin.material",
-                                "inject": false
-                            },
-                            {
                                 "input": "src/styles/themes/polaris.less",
                                 "bundleName": "skin.polaris",
-                                "inject": false
-                            },
-                            {
-                                "input": "src/styles/themes/linear.less",
-                                "bundleName": "skin.linear",
                                 "inject": false
                             },
                             {
