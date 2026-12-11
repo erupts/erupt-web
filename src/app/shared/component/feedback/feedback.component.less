@@ -12,6 +12,7 @@
     border: 0;
     overflow: visible;
     background: transparent;
+    color: var(--erupt-text, rgba(0, 0, 0, 0.88));
     font-size: 13px;
 }
 
@@ -93,8 +94,8 @@
     width: 360px;
     max-height: calc(100vh - 48px);
     padding: 14px 16px;
-    background: var(--erupt-bg, #fff);
-    border: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+    background: var(--erupt-bg-elevated, #fff);
+    border: 1px solid var(--erupt-border, #d9d9d9);
     border-radius: 4px;
     box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
 
@@ -166,21 +167,21 @@
     }
 
     &__ctx {
-        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
         font-size: 12px;
         word-break: break-all;
     }
 
     &__x {
         cursor: pointer;
-        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
     }
 }
 
 .fb-empty {
     padding: 24px 0;
     text-align: center;
-    color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
 }
 
 .fb-entry {
@@ -195,7 +196,7 @@
     }
 
     &__time {
-        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
         font-size: 12px;
     }
 
@@ -220,7 +221,7 @@
 
 .fb-status {
     font-size: 11px;
-    color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+    color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
 
     &[data-status="OPEN"] {
         color: var(--ant-warning-color, #faad14);

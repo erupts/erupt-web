@@ -126,7 +126,7 @@
         <div class="flow-pick-list">
             @for (flow of flowChoices; track flow.id) {
                 <div class="flow-pick-item" [class.active]="flowChoice === flow.id" (click)="flowChoice !== flow.id && chooseFlow(flow.id)">
-                    <span class="flow-pick-icon" [style.background]="flow.color || '#1677ff'"><i [class]="flow.icon || 'fa fa-user'"></i></span>
+                    <span class="flow-pick-icon" [style.background]="flow.color || 'var(--ant-primary-color)'"><i [class]="flow.icon || 'fa fa-user'"></i></span>
                     <span class="flow-pick-text">
                         <span class="flow-pick-name">{{ flow.name }}</span>
                         @if (flow.remark) {

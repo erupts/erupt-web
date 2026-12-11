@@ -167,9 +167,9 @@
             overflow-y: auto;
             overflow-x: hidden;
             padding: 0 16px 16px;
-            border: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+            border: 1px solid var(--erupt-fill, rgba(0, 0, 0, 0.12));
             border-radius: 4px;
-            background: var(--erupt-bg, #fff);
+            background: var(--erupt-bg-container, #fff);
 
             > nz-spin {
                 display: block;
@@ -182,8 +182,8 @@
                 z-index: 3;
                 margin: 0 -16px 16px;
                 padding: 10px 16px;
-                background: color-mix(in srgb, var(--erupt-text, #000) 3%, var(--erupt-bg, #fff));
-                border-bottom: 1px solid var(--erupt-border-strong, rgba(0, 0, 0, 0.12));
+                background: color-mix(in srgb, var(--erupt-text, #000) 3%, var(--erupt-bg-container, #fff));
+                border-bottom: 1px solid var(--erupt-fill, rgba(0, 0, 0, 0.12));
             }
         }
     }
@@ -261,7 +261,7 @@
     margin-bottom: 12px;
 
     &__sep {
-        color: var(--ant-text-color-secondary, rgba(0, 0, 0, 0.45));
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
     }
 
     &__current {
