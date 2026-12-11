@@ -4,6 +4,7 @@ import {
     Component,
     ElementRef,
     Inject,
+    inject,
     OnDestroy,
     OnInit,
     Optional,
@@ -46,6 +47,8 @@ import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzIconService} from "ng-zorro-antd/icon";
 import {ResetPwdComponent} from "../../routes/reset-pwd/reset-pwd.component";
+import {PasskeyComponent} from "../../routes/passkey/passkey.component";
+import {PasskeyService} from "@shared/service/passkey.service";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {Userinfo} from "@shared/model/user.model";
@@ -106,6 +109,8 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
     iframeHost: ElementRef<HTMLElement>;
 
     nickName: string | null = null;
+
+    private passkeyService = inject(PasskeyService);
 
     constructor(iconSrv: NzIconService,
                 private router: Router,
@@ -261,6 +266,20 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
             if (this.router.url === "/") {
                 path && this.router.navigateByUrl(path).then();
             }
+            if (PasskeyService.available()) {
+                this.passkeyService.status().subscribe(status => {
+                    if (!status?.required || status.count > 0) return;
+                    this.modal.create({
+                        nzTitle: this.i18n.fanyi("global.passkey"),
+                        nzMaskClosable: false,
+                        nzClosable: false,
+                        nzKeyboard: false,
+                        nzContent: PasskeyComponent,
+                        nzFooter: null,
+                        nzWidth: 460
+                    }).componentInstance.forced = true;
+                });
+            }
             if (userinfo.resetPwd && EruptAppData.get().resetPwd && EruptAppData.get().resetPwdPrompt) {
                 this.modal.create({
                     nzDraggable:true,
@@ -333,7 +352,6 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
             }
             this.menuSrv.add(menuItems);
             this.router.navigateByUrl(this.router.url).then();
-
         }));
     }
 

@@ -10,6 +10,7 @@ import {
     currentSkin,
     resolveThemeColor,
     Skin,
+    skinForcesDark,
     SkinOption,
     SKINS,
     skinPresetColors,
@@ -98,6 +99,8 @@ export class LayoutPassportComponent implements AfterViewInit {
     // Dark theme — reflects the class index.html applied before bootstrap.
     darkTheme: boolean = document.documentElement.classList.contains("dark");
 
+    readonly skinForcesDark = skinForcesDark;
+
     toggleDarkTheme(): void {
         this.darkTheme = !this.darkTheme;
         // Persist an explicit choice (replaces a previous "auto" as well),
@@ -143,6 +146,8 @@ export class LayoutPassportComponent implements AfterViewInit {
     // load); the theme color follows the skin's own slot.
     setSkin(value: Skin): void {
         this.skin = value;
+        // a dark-only skin turns the page dark, leaving it restores the saved choice
+        setTimeout(() => this.darkTheme = document.documentElement.classList.contains("dark"));
         this.themeColor = switchSkin(this.nzConfigService, value);
     }
 

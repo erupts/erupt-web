@@ -48,6 +48,7 @@ import {STDataSource} from "./st-data-source";
 import {STFilterComponent} from "./st-filter.component";
 import {STWidgetHostDirective} from "./st-widget";
 import {ST_CONFIG} from "./st.config";
+import {STOverflowTip} from "./st-overflow-tip";
 import type {
     STCellEdit,
     STCellEditor,
@@ -122,7 +123,7 @@ export class STTdComponent {
 
     _link(e: Event): boolean {
         this._stopPropagation(e);
-        this.c.click!(this.i, this.stComp);
+        this.c.click!(this.i, this.stComp, e);
         return false;
     }
 
@@ -155,8 +156,11 @@ export class STTdComponent {
         "[class.st__p-left]": `page.placement === 'left'`,
         "[class.st__p-center]": `page.placement === 'center'`,
         "[class.st__width-strict]": `widthMode.type === 'strict'`,
+        "[class.st__nowrap]": `widthMode.strictBehavior !== 'wrap'`,
         "[class.st__fill]": `filling`,
         "[style.--st-rows-height.px]": `filling && virtualScroll ? _data.length * _itemSize : null`,
+        "[class.st__sticky]": `sticky`,
+        "[style.--st-y]": `sticky && !filling ? scroll.y : null`,
         "[class.ant-table-rep]": `responsive`
     },
     changeDetection: ChangeDetectionStrategy.OnPush,
@@ -233,7 +237,15 @@ export class STComponent implements AfterViewInit, OnChanges {
         return this.scroll?.y === ST_FILL;
     }
 
-    // what nz-table is given: any height splits the titles from the rows, the style sets the real one
+    // The titles and the rows share one scroll box, where the titles stick to its top: they move
+    // sideways as one, drawn in the same frame. (Given a height, nz-table puts the titles in a box
+    // of their own and moves it after every scroll of the rows, which shows as the titles lagging.)
+    // Virtual rows need nz-table's own viewport, so they keep the two boxes.
+    get sticky(): boolean {
+        return !!this.scroll?.y && !this.virtualScroll;
+    }
+
+    // what nz-table is given: a height only for virtual rows, the style sets the real one
     _scroll: { x?: string | null; y?: string | null } = this.scroll;
     // the width the columns ask for
     private fitWidth = 0;
@@ -249,7 +261,7 @@ export class STComponent implements AfterViewInit, OnChanges {
 
     private layoutScroll(): void {
         const x = this.scroll?.x === ST_FIT ? `${this.fitWidth}px` : this.scroll?.x;
-        const y = this.filling ? "100%" : this.scroll?.y;
+        const y = this.sticky ? null : this.filling ? "100%" : this.scroll?.y;
         if (x !== this._scroll?.x || y !== this._scroll?.y) {
             this._scroll = {...this.scroll, x, y};
         }
@@ -411,6 +423,9 @@ export class STComponent implements AfterViewInit, OnChanges {
     }
 
     constructor() {
+        // what a cell cuts short is read in a card on resting the pointer on it
+        const tip = new STOverflowTip(this.el, this.doc, this.zone);
+        this.destroyRef.onDestroy(() => tip.destroy());
         // the text of the total follows the language
         effect(() => {
             this.locale();
@@ -1081,7 +1096,7 @@ export class STComponent implements AfterViewInit, OnChanges {
             this._itemSize = this.virtualItemSize;
         }
         const x = this._scroll?.x;
-        if (changes.scroll) {
+        if (changes.scroll || changes.virtualScroll) {
             this.layoutScroll();
         }
         // (before the first rows as well: the width the columns ask for is part of the scroll box)

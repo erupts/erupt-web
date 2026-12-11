@@ -11,9 +11,9 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    background: #fff;
+    background: var(--erupt-bg-container, #fff);
     font-size: 13px;
-    color: #262626;
+    color: var(--erupt-text, #262626);
 }
 
 .fc-toolbar {
@@ -119,7 +119,7 @@
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 1px;
-        color: #8c8c8c;
+        color: var(--erupt-text-tertiary, #8c8c8c);
         text-transform: uppercase;
     }
 
@@ -134,22 +134,22 @@
         text-overflow: ellipsis;
 
         i {
-            color: #8c8c8c;
+            color: var(--erupt-text-tertiary, #8c8c8c);
             width: 16px;
             text-align: center;
         }
 
         &:hover {
-            background: #f5f5f5;
+            background: var(--erupt-fill-tertiary, #f5f5f5);
         }
 
         &.active {
-            background: #e6f4ff;
-            color: #1677ff;
+            background: var(--ant-primary-1, #e6f4ff);
+            color: var(--ant-primary-color);
             font-weight: 600;
 
             i {
-                color: #1677ff;
+                color: var(--ant-primary-color);
             }
         }
     }
@@ -173,7 +173,7 @@
     flex-direction: column;
 
     &.dropping {
-        background: #e6f4ff;
+        background: var(--ant-primary-1, #e6f4ff);
     }
 
     .fc-spin {
@@ -219,25 +219,25 @@
     }
 
     .arrow {
-        color: #bfbfbf;
+        color: var(--erupt-text-quaternary, #bfbfbf);
         width: auto;
     }
 
     &:hover {
-        background: #f5f5f5;
+        background: var(--erupt-fill-tertiary, #f5f5f5);
     }
 
     &.selected {
-        background: #e6f4ff;
-        color: #1677ff;
+        background: var(--ant-primary-1, #e6f4ff);
+        color: var(--ant-primary-color);
 
         .arrow {
-            color: #1677ff;
+            color: var(--ant-primary-color);
         }
     }
 
     &.editing {
-        background: #fffbe6;
+        background: color-mix(in srgb, var(--ant-warning-color, #faad14) 12%, var(--erupt-bg-container, #fff));
     }
 
     .fc-edit-input {
@@ -257,12 +257,12 @@
 .kind-powerpoint { color: #fa8c16; }
 .kind-archive { color: #d48806; }
 .kind-code { color: #08979c; }
-.kind-text { color: #8c8c8c; }
-.fa-file-o { color: #bfbfbf; }
+.kind-text { color: var(--erupt-text-tertiary, #8c8c8c); }
+.fa-file-o { color: var(--erupt-text-quaternary, #bfbfbf); }
 
 .fc-empty {
     padding: 24px 12px;
-    color: #bfbfbf;
+    color: var(--erupt-text-quaternary, #bfbfbf);
     text-align: center;
 }
 
@@ -283,7 +283,7 @@
         align-items: center;
         justify-content: center;
         min-height: 160px;
-        background: #fafafa;
+        background: var(--erupt-fill-tertiary, #fafafa);
         border: 1px solid var(--ant-border-color-split);
         border-radius: 8px;
         margin-bottom: 12px;
@@ -307,7 +307,7 @@
             width: 100%;
             height: 420px;
             border: 0;
-            background: #fff;
+            background: var(--erupt-bg-container, #fff);
         }
 
         pre {
@@ -319,13 +319,13 @@
             font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
             white-space: pre-wrap;
             word-break: break-all;
-            background: #fff;
+            background: var(--erupt-bg-container, #fff);
         }
     }
 
     .fc-big {
         text-align: center;
-        color: #bfbfbf;
+        color: var(--erupt-text-quaternary, #bfbfbf);
         padding: 24px;
 
         i {
@@ -346,11 +346,11 @@
         grid-template-columns: auto 1fr;
         gap: 4px 12px;
         margin: 0 0 12px;
-        color: #8c8c8c;
+        color: var(--erupt-text-tertiary, #8c8c8c);
 
         dd {
             margin: 0;
-            color: #262626;
+            color: var(--erupt-text, #262626);
             word-break: break-all;
         }
     }
@@ -372,11 +372,12 @@
         i {
             font-size: 56px;
             display: block;
-            margin-bottom: 12px;
+            // (Font Awesome gives an icon a width of its own, so the block is centered by its margins)
+            margin: 0 auto 12px;
         }
 
         .muted {
-            color: #8c8c8c;
+            color: var(--erupt-text-tertiary, #8c8c8c);
         }
     }
 }
@@ -385,6 +386,6 @@
 // the cursor merely crosses the column (nz-resizable marks that with nz-resizable-handle-box-hover)
 .fc-column, .fc-preview {
     ::ng-deep .nz-resizable-handle:hover {
-        background: rgba(22, 119, 255, 0.12);
+        background: color-mix(in srgb, var(--ant-primary-color) 12%, transparent);
     }
 }

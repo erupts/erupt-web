@@ -220,14 +220,36 @@
     width: calc(100cqw + 2px) !important;
   }
 
-  // The rows of a virtual body are all one height, or there would be no telling how far it
-  // scrolls: no cell wraps. (A fixed cell is not clipped, its shadow lies outside of it)
+  // A row is one line high whatever it holds: no cell wraps, what does not fit ends in an
+  // ellipsis and is read in the card of st-overflow-tip (`widthMode.strictBehavior: 'wrap'`
+  // opts a table out). A virtual body needs it too, or there would be no telling how far it
+  // scrolls. (A fixed cell is not clipped, its shadow lies outside of it)
+  &__nowrap .@{ant-prefix}-table-tbody > tr > td,
   cdk-virtual-scroll-viewport .@{ant-prefix}-table-tbody > tr > td {
     white-space: nowrap;
 
     &:not(.@{ant-prefix}-table-cell-fix-left):not(.@{ant-prefix}-table-cell-fix-right) {
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+  }
+
+  // The rows scroll under titles that stick to the top of the same box (see `sticky`), above
+  // the fixed cells of the rows
+  &__sticky .@{ant-prefix}-table-content {
+    overflow-y: auto !important;
+    max-height: var(--st-y);
+
+    > table > thead {
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    // (ant draws the shadow of a fixed cell 1px past its bottom edge: under the last row that
+    // would be 1px to scroll, in a box that holds all of its rows)
+    > table > tbody > tr:last-child > td::after {
+      bottom: 0;
     }
   }
 
@@ -254,7 +276,8 @@
       flex: none;
     }
 
-    .@{ant-prefix}-table-body {
+    .@{ant-prefix}-table-body,
+    .@{ant-prefix}-table-content {
       min-height: 0;
       max-height: none !important;
     }
@@ -314,4 +337,24 @@
   to {
     background-position: 0 50%;
   }
+}
+
+// the whole of a cell that was cut short, see st-overflow-tip.ts
+.st-overflow-tip {
+  position: fixed;
+  z-index: 1070;
+  box-sizing: border-box;
+  max-width: min(480px, calc(100vw - 8px));
+  max-height: 320px;
+  padding: 8px 12px;
+  overflow: auto;
+  color: @text-color;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--erupt-bg-elevated, @component-background);
+  border: 1px solid @border-color-split;
+  border-radius: 6px;
+  box-shadow: @box-shadow-base;
 }

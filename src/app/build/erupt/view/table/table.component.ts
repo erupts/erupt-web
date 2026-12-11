@@ -114,6 +114,13 @@ export class TableComponent implements OnInit, OnDestroy {
     // tableTruncate = false); the rest flow onto further lines.
     private static readonly ONE_LINE_OPERATORS = 5;
 
+    // The least the operation column is ever given: a row with a single icon would otherwise leave a
+    // sliver at the table's edge, too narrow to read as a column or to hit comfortably.
+    private static readonly OPERATOR_MIN_WIDTH = 80;
+
+    // The gear of the column settings after the operation column's title: its 6px gap and 14px icon
+    private static readonly COL_CTRL_WIDTH = 20;
+
     // @Layout(tableTruncate = false): cells wrap instead of being cut off with an ellipsis.
     // Rows then vary in height, which rules out the fixed-height virtual scroller.
     wrapCells: boolean = false;
@@ -1448,8 +1455,9 @@ export class TableComponent implements OnInit, OnDestroy {
         // tables keep the full row width or they would lose actions to the ellipsis
         const slots = wrap ? Math.min(seen, TableComponent.ONE_LINE_OPERATORS)
             : seen + (fold ? 1 : 0) + (this.eruptBuildModel.eruptModel.tags?.size || 0);
-        // never narrower than its title in the language shown
-        return Math.max(Math.max(slots, 1) * 27 + 19 + (fold ? 60 : 0), titleTextWidth(this.i18n.fanyi("table.operation")) + 26);
+        // never narrower than its floor, nor than its title in the language shown with the gear after it
+        return Math.max(Math.max(slots, 1) * 27 + 19 + (fold ? 60 : 0), TableComponent.OPERATOR_MIN_WIDTH,
+            titleTextWidth(this.i18n.fanyi("table.operation")) + 26 + TableComponent.COL_CTRL_WIDTH);
     }
 
     // Resize the operation column to the rows now on screen; a width set on the model stays as it is
@@ -3323,5 +3331,18 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     protected readonly TableSize = TableSize;
+
+    // the row heights on offer in the toolbar, worded as the settings panel words them;
+    // `height` is what the table's look (st-look.less) gives a row of that density
+    protected readonly tableSizes = [
+        {value: TableSize.SMALL, label: "global.density.small", height: 37},
+        {value: TableSize.MIDDLE, label: "global.density.middle", height: 56},
+        {value: TableSize.DEFAULT, label: "global.density.large", height: 96}
+    ];
+
+    // what the virtual scroller starts from before it has measured a row
+    get rowHeight(): number {
+        return this.tableSizes.find(it => it.value === this.settingSrv.layout["tableSize"])?.height ?? this.tableSizes[0].height;
+    }
 }
 

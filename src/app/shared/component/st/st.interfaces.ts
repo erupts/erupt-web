@@ -68,8 +68,8 @@ export interface STColumn<T extends STData = any> {
     title?: string | STColumnTitle;
     index?: keyof T | (string & { _?: never }) | string[] | null;
     type?: "" | "checkbox" | "radio" | "link" | "number" | "date" | "widget";
-    // a link cell was clicked
-    click?: (record: T, instance?: STComponent) => any;
+    // a link cell was clicked; the event tells what in the cell (one of several pictures, say)
+    click?: (record: T, instance?: STComponent, event?: Event) => any;
     buttons?: Array<STColumnButton<T>>;
     // a template of the host that draws the cells
     render?: TemplateRef<void> | TemplateRef<{ $implicit: T; index: number }>;

@@ -1,7 +1,9 @@
 @import "../../vis/sheet/sheet-tint.less";
 @import "./st-look.less";
 :host {
-    display: block;
+    // a column: the description strip on top, the tree | table split takes the rest
+    display: flex;
+    flex-direction: column;
     height: 100%;
     background: var(--erupt-bg-layout, #f5f7fa);
     overflow: auto;
@@ -135,7 +137,8 @@
     // ── Left-right split layout ──────────────────────────────────────────
     .table-split-layout {
         display: flex;
-        height: 100%;
+        flex: 1;
+        min-height: 0;
         box-sizing: border-box;
     }
 

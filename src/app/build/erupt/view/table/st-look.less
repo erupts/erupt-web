@@ -91,6 +91,17 @@
             }
         }
 
+        // A taller row shows more of what it holds, as a sheet of records does: two lines of
+        // text, then four, read from the top of the cell, and a picture as tall as those lines.
+        // Every row of a table is still one height (stated here; see .erupt-st-rows for the lines)
+        &.ant-table-middle {
+            .erupt-st-rows(2);
+        }
+
+        &:not(.ant-table-small):not(.ant-table-middle) {
+            .erupt-st-rows(4);
+        }
+
         // the compact size is as close as the sheet: a row of text is 37px, a taller cell still has its room
         &.ant-table-small {
             .ant-table-thead > tr > th {
@@ -117,6 +128,58 @@
                 width: 28px;
                 height: 28px;
                 margin: 0 auto;
+            }
+        }
+    }
+}
+
+// A row of @lines lines of text (20px each, 8px of room above and below). The cell cannot cut
+// its own text after a line, so the box inside it does: st's wrapper, or the text of a cell
+// that can be edited in place. A table that wraps (`st__nowrap` off) keeps all of its text.
+.erupt-st-rows(@lines) {
+    @text: (@lines * 20px);
+    --erupt-row-img: @text;
+
+    .ant-table-tbody > tr > td {
+        height: (@text + 16px);
+        padding-top: 8px;
+        // (the line under the row is the cell's own: 1px of its height)
+        padding-bottom: 7px;
+        line-height: 20px;
+        vertical-align: top;
+    }
+
+    .e-table-avatar {
+        width: min(@text, 48px);
+        height: min(@text, 48px);
+    }
+
+    // (not the buttons of a row, nor the checkbox that trades places with the row's number)
+    .ant-table-tbody > tr > td:not(.erupt-ops):not([data-no]):is(.st__nowrap *) {
+        white-space: normal;
+
+        > st-td {
+            display: -webkit-box;
+            max-height: @text;
+            overflow: hidden;
+            word-break: break-word;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: @lines;
+        }
+
+        .erupt-cell {
+            align-items: flex-start;
+        }
+
+        .erupt-cell-text {
+            max-height: @text;
+            white-space: normal;
+            word-break: break-word;
+
+            &:not(.erupt-cell-tags):not(.e-progress) {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: @lines;
             }
         }
     }

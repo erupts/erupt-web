@@ -145,7 +145,8 @@ import {
     UserOutline,
     WarningTwoTone,
     CalculatorOutline,
-    RiseOutline
+    RiseOutline,
+    ColumnHeightOutline
 } from '@ant-design/icons-angular/icons';
 
 export const ICONS_AUTO = [
@@ -290,5 +291,6 @@ export const ICONS_AUTO = [
     AppstoreOutline,
     CloudUploadOutline,
     CalculatorOutline,
-    RiseOutline
+    RiseOutline,
+    ColumnHeightOutline
 ];

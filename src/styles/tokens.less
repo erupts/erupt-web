@@ -104,9 +104,9 @@ html.dark {
 // ── Dark-aside menu language ─────────────────────────────────────
 // Sidebar menu states for the global dark theme. Scoped selectors out-specify
 // the compiled dark bundle. The brutalist, liquid-glass, workspace, classic,
-// terminal, material, polaris and linear skins own their own menu rows; colors here are dark-surface constants, so no
+// terminal, material, polaris, linear and neon skins own their own menu rows; colors here are dark-surface constants, so no
 // --erupt-* tokens.
-html.dark:not(.brutalist-theme):not(.liquid-glass):not(.workspace):not(.classic):not(.terminal):not(.material):not(.polaris):not(.linear) {
+html.dark:not(.brutalist-theme):not(.liquid-glass):not(.workspace):not(.classic):not(.terminal):not(.material):not(.polaris):not(.linear):not(.neon) {
     // never wash the selected <li> through the hook — it paints the <li>,
     // which CONTAINS the expanded submenu <ul>
     --alain-default-aside-nav-selected-bg: transparent;
@@ -277,8 +277,8 @@ html.compact {
 // sidebar states (hover text, selected guide bar, selected link) in the stock
 // blue literal. Re-anchor them to the runtime brand color. The dark sidebar is
 // excluded — its menu states come from the dark-aside block above — and the
-// brutalist, liquid-glass, workspace, classic, terminal, material, polaris and linear skins own their own sidebar look.
-html.compact:not(.dark):not(.brutalist-theme):not(.liquid-glass):not(.workspace):not(.classic):not(.terminal):not(.material):not(.polaris):not(.linear) {
+// brutalist, liquid-glass, workspace, classic, terminal, material, polaris, linear and neon skins own their own sidebar look.
+html.compact:not(.dark):not(.brutalist-theme):not(.liquid-glass):not(.workspace):not(.classic):not(.terminal):not(.material):not(.polaris):not(.linear):not(.neon) {
     .alain-default__aside {
         .sidebar-nav__item-link:hover {
             color: var(--ant-primary-color);

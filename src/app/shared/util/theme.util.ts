@@ -39,7 +39,8 @@ export function resolveHeaderColor(): string | null {
         return "primary";
     }
     // the console bar is the canvas; a colored bar would break the one-color brief
-    if (currentSkin() === Skin.TERMINAL) {
+    // (the neon bar is part of its deep-space chrome the same way)
+    if (currentSkin() === Skin.TERMINAL || currentSkin() === Skin.NEON) {
         return null;
     }
     return localStorage.getItem("header-color") || WindowModel.theme?.headerColor || defaultHeaderColor();
@@ -59,6 +60,7 @@ export enum Skin {
     MATERIAL = "material",
     POLARIS = "polaris",
     LINEAR = "linear",
+    NEON = "neon",
     CLASSIC = "classic",
     TERMINAL = "terminal"
 }
@@ -71,6 +73,7 @@ const SKIN_CLASS: Record<Exclude<Skin, Skin.DEFAULT>, string> = {
     [Skin.MATERIAL]: "material",
     [Skin.POLARIS]: "polaris",
     [Skin.LINEAR]: "linear",
+    [Skin.NEON]: "neon",
     [Skin.CLASSIC]: "classic",
     [Skin.TERMINAL]: "terminal"
 };
@@ -93,10 +96,18 @@ export const SKINS: SkinOption[] = [
     {value: Skin.MATERIAL, label: "setting.skin-material"},
     {value: Skin.POLARIS, label: "setting.skin-polaris"},
     {value: Skin.LINEAR, label: "setting.skin-linear"},
+    {value: Skin.NEON, label: "setting.skin-neon"},
     {value: Skin.LIQUID_GLASS, label: "setting.skin-liquid-glass"},
     {value: Skin.BRUTALIST, label: "setting.skin-brutalist"},
     {value: Skin.TERMINAL, label: "setting.skin-terminal"}
 ];
+
+// Skins that only exist in the dark: index.html keeps the page dark while one is on
+// (the saved light / dark choice is left alone and returns with another skin), and
+// the pickers hide their light / dark control.
+export function skinForcesDark(skin: Skin = currentSkin()): boolean {
+    return skin === Skin.NEON || skin === Skin.TERMINAL;
+}
 
 // The skin whose class index.html (or a previous applySkin) put on <html>
 export function currentSkin(): Skin {
@@ -396,6 +407,21 @@ export const BRUTALIST_DEFAULT_COLOR = "#ffd440";
 // The terminal skin's own default phosphor: P1 green
 export const TERMINAL_DEFAULT_COLOR = "#39ff14";
 
+// The neon skin's accents: saturated hues that glow on deep navy and still
+// carry white text on a primary button. Electric violet leads.
+export const NEON_DEFAULT_COLOR = "#7c5cff";
+
+export const NEON_PRESET_COLORS: string[] = [
+    NEON_DEFAULT_COLOR,
+    "#2f7bff", // electric blue
+    "#0fb5c8", // cyan
+    "#10b39a", // teal
+    "#e0457b", // hot pink
+    "#d9822b", // amber
+    "#a64dff", // purple
+    "#5b6cff"  // indigo
+];
+
 // Skins whose brief needs a palette of its own. The brutalist pastels belong
 // UNDER ink borders, the terminal phosphors ON black, the polaris ink IS the
 // accent; the normal mid-tones belong UNDER white text. None survives in
@@ -411,7 +437,8 @@ interface SkinPalette {
 const SKIN_PALETTES: Partial<Record<Skin, SkinPalette>> = {
     [Skin.BRUTALIST]: {storageKey: "theme-color-brutalist", defaultColor: BRUTALIST_DEFAULT_COLOR, presets: BRUTALIST_PRESET_COLORS},
     [Skin.TERMINAL]: {storageKey: "theme-color-terminal", defaultColor: TERMINAL_DEFAULT_COLOR, presets: TERMINAL_PRESET_COLORS},
-    [Skin.POLARIS]: {storageKey: "theme-color-polaris", defaultColor: POLARIS_DEFAULT_COLOR, presets: POLARIS_PRESET_COLORS}
+    [Skin.POLARIS]: {storageKey: "theme-color-polaris", defaultColor: POLARIS_DEFAULT_COLOR, presets: POLARIS_PRESET_COLORS},
+    [Skin.NEON]: {storageKey: "theme-color-neon", defaultColor: NEON_DEFAULT_COLOR, presets: NEON_PRESET_COLORS}
 };
 
 // The preset swatches a picker offers while `skin` is on
@@ -422,7 +449,7 @@ export function skinPresetColors(skin: Skin = currentSkin()): string[] {
 // Skins whose top bar is part of their own language: no header color picker
 // there, and a saved choice is ignored (kept for the other skins).
 export function headerColorLocked(skin: Skin = currentSkin()): boolean {
-    return skin === Skin.BRUTALIST || skin === Skin.TERMINAL;
+    return skin === Skin.BRUTALIST || skin === Skin.TERMINAL || skin === Skin.NEON;
 }
 
 export function themeColorStorageKey(): string {

@@ -31,7 +31,9 @@ const alainConfig: AlainConfig = {
             /erupt-api\/login/,
             /erupt-api\/tenant\/login/,
             // sign-on happens before there is a token: the provider list, and the ticket exchange
-            /erupt-api\/sso\//
+            /erupt-api\/sso\//,
+            // a passkey sign-in (erupt-iam), likewise before there is a token
+            /erupt-api\/iam\/passkey\/sign-in/
         ]
     }
 };

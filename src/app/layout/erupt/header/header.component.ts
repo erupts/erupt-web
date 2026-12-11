@@ -17,6 +17,7 @@ import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {NzContextMenuService, NzDropdownMenuComponent} from "ng-zorro-antd/dropdown";
 import {AiLauncherService} from "@shared/service/ai-launcher.service";
 import {AI_ICON} from "@shared/util/ai-icon";
+import {skinForcesDark} from "@shared/util/theme.util";
 import {NoticeComponent} from "../component/notice/notice.component";
 import {UtilsService} from "@shared/service/utils.service";
 import {NzNotificationComponent, NzNotificationService} from "ng-zorro-antd/notification";
@@ -384,7 +385,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         const commands: PaletteCommand[] = [
             {key: "refresh", label: this.i18n.fanyi("global.refresh"), icon: "reload", run: () => this.refreshPage()},
             {key: "fullscreen", label: this.i18n.fanyi("global.fullscreen"), icon: "fullscreen", run: () => this.toggleScreen()},
-            {
+            // a dark-only skin (neon, terminal) has no light mode to switch to
+            ...(skinForcesDark() ? [] : [{
                 key: "dark",
                 label: this.i18n.fanyi(dark ? "home.light" : "home.dark"),
                 icon: "bulb",
@@ -393,7 +395,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
                     localStorage.setItem("dark-theme", String(!dark));
                     window["eruptApplyDarkTheme"](!dark);
                 }
-            },
+            }]),
             {key: "settings", label: this.i18n.fanyi("setting.config"), icon: "setting", run: () => this.openDrawer()}
         ];
         // unlocking re-checks the password against the platform user, which a tenant session has none of

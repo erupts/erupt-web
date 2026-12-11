@@ -63,7 +63,7 @@ export class StartupService {
             // the keys index.html drops for a locked appearance; a dropped skin is already on the
             // page, so reload once to boot without it (the keys are gone, so it never loops)
             const skins = skinStorageKeys();
-            const colors = ["theme-color", "theme-color-brutalist", "theme-color-terminal", "theme-color-polaris",
+            const colors = ["theme-color", "theme-color-brutalist", "theme-color-terminal", "theme-color-polaris", "theme-color-neon",
                 "header-color", "workspace-frame", "login-layout"];
             const hadSkin = skins.some(k => localStorage.getItem(k) !== null);
             skins.concat(colors).forEach(k => localStorage.removeItem(k));

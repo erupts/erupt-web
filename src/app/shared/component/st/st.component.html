@@ -4,7 +4,8 @@
     } @else {
         <span [innerHTML]="i._text"></span>
     }
-    @if (i.optional) {
+    <!-- (blanks alone only space the tip off the title: without a tip they would take room the title needs) -->
+    @if (i.optional && (i.optionalHelp || i.optional.trim())) {
         <small class="st__head-optional" [innerHTML]="i.optional"></small>
     }
     @if (i.optionalHelp) {

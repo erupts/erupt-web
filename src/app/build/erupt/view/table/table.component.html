@@ -35,6 +35,11 @@
     </div>
 }
 @if (eruptBuildModel) {
+    <!-- ── Model description (@Erupt desc): spans the whole page, above the tree and the table;
+         folds into the toolbar info button ── -->
+    <erupt-page-desc [desc]="eruptBuildModel.eruptModel.eruptJson.desc"
+                     [key]="eruptBuildModel.eruptModel.eruptName"
+                     [mode]="PageDescMode.STRIP"></erupt-page-desc>
     <div class="table-split-layout">
         @if (linkTree) {
             <div class="tree-panel" [class.tree-panel-collapsed]="treeCollapsed"
@@ -47,11 +52,6 @@
         <div class="table-panel" [hidden]="!showTable"
              [ngStyle]="{overflowX:'hidden',overflowY:(linkTree||showAiPanel)?'auto':'hidden',height:(linkTree||showAiPanel)?'100%':'auto'}">
             <div class="tc-container">
-
-                <!-- ── Model description (@Erupt desc), folds into the toolbar info button ── -->
-                <erupt-page-desc [desc]="eruptBuildModel.eruptModel.eruptJson.desc"
-                                 [key]="eruptBuildModel.eruptModel.eruptName"
-                                 [mode]="PageDescMode.STRIP"></erupt-page-desc>
 
                 <!-- ── Toolbar ── -->
                 <div class="tc-toolbar">
@@ -266,6 +266,19 @@
                                 <li nz-menu-item [nzSelected]="autoRefreshSeconds === 30" (click)="setAutoRefresh(30)">{{ refreshEvery(30) }}</li>
                                 <li nz-menu-item [nzSelected]="autoRefreshSeconds === 60" (click)="setAutoRefresh(60)">{{ refreshEvery(60) }}</li>
                                 <li nz-menu-item [nzSelected]="autoRefreshSeconds === 300" (click)="setAutoRefresh(300)">{{ refreshEvery(300) }}</li>
+                            </ul>
+                        </nz-dropdown-menu>
+                        <!-- the height of a row: the density of the settings panel, within reach of the table -->
+                        <button nz-button nzSize="small" nz-dropdown [nzDropdownMenu]="rowHeightMenu" nzPlacement="bottomRight"
+                                nz-tooltip [nzTooltipTitle]="'setting.table-size'|translate" [attr.aria-label]="'setting.table-size'|translate">
+                            <i nz-icon nzType="column-height" nzTheme="outline"></i>
+                        </button>
+                        <nz-dropdown-menu #rowHeightMenu="nzDropdownMenu">
+                            <ul nz-menu nzSelectable>
+                                @for (size of tableSizes; track size.value) {
+                                    <li nz-menu-item [nzSelected]="(settingSrv.layout['tableSize'] || TableSize.SMALL) === size.value"
+                                        (click)="settingSrv.setLayout('tableSize', size.value)">{{ size.label | translate }}</li>
+                                }
                             </ul>
                         </nz-dropdown-menu>
                         <button nz-button nzSize="small" class="hidden-mobile"
@@ -580,7 +593,7 @@
             [rowClassName]="tint.row" [cellClassName]="tint.cell"
             [drag]="dragSortAllowed() ? dragOptions : null"
             [virtualScroll]="dataPage.data.length >= 100 && !extraRows?.length && !dragSortField && !wrapCells"
-            [virtualItemSize]="47"
+            [virtualItemSize]="rowHeight"
             [scroll]="{x: (clientWidth > 768 ? tableWidth : '0px'), y: tableScrollY}"
             (change)="tableDataChange($event)" [bordered]="settingSrv.layout['bordered']"
             [page]="dataPage.page" [size]="settingSrv.layout['tableSize'] || TableSize.SMALL"
