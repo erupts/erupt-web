@@ -9,7 +9,7 @@ import {EruptFieldModel} from "../../model/erupt-field.model";
 import {AttachmentEnum, DateEnum, EditType, RestPath, Scene} from "../../model/erupt.enum";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
-import {filledCount, GRID_VIEW_TYPES, GridFields, SubRow, TYPE_ICONS, typeIconName} from "../../util/sub-row.util";
+import {filledCount, GRID_CELL_TYPES, GRID_VIEW_TYPES, GridFields, SubRow, TYPE_ICONS, typeIconName} from "../../util/sub-row.util";
 import {NzIconService} from "ng-zorro-antd/icon";
 import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {EruptApiModel, Status} from "../../model/erupt-api.model";
@@ -244,7 +244,7 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
             {
                 title: {render: this.operationHead}, render: this.operationCell, width: this.operationWidth,
                 // a phone has no room to keep it in sight: it scrolls with the row, the cells take the screen
-                className: "row-grid-operation", fixed: window.innerWidth <= 768 ? undefined : "right", resizable: false
+                className: "row-grid-operation", fixed: "right", resizable: false
             }
         ];
     }
@@ -633,6 +633,23 @@ export class RowGridComponent implements OnInit, AfterViewInit, AfterViewChecked
     locked(row: SubRow, field: EruptFieldModel): boolean {
         const readOnly = this.field(row, field).eruptFieldJson.edit.readOnly;
         return this.rowReadonly(row) || !!(row.pk == null ? readOnly?.add : readOnly?.edit);
+    }
+
+    // The field a cell is drawn by: the column's, or the row's own once it differs in kind (an
+    // onchange handler gave the row another control for it)
+    drawn(row: SubRow, column: EruptFieldModel): EruptFieldModel {
+        const own = this.field(row, column);
+        return own && own.eruptFieldJson.edit.type !== column.eruptFieldJson.edit.type ? own : column;
+    }
+
+    // a control a cell holds
+    inCell(field: EruptFieldModel): boolean {
+        return GRID_CELL_TYPES.includes(field.eruptFieldJson.edit.type);
+    }
+
+    // a control neither held nor shown in a cell: the row's dialog edits it, the cell opens it
+    tooLarge(field: EruptFieldModel): boolean {
+        return !this.inCell(field) && !this.viewOnly(field);
     }
 
     // a column that shows its value without editing it

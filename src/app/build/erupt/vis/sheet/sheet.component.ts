@@ -24,6 +24,9 @@ interface SheetRow extends SubRow {
     near?: boolean;
     // its controls are mounted: the row is worked in, or about to be (the pointer is on it)
     live?: boolean;
+    // a cell of it is drawn with another control than its column declares (an onchange handler
+    // goes by the record): only the control shows it right, so it stands while the row is near
+    shaped?: boolean;
     // what the controls of the cells held when they were last looked at: a cheap sign of a change
     seen?: string;
     // the cells differ from what is stored (`base`)
@@ -114,7 +117,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     // bound into the grid, which calls them bare
     readonly rowReadonly = (row: SheetRow) => row.saving || !this.editable(row);
 
-    readonly rowReady = (row: SheetRow) => row.pk == null || row.loaded && (row.live || row.dirty || row.saving);
+    readonly rowReady = (row: SheetRow) => row.pk == null || row.loaded && (row.live || row.dirty || row.saving || row.shaped && !!row.near);
 
     // the buttons of a row need no record: they show for every row near the viewport
     readonly rowOperable = (row: SheetRow) => !!row.near || this.rowReady(row);
@@ -524,6 +527,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
                     row.base = this.stored(row);
                     // what is stored now is where the row's history starts
                     this.grid.forget(row);
+                    this.settle(row);
                 }
                 done();
             },
@@ -537,6 +541,21 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     }
 
     // what the controls of the cells hold right now
+    // The record is asked about once it is read, not when the pointer comes by: a cell whose
+    // control follows the record (a value typed as its row's type says) shows right from the start
+    private settle(row: SheetRow) {
+        row.build.$settled = true;
+        this.dataHandler.settle(row.build, (field, form) => this.dataService.onChange(this.eruptName, field, form),
+            () => !row.dirty && !row.saving).subscribe(() => {
+            row.shaped = this.dataHandler.retyped(row.build);
+            if (!row.dirty && !row.saving) {
+                // the same record in other controls: not a change
+                row.seen = this.raw(row);
+                row.base = this.stored(row);
+            }
+        });
+    }
+
     private raw(row: SheetRow): string {
         return JSON.stringify(this.fields.cells.map(f =>
             row.build.eruptModel.eruptFieldModelMap.get(f.fieldName).eruptFieldJson.edit.$value ?? null));

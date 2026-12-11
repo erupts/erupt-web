@@ -170,6 +170,8 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
     // A field the user's field permissions require in this form (edit.requireIn) is required on
     // top of the model's own notNull, which the model keeps for its other forms
     ngOnChanges(changes: SimpleChanges) {
+        // the host has read the record into the form
+        if (changes['loading'] && !changes['loading'].firstChange && !this.loading) this.settle();
         if (!changes['mode'] && !changes['eruptBuildModel']) return;
         for (const model of this.eruptBuildModel?.eruptModel?.eruptFieldModels || []) {
             const edit = model.eruptFieldJson.edit;
@@ -274,7 +276,7 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
                     distinctUntilChanged((a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)),
                     skip(1)).subscribe((value) => {
                     if (!this.loading) {
-                        this.dataService.onChange(this.eruptModel.eruptName, model.fieldName, this.dataHandlerService.eruptValueToObject(this.eruptBuildModel)).subscribe(res => {
+                        this.dataService.onChange(this.eruptModel.eruptName, model.fieldName, this.dataHandlerService.eruptValueToObject(this.eruptBuildModel), this.parentEruptName).subscribe(res => {
                             this.applyFormChange(res.data);
                         })
                     }
@@ -284,6 +286,16 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
         if (this.eruptModel.eruptFieldModels.some(m => m.eruptFieldJson.edit?.type === EditType.TPL)) {
             window.addEventListener("message", this.onTplMessage);
         }
+        // a form mounted on values already there (a row of a sheet, a form with defaults)
+        if (!this.loading) this.settle();
+    }
+
+    // what the onchange handlers make of the values the form starts with; a host that asked
+    // for its rows itself (a sheet, before the row has controls) has it done already
+    private settle() {
+        if (this.eruptBuildModel.$settled) return;
+        this.dataHandlerService.settle(this.eruptBuildModel, (field, form) =>
+            this.dataService.onChange(this.eruptModel.eruptName, field, form, this.parentEruptName)).subscribe();
     }
 
     //apply formData (populate values) and editExpr (edit config linkage) to the current form
@@ -300,14 +312,7 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
                 }
             }
         }
-        if (vo.editExpr) {
-            for (let k of Object.keys(vo.editExpr)) {
-                let eruptFieldModel: EruptFieldModel = this.eruptModel.eruptFieldModelMap.get(k);
-                if (eruptFieldModel) {
-                    new Function("edit", vo.editExpr[k])(eruptFieldModel.eruptFieldJson.edit);
-                }
-            }
-        }
+        this.dataHandlerService.applyEditExpr(this.eruptModel, vo.editExpr);
     }
 
     // A TPL iframe just finished loading: remember it and hand it the form values

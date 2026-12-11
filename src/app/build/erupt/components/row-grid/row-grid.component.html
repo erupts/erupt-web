@@ -65,13 +65,20 @@
 </ng-template>
 <ng-template #cell let-line let-col="column">
     @let row = line.ref.row;
-    @let f = fieldOf(col);
-    @if (f && rangeEdit && !stub(f)) {
+    @let column = fieldOf(col);
+    <!-- what the cell draws goes by the row: a field whose control follows the record (an onchange
+         handler gave it another one) is drawn as that control's type is, whatever the column declares -->
+    @let f = column && drawn(row, column);
+    @if (f && rangeEdit && !stub(column)) {
         <!-- which field the cell is, for the range: the columns may be moved and hidden -->
         <i hidden class="rg-at" [attr.data-f]="f.fieldName"></i>
     }
+    @if (f && f !== column && !inCell(f)) {
+        <!-- the cell of a column of controls, holding what a column of its own would only show -->
+        <i hidden [eruptMarks]="tooLarge(f) ? 'row-grid-view row-grid-stub-cell' : 'row-grid-view'" eruptMarksOn="td"></i>
+    }
     @if (!f) {
-    } @else if (stub(f)) {
+    } @else if (stub(column) || tooLarge(f)) {
         @let n = stubCount(row, f);
         <a class="row-grid-stub" [class.row-grid-stub-filled]="n > 0" (click)="rowEdit.emit(row); $event.stopPropagation()">
             <nz-icon [nzType]="typeIcon(f)"/>
