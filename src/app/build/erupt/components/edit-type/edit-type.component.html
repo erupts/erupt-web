@@ -3,8 +3,14 @@
         <div style="width: 100%; padding: 8px 8px 24px">
             <nz-steps [nzCurrent]="currentStep" nzSize="small" (nzIndexChange)="stepJumpTo($event)">
                 @for (step of steps; track step.fieldName) {
-                    <nz-step [nzTitle]="step.eruptFieldJson.edit.title"
-                             [nzDescription]="step.eruptFieldJson.edit.desc"></nz-step>
+                    <nz-step [nzTitle]="stepTitle"></nz-step>
+                    <ng-template #stepTitle>
+                        {{ step.eruptFieldJson.edit.title }}
+                        @if (step.eruptFieldJson.edit.desc) {
+                            <i nz-icon nzType="question-circle" nzTheme="outline" nz-tooltip class="erupt-step-desc"
+                               [nzTooltipTitle]="step.eruptFieldJson.edit.desc"></i>
+                        }
+                    </ng-template>
                 }
             </nz-steps>
         </div>
