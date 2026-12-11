@@ -59,11 +59,8 @@
                                 <nz-tag nzColor="gold">{{ t('admin') }}</nz-tag>
                             } @else {
                                 @for (r of a.roles; track r.id) {
-                                    <nz-tag [nzColor]="!r.active ? 'default' : r.until ? 'purple' : 'blue'" [class.ia-strike]="!r.active"
-                                            [nz-tooltip]="!r.active ? t('role_off') : r.until ? t('until') + ' ' + (r.until | date: 'yyyy-MM-dd HH:mm') : r.code">
-                                        @if (r.until) {
-                                            <i nz-icon nzType="clock-circle"></i>
-                                        }
+                                    <nz-tag [nzColor]="r.active ? 'blue' : 'default'" [class.ia-strike]="!r.active"
+                                            [nz-tooltip]="r.active ? r.code : t('role_off')">
                                         {{ r.name }}
                                     </nz-tag>
                                 } @empty {

@@ -20,8 +20,6 @@ export interface RoleBrief {
     code: string;
     name: string;
     active: boolean;
-    /** When a temporary grant takes the role back; null for a role held for good */
-    until: string | null;
 }
 
 export interface MenuNode {
