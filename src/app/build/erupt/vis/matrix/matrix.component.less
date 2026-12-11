@@ -73,6 +73,11 @@
     text-align: center;
     transition: background-color .15s;
 
+    // the tick only shows the cell: the cell takes the click (the box's own input would keep it to itself)
+    label {
+        pointer-events: none;
+    }
+
     &.mx-editable {
         cursor: pointer;
 

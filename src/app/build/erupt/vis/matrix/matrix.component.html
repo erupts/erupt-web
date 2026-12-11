@@ -32,7 +32,7 @@
                         @switch (kind) {
                             @case (CellKind.TICK) {
                                 <td class="mx-cell" [class.mx-editable]="on" [class.mx-pending]="busy(row, column)" (click)="tick(row, column)">
-                                    <label nz-checkbox [ngModel]="!!c" [nzDisabled]="!on" (click)="$event.preventDefault()"></label>
+                                    <label nz-checkbox [ngModel]="!!c" [nzDisabled]="!on"></label>
                                 </td>
                             }
                             @case (CellKind.TYPE) {

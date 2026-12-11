@@ -791,6 +791,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (this.linkTree && savedSettings.treeCollapsed !== undefined) this.treeCollapsed = savedSettings.treeCollapsed;
                 if (savedSettings.aiPanelOpen && window.innerWidth > 768) this.showAiPanel = true;
                 if (savedSettings.aiPanelWidth) this.aiPanelWidth = savedSettings.aiPanelWidth;
+                this.sized = savedSettings.tableSize;
                 this.dataHandler.initErupt(eb);
                 if (eb.scope) {
                     // a column the scope pins to one value would repeat it on every row
@@ -3360,9 +3361,26 @@ export class TableComponent implements OnInit, OnDestroy {
         {value: TableSize.DEFAULT, label: "global.density.large", height: 96}
     ];
 
-    // what the virtual scroller starts from before it has measured a row
+    // the height of a row is the table's and the sheet's: a card, a board or a matrix does not follow it
+    get dense(): boolean {
+        return !this.view || this.view.type === VisType.TABLE || this.view.type === VisType.SHEET;
+    }
+
+    // the height picked on this model; unset: what the settings panel says
+    private sized: TableSize;
+
+    get tableSize(): TableSize {
+        return this.sized ?? this.settingSrv.layout["tableSize"] ?? TableSize.SMALL;
+    }
+
+    // the toolbar's pick stays with the model, the settings panel's is every model's default
+    resize(size: TableSize): void {
+        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {tableSize: this.sized = size});
+    }
+
+    // what the virtual scroller starts from before it has measured a row, and what the sheet gives a row
     get rowHeight(): number {
-        return this.tableSizes.find(it => it.value === this.settingSrv.layout["tableSize"])?.height ?? this.tableSizes[0].height;
+        return this.tableSizes.find(it => it.value === this.tableSize)?.height ?? this.tableSizes[0].height;
     }
 }
 

@@ -1,6 +1,6 @@
 import {EruptBuildModel} from "../model/erupt-build.model";
 import {EruptModel} from "../model/erupt.model";
-import {EruptFieldModel} from "../model/erupt-field.model";
+import {EruptFieldModel, VL} from "../model/erupt-field.model";
 import {ChoiceEnum, EditType, MultiChoiceEnum} from "../model/erupt.enum";
 import {IconDefinition} from "@ant-design/icons-angular";
 import {
@@ -177,13 +177,27 @@ function rebuildModel(eruptModel: EruptModel) {
     for (const field of eruptModel.eruptFieldModels) {
         eruptModel.eruptFieldModelMap.set(field.fieldName, field);
         if (field.componentValue) {
-            field.choiceMap = new Map();
-            field.choiceLabelMap = new Map();
-            for (const vl of field.componentValue) {
-                field.choiceMap.set(vl.value, vl);
-                field.choiceLabelMap.set(vl.label, vl);
-            }
+            offer(field, field.componentValue);
         }
+    }
+}
+
+// before the name a choice depends on: a field of the form the row sits in, not of the row (ChoiceType.PARENT)
+export const PARENT_FIELD = "$parent.";
+
+// The options a row's field takes, handed to it by the grid for a field that follows the form the
+// rows sit in. `clean` drops a value the options no longer offer (the form's field was changed).
+export function offer(field: EruptFieldModel, options: VL[], clean: boolean = false) {
+    field.componentValue = options;
+    field.choiceMap = new Map();
+    field.choiceLabelMap = new Map();
+    for (const vl of options) {
+        field.choiceMap.set(vl.value, vl);
+        field.choiceLabelMap.set(vl.label, vl);
+    }
+    const edit = field.eruptFieldJson.edit;
+    if (clean && edit.$value != null && !options.some(vl => vl.value == edit.$value)) {
+        edit.$value = null;
     }
 }
 
