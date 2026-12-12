@@ -10,8 +10,15 @@ import {
     GanttLinkDragEvent,
     GanttViewType,
     NgxGanttComponent,
+    deDeLocale,
+    enUsLocale,
+    GanttConfigService,
+    GanttI18nLocale,
+    jaJpLocale,
     NgxGanttModule,
-    zhHansLocale
+    ruRuLocale,
+    zhHansLocale,
+    zhHantLocale
 } from "@worktile/gantt";
 import {SharedModule} from "@shared/shared.module";
 import {EruptBuildModel} from "../../model/erupt-build.model";
@@ -28,6 +35,15 @@ import {NzModalService} from "ng-zorro-antd/modal";
 import {EditType, SelectMode} from "../../model/erupt.enum";
 import {I18NService} from "@core";
 
+// erupt language → gantt locale; the languages gantt doesn't ship fall back to English
+const GANTT_LOCALES: Record<string, GanttI18nLocale> = {
+    'zh-CN': GanttI18nLocale.zhHans,
+    'zh-TW': GanttI18nLocale.zhHant,
+    'de-DE': GanttI18nLocale.deDe,
+    'ja-JP': GanttI18nLocale.jaJp,
+    'ru-RU': GanttI18nLocale.ruRu
+};
+
 // Standalone and reached only through a dynamic import in GanttHostComponent, which
 // keeps @worktile/gantt (126 KB) out of the erupt CRUD chunk and fetches it the first
 // time someone opens a gantt view. The library ships a single entry point, so its
@@ -35,9 +51,15 @@ import {I18NService} from "@core";
 @Component({
     standalone: true,
     imports: [SharedModule, NgxGanttModule],
+    // GanttConfigService is a root singleton that reads these tokens once; providing it here gives
+    // each gantt view its own instance, so the locale follows the language active when the view opens
     providers: [
-        {provide: GANTT_GLOBAL_CONFIG, useValue: {}},
-        {provide: GANTT_I18N_LOCALE_TOKEN, useValue: [zhHansLocale]}
+        GanttConfigService,
+        {
+            provide: GANTT_GLOBAL_CONFIG, deps: [I18NService],
+            useFactory: (i18n: I18NService) => ({locale: GANTT_LOCALES[i18n.currentLang] || GanttI18nLocale.enUs})
+        },
+        {provide: GANTT_I18N_LOCALE_TOKEN, useValue: [zhHansLocale, zhHantLocale, enUsLocale, deDeLocale, jaJpLocale, ruRuLocale]}
     ],
     selector: 'vis-gantt-view',
     templateUrl: './gantt.component.html',
