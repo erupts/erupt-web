@@ -35,8 +35,13 @@ class AmapMap implements EruptMap {
 
     private geocoder: any;
 
+    // AMap labels the map, the tips and the addresses in Chinese or English only
+    private readonly lang: string;
+
     constructor(el: HTMLElement, options: MapOptions) {
+        this.lang = options.lang?.startsWith('zh') ? 'zh_cn' : 'en';
         this.map = new AMap.Map(el, {
+            lang: this.lang,
             zoom: options.zoom ?? 4,
             center: options.center && [options.center.lng, options.center.lat],
             resizeEnable: true,
@@ -123,7 +128,7 @@ class AmapMap implements EruptMap {
     }
 
     search(keyword: string): Promise<MapPlace[]> {
-        this.autoComplete ??= new AMap.AutoComplete({city: ''});
+        this.autoComplete ??= new AMap.AutoComplete({city: '', lang: this.lang});
         return new Promise(resolve => this.autoComplete.search(keyword, (status, result) => {
             const tips: any[] = status === 'complete' ? result.tips || [] : [];
             // tips without a position (bare districts) cannot be placed
@@ -138,7 +143,7 @@ class AmapMap implements EruptMap {
     }
 
     reverseGeocode(pos: LngLat): Promise<string | null> {
-        this.geocoder ??= new AMap.Geocoder();
+        this.geocoder ??= new AMap.Geocoder({lang: this.lang});
         return new Promise(resolve => this.geocoder.getAddress([pos.lng, pos.lat], (status, result) =>
             resolve(status === 'complete' && result.info === 'OK' ? result.regeocode.formattedAddress : null)));
     }

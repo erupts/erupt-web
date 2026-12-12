@@ -76,6 +76,8 @@ export interface MapOptions {
     // vendor controls: zoom, scale
     controls?: boolean;
     dark?: boolean;
+    // erupt language code (zh-CN, en-US …): the vendors that can label the map in it do
+    lang?: string;
 }
 
 export interface EruptMap {

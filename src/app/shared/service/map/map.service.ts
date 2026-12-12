@@ -1,4 +1,5 @@
 import {Injectable} from "@angular/core";
+import {I18NService} from "@core";
 import {EruptMap, MapAdapter, MapOptions, MapPlace, MapProvider, providerCrs, toMapPlace} from "@shared/model/map.model";
 import {Crs} from "@shared/model/crs";
 import {WindowModel} from "@shared/model/window.model";
@@ -15,6 +16,9 @@ const ADAPTERS: Record<MapProvider, () => Promise<MapAdapter>> = {
 
 @Injectable({providedIn: 'root'})
 export class MapService {
+
+    constructor(private i18n: I18NService) {
+    }
 
     /**
      * Whether eruptSiteConfig.map carries what the configured vendor needs.
@@ -59,6 +63,7 @@ export class MapService {
         return adapter.create(el, {
             center: cfg.center,
             dark: document.documentElement.classList.contains('dark'),
+            lang: this.i18n.currentLang,
             ...options
         }, cfg);
     }
