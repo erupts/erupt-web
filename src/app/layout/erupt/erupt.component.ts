@@ -110,6 +110,11 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
 
     nickName: string | null = null;
 
+    // the watermark is painted on a canvas, so its ink cannot follow a CSS variable
+    watermarkFont = this.inkOf();
+
+    private theme$ = new MutationObserver(() => this.watermarkFont = this.inkOf());
+
     private passkeyService = inject(PasskeyService);
 
     constructor(iconSrv: NzIconService,
@@ -223,6 +228,7 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     ngOnInit() {
+        this.theme$.observe(document.documentElement, {attributes: true, attributeFilter: ["class"]});
         this.iframeManager.setContainer(this.iframeHost.nativeElement);
         if (!!EruptAppData.get().properties["erupt-websocket"]) {
             this.socketService.initWebSocket();
@@ -355,7 +361,13 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
         }));
     }
 
+    private inkOf() {
+        const dark = document.documentElement.classList.contains("dark");
+        return {fontSize: 13, color: dark ? "rgba(255,255,255,.15)" : "rgba(0,0,0,.15)"};
+    }
+
     ngOnDestroy() {
+        this.theme$.disconnect();
         this.notify$.unsubscribe();
         this.menuChange$.unsubscribe();
     }
