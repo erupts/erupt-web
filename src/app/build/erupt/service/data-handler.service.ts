@@ -3,6 +3,8 @@ import {EruptModel, Tree} from "../model/erupt.model";
 import {BoolEnum, DateEnum, EditType} from "../model/erupt.enum";
 import {deepCopy} from "@delon/util";
 import {Injectable} from "@angular/core";
+import {forkJoin, Observable, of} from "rxjs";
+import {catchError, map} from "rxjs/operators";
 import {EruptBuildModel} from "../model/erupt-build.model";
 import {DataService} from "@shared/service/data.service";
 import {DatePipe} from "@angular/common";
@@ -580,6 +582,13 @@ export class DataHandlerService {
                 }
             }
         });
+        // a field drawn with another control than it is declared with (retype) still stores text
+        eruptBuildModel.eruptModel.eruptFieldModels.forEach(field => {
+            const edit = field.eruptFieldJson.edit, value = eruptData[field.fieldName];
+            if (edit?.$baseType && edit.$baseType !== edit.type && isNotNull(value) && typeof value !== "string") {
+                eruptData[field.fieldName] = typeof value === "object" ? JSON.stringify(value) : String(value);
+            }
+        });
         if (eruptBuildModel.combineErupts) {
             for (let key in eruptBuildModel.combineErupts) {
                 eruptData[key] = this.eruptValueToObject({
@@ -588,6 +597,80 @@ export class DataHandlerService {
             }
         }
         return eruptData;
+    }
+
+    /**
+     * A record just read (or a form opened on values of its own) has not been through the onchange
+     * handlers yet: what they make of the form by its values (a hint, the control of a field that
+     * follows another) is asked for once, and nothing of the record is filled in or emptied by it.
+     * Whoever holds the form asks (`ask`); a form that changed hands meanwhile is told so by
+     * `still`, and is left as it is. Emits once every handler has answered.
+     */
+    settle(build: EruptBuildModel, ask: (field: string, form: any) => Observable<{ data?: { editExpr?: Record<string, string> } }>,
+           still: () => boolean = () => true): Observable<void> {
+        const form = this.eruptValueToObject(build);
+        const asks = build.eruptModel.eruptFieldModels.filter(model => {
+            const edit = model.eruptFieldJson.edit;
+            return edit?.onchange && edit.onchange != "OnChange" && isNotNull(form[model.fieldName]) && form[model.fieldName] !== "";
+        }).map(model => ask(model.fieldName, form).pipe(catchError(() => of(null))));
+        return asks.length ? forkJoin(asks).pipe(map(answers => {
+            if (still()) answers.forEach(res => this.applyEditExpr(build.eruptModel, res?.data?.editExpr, form));
+        })) : of(undefined);
+    }
+
+    /**
+     * What an onchange handler makes of the fields' @Edit (editExpr: field -> statements over
+     * `edit`). A field given another control loses the value of the old one; `record`, the values
+     * the form was read with, is shown in the new control instead (settle).
+     */
+    applyEditExpr(eruptModel: EruptModel, editExpr: Record<string, string>, record?: any) {
+        for (const k of Object.keys(editExpr || {})) {
+            const field = eruptModel.eruptFieldModelMap.get(k);
+            if (field) {
+                const edit = field.eruptFieldJson.edit, type = edit.type;
+                new Function("edit", editExpr[k])(edit);
+                if (edit.type !== type) this.retype(field, type, record?.[k]);
+            }
+        }
+    }
+
+    // a field of the form is drawn with another control than the model declares (retype)
+    retyped(build: EruptBuildModel): boolean {
+        return build.eruptModel.eruptFieldModels.some(({eruptFieldJson: {edit}}) => !!edit?.$baseType && edit.$baseType !== edit.type);
+    }
+
+    /**
+     * The field has just been given another control (an onchange handler changed its edit.type
+     * from `from`). The value it held was the old control's: it is emptied, unless `stored` hands
+     * the text the record came with, which is then shown in the new control (a switch reads
+     * "true", a number its digits, a key/value editor its JSON).
+     */
+    retype(field: EruptFieldModel, from: EditType, stored?: any) {
+        const edit = field.eruptFieldJson.edit;
+        edit.$baseType ??= from;
+        this.emptyEruptFieldValue(field);
+        if (!isNotNull(stored) || stored === "") return;
+        let value = stored;
+        if (typeof stored === "string") {
+            switch (edit.type) {
+                case EditType.BOOLEAN:
+                    value = stored === "true";
+                    break;
+                case EditType.NUMBER:
+                case EditType.SLIDER:
+                case EditType.RATE:
+                    value = isNaN(+stored) ? null : +stored;
+                    break;
+                case EditType.KEY_VALUE:
+                    try {
+                        value = JSON.parse(stored);
+                    } catch {
+                        value = null;
+                    }
+                    break;
+            }
+        }
+        this.objectToEruptFieldValue(field, {[field.fieldName]: value});
     }
 
     eruptValueToTableValue(eruptBuildModel: EruptBuildModel) {
@@ -816,6 +899,21 @@ export class DataHandlerService {
      */
     emptyEruptValue(eruptBuildModel: EruptBuildModel, search: boolean = false) {
         eruptBuildModel.eruptModel.eruptFieldModels.forEach(ef => {
+            // the control another record asked for (retype) is not this one's: back to the declared one
+            const edit = ef.eruptFieldJson.edit;
+            if (edit?.$baseType) edit.type = edit.$baseType;
+            this.emptyEruptFieldValue(ef, search);
+        });
+        for (let key in eruptBuildModel.combineErupts) {
+            this.emptyEruptValue({
+                eruptModel: eruptBuildModel.combineErupts[key]
+            }, search);
+        }
+    }
+
+    // one editor cleared, the way its type is empty
+    emptyEruptFieldValue(ef: EruptFieldModel, search: boolean = false) {
+        {
             if (!ef.eruptFieldJson.edit) {
                 return;
             }
@@ -854,11 +952,6 @@ export class DataHandlerService {
                     ef.eruptFieldJson.edit.$tempValue = null;
                     break;
             }
-        });
-        for (let key in eruptBuildModel.combineErupts) {
-            this.emptyEruptValue({
-                eruptModel: eruptBuildModel.combineErupts[key]
-            }, search);
         }
     }
 

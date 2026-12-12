@@ -565,6 +565,14 @@ td.row-grid-pending {
         height: var(--row-grid-h, 37px);
         padding: 2px 0 !important;
 
+        // the digits of a control as wide as those of the text it takes the place of (the table
+        // sets its figures in columns, which a control does not take over on its own): a date
+        // or a number does not move as its row gets its controls
+        input, textarea {
+            font-variant: inherit;
+            font-feature-settings: inherit;
+        }
+
         &:focus-within {
             box-shadow: inset 0 0 0 2px var(--ant-primary-color);
         }
@@ -710,6 +718,13 @@ td.row-grid-pending {
                 padding-right: 4px;
             }
         }
+    }
+
+    // a cell of controls that only shows a value in this row (a row whose control follows its
+    // record): laid out as a column of such values is
+    td.row-grid-cell.row-grid-view {
+        padding: 0 11px !important;
+        box-shadow: none;
     }
 
 // the cells of a range of several, and the outline drawn around the range with its fill handle

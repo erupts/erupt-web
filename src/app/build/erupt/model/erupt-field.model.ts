@@ -145,6 +145,9 @@ export interface Edit {
     $valueDiff?: KeyValueDiffer<any, any>;
     $valueSubject?: Subject<any>
     $value?: any;
+    // the type the field is declared with, kept once an onchange handler gave it another control:
+    // what the field stores is still what that type stores (see DataHandlerService.retype)
+    $baseType?: EditType;
     // a server refusal about this field, shown under it while the value is still the refused one
     $error?: string;
     $errorValue?: any;

@@ -445,15 +445,14 @@ export class DataService {
         });
     }
 
-    onChange(erupt: string, field: string, data: any) {
+    // eruptParent: the model the form sits in, for the rows of a sub-table (the user reaches them through it)
+    onChange(erupt: string, field: string, data: any, eruptParent?: string) {
         return this._http.post<R<{
             formData: Record<string, any>,
             editExpr: Record<string, string>
         }>>(RestPath.erupt + "/data/onchange/" + erupt + "/" + field, data, null, {
             observe: "body",
-            headers: {
-                erupt: erupt
-            }
+            headers: eruptParent ? {erupt: erupt, eruptParent: eruptParent} : {erupt: erupt}
         });
     }
 
