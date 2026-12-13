@@ -98,6 +98,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
     readonly SessionStatus = SessionStatus;
     readonly DeliveryStatus = DeliveryStatus;
     readonly ReviewDecision = ReviewDecision;
+    readonly priorities = Object.values(Priority);
 
     readonly steps = STEPS;
     readonly phases = PHASES;
