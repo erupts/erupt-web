@@ -1,4 +1,4 @@
-import {Component, DoCheck, Inject, Input, KeyValueDiffers, OnDestroy, OnInit, inject} from "@angular/core";
+import {Component, DoCheck, HostBinding, Inject, Input, KeyValueDiffers, OnDestroy, OnInit, TemplateRef, ViewChild, inject, ElementRef, OnChanges, SimpleChanges} from '@angular/core';
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {CdkDragDrop, moveItemInArray} from "@angular/cdk/drag-drop";
 import {Edit, EruptFieldModel, FormCtrl} from "../../model/erupt-field.model";
@@ -24,7 +24,8 @@ import {NzMessageService} from "ng-zorro-antd/message";
 import {NzUploadFile} from "ng-zorro-antd/upload";
 import {NzImageService} from "ng-zorro-antd/image";
 import {DataHandlerService} from "../../service/data-handler.service";
-import {BehaviorSubject, skip} from "rxjs";
+import {BehaviorSubject, distinctUntilChanged, skip, Subscription} from "rxjs";
+import {FieldErrors, FieldErrorsEvent} from "@shared/model/field-error";
 import {SignaturePadComponent} from "../signature-pad/signature-pad.component";
 import {AiAssistVariant} from "../ai-assist/ai-assist.component";
 
@@ -34,7 +35,7 @@ import {AiAssistVariant} from "../ai-assist/ai-assist.component";
     templateUrl: "./edit-type.component.html",
     styleUrls: ["./edit-type.component.less"]
 })
-export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
+export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck {
 
     private clipboard = inject(ClipboardService);
 
@@ -45,6 +46,9 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
 
     //UI
     @Input() col = colRules[3];
+
+    // the columns of each span, worked out once per form width
+    private spanned = new WeakMap<object, Record<number, typeof colRules[1]>>();
 
     //UI
     @Input() size: "large" | "small" | "default" = "large";
@@ -57,7 +61,18 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
 
     @Input() parentEruptName: string;
 
+    // the records this form is nested in, outermost first: titles the dialogs of its sub-tables
+    @Input() trail: string[];
+
     @Input() readonly: boolean = false;
+
+    // Runs the form (linkage rules, change handlers, validation) without drawing it: the host
+    // places the fields itself by stamping fieldRenderer, e.g. one per table cell (see TabGridComponent)
+    @HostBinding("class.erupt-edit-headless")
+    @Input() headless: boolean = false;
+
+    // draws one field with its control; bound to this form whatever view it is stamped into
+    @ViewChild("fieldRenderer", {static: true}) fieldRenderer: TemplateRef<{ $implicit: EruptFieldModel }>;
 
     private dynamicByFieldModels: EruptFieldModel[];
 
@@ -105,6 +120,11 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         value: EruptBuildModel
     }[] = [];
 
+    // the field whose tab is open first
+    @Input() tab?: string;
+
+    tabIndex = 0;
+
     // ---- TPL bridge ----
     // A TPL field is an isolated iframe, so it cannot see the form around it.
     // These fields carry a postMessage channel that hands the iframe the current
@@ -114,6 +134,13 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     private tplPushTimer: any;
 
     private tplDirty: boolean = false;
+
+    private host = inject(ElementRef);
+
+    private fieldErrors: Subscription;
+
+    // the fields marked by the last server refusal
+    private marked: Edit[] = [];
 
     constructor(public dataService: DataService,
                 private i18n: I18NService,
@@ -125,8 +152,43 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 private imageService: NzImageService) {
     }
 
+    // The grid a field takes: the form's own, times the columns it spans (edit.colSpan, 1 to 3),
+    // never more than the row
+    cols(field: EruptFieldModel): typeof colRules[1] {
+        const span = Math.min(Math.max(Math.floor(field.eruptFieldJson.edit.colSpan) || 1, 1), 3);
+        if (span === 1) {
+            return this.col;
+        }
+        let bySpan = this.spanned.get(this.col);
+        if (!bySpan) {
+            this.spanned.set(this.col, bySpan = {});
+        }
+        return bySpan[span] ??= <typeof colRules[1]>Object.fromEntries(
+            Object.entries(this.col).map(([size, width]) => [size, Math.min(<number>width * span, 24)]));
+    }
+
+    // A field the user's field permissions require in this form (edit.requireIn) is required on
+    // top of the model's own notNull, which the model keeps for its other forms
+    ngOnChanges(changes: SimpleChanges) {
+        // the host has read the record into the form
+        if (changes['loading'] && !changes['loading'].firstChange && !this.loading) this.settle();
+        if (!changes['mode'] && !changes['eruptBuildModel']) return;
+        for (const model of this.eruptBuildModel?.eruptModel?.eruptFieldModels || []) {
+            const edit = model.eruptFieldJson.edit;
+            if (!edit?.requireIn) continue;
+            edit.requireIn.model ??= !!edit.notNull;
+            edit.notNull = edit.requireIn.model || this.requiredHere(model);
+        }
+    }
+
+    private requiredHere(model: EruptFieldModel): boolean {
+        const requireIn = model.eruptFieldJson.edit?.requireIn;
+        return !!requireIn && (this.mode === Scene.ADD ? requireIn.add : this.mode === Scene.EDIT && requireIn.edit);
+    }
+
     ngOnInit() {
         this.eruptModel = this.eruptBuildModel.eruptModel;
+        this.fieldErrors = FieldErrors.changes.subscribe(e => this.showFieldErrors(e));
         let layout = this.eruptModel.eruptJson.layout;
         if (layout && layout.formSize == FormSize.FULL_LINE) {
             this.col = colRules[1];
@@ -176,6 +238,13 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 case EditType.TAB_TABLE_REFER:
                 case EditType.TAB_TABLE_ADD:
                 case EditType.TAB_TREE:
+                    if (model.fieldName === this.tab) {
+                        // among the tabs drawn: a hidden one takes no place
+                        this.tabIndex = this.tabErupts.filter(t => {
+                            const f = this.eruptModel.eruptFieldModelMap.get(t.key);
+                            return f.eruptFieldJson.edit.show && !this.isHidden(f);
+                        }).length;
+                    }
                     this.tabErupts.push({
                         key: model.fieldName,
                         value: this.eruptBuildModel.tabErupts[model.fieldName]
@@ -199,9 +268,15 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 this.dynamicByCheck(model);
             }
             if (model.eruptFieldJson.edit.onchange && model.eruptFieldJson.edit.onchange != "OnChange") {
-                model.eruptFieldJson.edit.$valueSubject.pipe(skip(1)).subscribe((value) => {
+                // A change is a value other than the one before it. The first the form sees is the one
+                // the record came with (a sheet mounts its controls on a record already read), and
+                // the watcher speaks up as well when anything else of the field changes (its view
+                // value, a linked title): neither is the user changing the field.
+                model.eruptFieldJson.edit.$valueSubject.pipe(skip(1),
+                    distinctUntilChanged((a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null)),
+                    skip(1)).subscribe((value) => {
                     if (!this.loading) {
-                        this.dataService.onChange(this.eruptModel.eruptName, model.fieldName, this.dataHandlerService.eruptValueToObject(this.eruptBuildModel)).subscribe(res => {
+                        this.dataService.onChange(this.eruptModel.eruptName, model.fieldName, this.dataHandlerService.eruptValueToObject(this.eruptBuildModel), this.parentEruptName).subscribe(res => {
                             this.applyFormChange(res.data);
                         })
                     }
@@ -211,6 +286,16 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         if (this.eruptModel.eruptFieldModels.some(m => m.eruptFieldJson.edit?.type === EditType.TPL)) {
             window.addEventListener("message", this.onTplMessage);
         }
+        // a form mounted on values already there (a row of a sheet, a form with defaults)
+        if (!this.loading) this.settle();
+    }
+
+    // what the onchange handlers make of the values the form starts with; a host that asked
+    // for its rows itself (a sheet, before the row has controls) has it done already
+    private settle() {
+        if (this.eruptBuildModel.$settled) return;
+        this.dataHandlerService.settle(this.eruptBuildModel, (field, form) =>
+            this.dataService.onChange(this.eruptModel.eruptName, field, form, this.parentEruptName)).subscribe();
     }
 
     //apply formData (populate values) and editExpr (edit config linkage) to the current form
@@ -227,14 +312,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 }
             }
         }
-        if (vo.editExpr) {
-            for (let k of Object.keys(vo.editExpr)) {
-                let eruptFieldModel: EruptFieldModel = this.eruptModel.eruptFieldModelMap.get(k);
-                if (eruptFieldModel) {
-                    new Function("edit", vo.editExpr[k])(eruptFieldModel.eruptFieldJson.edit);
-                }
-            }
-        }
+        this.dataHandlerService.applyEditExpr(this.eruptModel, vo.editExpr);
     }
 
     // A TPL iframe just finished loading: remember it and hand it the form values
@@ -332,6 +410,12 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         return this.dataHandlerService.isBoolSwitch(eruptFieldModel.eruptFieldJson.edit);
     }
 
+    // left out of this form by the user's field permissions (edit.hideIn); a record only being viewed shows it
+    isHidden(eruptFieldModel: EruptFieldModel): boolean {
+        const hideIn = eruptFieldModel.eruptFieldJson.edit?.hideIn;
+        return !!hideIn && !this.readonly && (this.mode === Scene.ADD ? hideIn.add : this.mode === Scene.EDIT && hideIn.edit);
+    }
+
     isReadonly(eruptFieldModel: EruptFieldModel): boolean {
         if (this.readonly) {
             return true;
@@ -399,7 +483,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
                 model.eruptFieldJson.edit.show = !match
                 break
             case FormCtrl.NOTNULL:
-                model.eruptFieldJson.edit.notNull = match
+                model.eruptFieldJson.edit.notNull = match || this.requiredHere(model)
                 break
             case FormCtrl.READONLY:
                 model.eruptFieldJson.edit.readOnly = {
@@ -471,20 +555,104 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     }
 
     private validateStep(index: number): boolean {
-        if (this.readonly) {
-            return true;
+        const field = this.missing().find(model => this.fieldStep(model) === index);
+        if (field) {
+            this.msg.warning(field.eruptFieldJson.edit.title + " " + this.i18n.fanyi("edit_type.step_required"));
         }
-        for (let model of this.eruptModel.eruptFieldModels) {
-            let edit = model.eruptFieldJson.edit;
-            if (!edit || !edit.show || !edit.title || !edit.notNull || edit.type === EditType.DIVIDE) {
+        return !field;
+    }
+
+    // the required fields still empty, in form order
+    missing(): EruptFieldModel[] {
+        if (this.readonly) {
+            return [];
+        }
+        return this.eruptModel.eruptFieldModels.filter(model => {
+            const edit = model.eruptFieldJson.edit;
+            return edit && edit.show && edit.title && edit.notNull && edit.type !== EditType.DIVIDE && this.isEmptyValue(model);
+        });
+    }
+
+    // brings a field on screen: turns to its step, then scrolls to its label and focuses its control
+    locate(field: EruptFieldModel) {
+        if (this.formSteps) {
+            this.currentStep = Math.max(0, this.fieldStep(field));
+        }
+        setTimeout(() => {
+            const title = field.eruptFieldJson.edit.title;
+            const label = Array.from((<HTMLElement>this.host.nativeElement).querySelectorAll(".se__label"))
+                .find(el => el.textContent.trim() === title);
+            const item = label?.closest("se");
+            item?.scrollIntoView({behavior: "smooth", block: "center"});
+            (<HTMLElement>item?.querySelector("input, textarea, [tabindex]"))?.focus({preventScroll: true});
+        });
+    }
+
+    // a server refusal naming this form's fields: mark each under its control and bring the first on screen
+    private showFieldErrors(e: FieldErrorsEvent) {
+        if (this.headless || e.erupt !== this.eruptModel.eruptName) {
+            return;
+        }
+        this.marked.forEach(edit => delete edit.$error);
+        this.marked = [];
+        let first: EruptFieldModel = null;
+        for (const error of e.errors) {
+            const field = this.errorField(error.field);
+            // a sub-table reports each of its rows: the table keeps the first
+            if (!field || field.eruptFieldJson.edit.$error) {
                 continue;
             }
-            if (this.fieldStep(model) === index && this.isEmptyValue(model)) {
-                this.msg.warning(edit.title + " " + this.i18n.fanyi("edit_type.step_required"));
-                return false;
-            }
+            const edit = field.eruptFieldJson.edit;
+            edit.$error = error.message;
+            edit.$errorValue = edit.$value;
+            this.marked.push(edit);
+            first ??= field;
         }
-        return true;
+        if (first) {
+            this.locate(first);
+        }
+    }
+
+    // the field a refusal path points at, with its divide and group opened: a path into a COMBINE
+    // reaches the inner field, a sub-table row stops at the table
+    private errorField(path: string): EruptFieldModel {
+        const names = path.split(".");
+        let field = this.eruptModel.eruptFieldModelMap.get(names[0]);
+        if (!field) {
+            return null;
+        }
+        for (let name = this.fieldToGroupMap.get(field.fieldName) || this.divideGroupMap.get(field.fieldName); name;
+             name = this.fieldToGroupMap.get(name) || this.divideGroupMap.get(name)) {
+            this.divideCollapsed[name] = false;
+        }
+        for (let i = 1; i < names.length && field.eruptFieldJson.edit.type === EditType.COMBINE; i++) {
+            const inner = this.eruptBuildModel.combineErupts[field.fieldName]?.eruptFieldModelMap.get(names[i]);
+            if (!inner) {
+                break;
+            }
+            field = inner;
+        }
+        return field;
+    }
+
+    // the server refusal shown under a field, until its value changes
+    fieldError(field: EruptFieldModel): string | null {
+        const edit = field.eruptFieldJson.edit;
+        return edit.$error && edit.$value === edit.$errorValue ? edit.$error : null;
+    }
+
+    // the refusal as a CSS string, which the stylesheet prints under the control; the label above already
+    // names the field, so a message opening with its title loses it
+    fieldErrorCss(field: EruptFieldModel): string | null {
+        let error = this.fieldError(field);
+        if (!error) {
+            return null;
+        }
+        const title = field.eruptFieldJson.edit.title + " ";
+        if (error.startsWith(title)) {
+            error = error.substring(title.length);
+        }
+        return JSON.stringify(error.replace(/\s+/g, " "));
     }
 
     private isEmptyValue(model: EruptFieldModel): boolean {
@@ -492,9 +660,12 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
         if (edit.type === EditType.ATTACHMENT) {
             return !edit.$viewValue || edit.$viewValue.length === 0;
         }
-        // MULTI_FORM keeps its editable blocks in $tempValue; $value is the row list loaded at init
+        // rows under edit live in $tempValue; $value is the row list loaded at init
+        if (edit.$tempValue && (edit.type === EditType.MULTI_FORM || edit.type === EditType.TAB_TABLE_ADD)) {
+            return edit.$tempValue.length === 0;
+        }
         if (edit.type === EditType.MULTI_FORM) {
-            return !edit.$tempValue || edit.$tempValue.length === 0;
+            return true;
         }
         let value = edit.$value;
         if (value === null || value === undefined || value === "") {
@@ -504,6 +675,7 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     }
 
     ngOnDestroy(): void {
+        this.fieldErrors?.unsubscribe();
         window.removeEventListener("message", this.onTplMessage);
         clearTimeout(this.tplPushTimer);
         this.tplFrames = [];
@@ -595,6 +767,12 @@ export class EditTypeComponent implements OnInit, OnDestroy, DoCheck {
     // ng-zorro's clear button leaves an alpha of 0 behind, and with alpha disabled no slider can
     // undo it: every later pick keeps the colour transparent. An 8-digit hex ending in 00 is that
     // cleared state, so the model empties and the panel starts over from an opaque colour.
+    // A real clear: ng-zorro's own clear only drops the alpha to 0, which a field with alpha keeps
+    // as a transparent color instead of no value
+    colorClear(field: EruptFieldModel): void {
+        field.eruptFieldJson.edit.$value = null;
+    }
+
     colorModelChange(field: EruptFieldModel, value: string): void {
         if (!field.eruptFieldJson.edit.colorType?.alpha && /^#[0-9a-f]{6}00$/i.test(value || '')) {
             field.eruptFieldJson.edit.$value = null;

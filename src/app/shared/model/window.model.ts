@@ -1,3 +1,4 @@
+import {SiteConfig, SiteLink} from "@shared/model/erupt-app.model";
 import {MapConfig, MapProvider} from "@shared/model/map.model";
 
 export class WindowModel {
@@ -21,6 +22,46 @@ export class WindowModel {
         }
     }
 
+    // Site settings saved in the admin UI (System Management > Site Settings), delivered by
+    // /erupt-app as a patch: only the keys an administrator filled in. They supplement app.js
+    // rather than replace it — a saved key wins, every other key keeps its app.js value. Image
+    // keys arrive as attachment paths and are resolved to URLs here. Returns whether anything
+    // was applied, so the caller knows to re-run init().
+    // The site settings patch this page booted with, as delivered. A sign-in may change whose
+    // settings apply (a tenant's own instead of the platform's): the login pages compare and reload.
+    public static siteDelivered: string = "null";
+
+    public static applySite(site: SiteConfig | null | undefined): boolean {
+        WindowModel.siteDelivered = JSON.stringify(site ?? null);
+        if (!site || !Object.keys(site).length) {
+            return false;
+        }
+        // "app" overrides /erupt-app properties (watermark) and is applied by the startup service
+        const {theme, app, pwa, ...brand} = site;
+        for (const key of ["logoPath", "logoFoldPath", "loginLogoPath", "faviconPath"]) {
+            if (brand[key]) brand[key] = WindowModel.assetUrl(brand[key]);
+        }
+        Object.assign(WindowModel.config, brand);
+        if (pwa) {
+            // merged, so the app.js shortcuts stay
+            WindowModel.config["pwa"] = {...(WindowModel.config["pwa"] || {}), icon: pwa.icon ? WindowModel.assetUrl(pwa.icon) : undefined};
+        }
+        if (theme) {
+            if (theme.loginBackground) theme.loginBackground = WindowModel.assetUrl(theme.loginBackground);
+            WindowModel.config["theme"] = {...(WindowModel.config["theme"] || {}), ...theme};
+        }
+        return true;
+    }
+
+    // An uploaded attachment path as a URL; absolute and data URLs pass through. Attachments are
+    // served without a session, so no token is appended (the login page has none to give).
+    private static assetUrl(path: string): string {
+        if (/^(https?:)?\/\//.test(path) || path.startsWith("data:")) {
+            return path;
+        }
+        return (WindowModel.fileDomain || WindowModel.domain + "erupt-attachment") + path;
+    }
+
     // eruptSiteConfig.map — the map vendor and its key (MapService loads that vendor's SDK on demand)
     public static map: MapConfig;
 
@@ -42,6 +83,38 @@ export class WindowModel {
 
     public static copyrightTxt: any; //license text
 
+    // Site settings: plain footer text replacing the default copyright line and the login
+    // notice, already filtered by its time window
+    public static footerText: string;
+
+    public static loginNotice: string;
+
+    // Site settings: header links, default language
+    public static siteLinks: SiteLink[] = [];
+
+    // Site settings: the built-in header buttons an administrator hid
+    public static hiddenTools: string[] = [];
+
+    // eruptSiteConfig.autoQuery — false turns @Layout(autoQuery) off for the whole site
+    public static autoQuery: boolean = true;
+
+    // The site links shown at one place; a link without a position belongs to the header
+    public static linksAt(position: "header" | "user" | "login"): SiteLink[] {
+        return (WindowModel.siteLinks || []).filter(link => (link.position || "header") === position);
+    }
+
+    public static defaultLang: string;
+
+    // Site settings on the login page: policy links, whether ticking them is required, and the
+    // maintenance text while maintenance mode is on
+    public static privacyUrl: string;
+
+    public static termsUrl: string;
+
+    public static requireConsent: boolean;
+
+    public static maintenance: string;
+
     // eruptSiteConfig.theme — appearance defaults. Every entry applies only while the
     // user has no saved choice in the settings drawer.
     public static theme: {
@@ -57,7 +130,7 @@ export class WindowModel {
         // false | true | "auto" (follow the OS color scheme)
         dark?: boolean | "auto",
         compact?: boolean,
-        // "default" | "brutalist" | "liquid-glass" | "workspace" | "classic" | "terminal" | "material" (Skin in @shared/util/theme.util)
+        // "default" | "brutalist" | "liquid-glass" | "workspace" | "classic" | "terminal" | "polaris" | "neon" (Skin in @shared/util/theme.util)
         skin?: string,
         // Workspace skin only: a frame gradient preset key (WORKSPACE_FRAME_PRESETS in
         // @shared/util/theme.util); unset = the frame is derived from the primary color
@@ -118,6 +191,16 @@ export class WindowModel {
         WindowModel.registerPage = WindowModel.config["registerPage"] || undefined; //registration page URL
         WindowModel.copyright = WindowModel.config["copyright"];
         WindowModel.copyrightTxt = WindowModel.config["copyrightTxt"]; //license text
+        WindowModel.footerText = WindowModel.config["footerText"] || undefined;
+        WindowModel.loginNotice = WindowModel.config["loginNotice"] || undefined;
+        WindowModel.siteLinks = WindowModel.config["links"] || [];
+        WindowModel.hiddenTools = WindowModel.config["hiddenTools"] || [];
+        WindowModel.autoQuery = WindowModel.config["autoQuery"] !== false;
+        WindowModel.defaultLang = WindowModel.config["defaultLang"] || undefined;
+        WindowModel.privacyUrl = WindowModel.config["privacyUrl"] || undefined;
+        WindowModel.termsUrl = WindowModel.config["termsUrl"] || undefined;
+        WindowModel.requireConsent = !!WindowModel.config["requireConsent"] && !!(WindowModel.privacyUrl || WindowModel.termsUrl);
+        WindowModel.maintenance = WindowModel.config["maintenance"] || undefined;
         WindowModel.upload = WindowModel.config["upload"] || false;
         // Legacy top-level switches (darkTheme / compactTheme / skin / brutalistTheme /
         // liquidGlass / menuMode) are folded into theme so the rest of the app reads one place;

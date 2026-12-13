@@ -1,8 +1,10 @@
+import {applyPageFilter} from "@shared/util/theme.util";
 import {
     AfterViewInit,
     Component,
     ElementRef,
     Inject,
+    inject,
     OnDestroy,
     OnInit,
     Optional,
@@ -39,12 +41,14 @@ import {
 import {DataService} from "@shared/service/data.service";
 import {generateMenuPath} from "@shared/util/erupt.util";
 import {RecentMenus} from "@shared/util/recent-menu.util";
-import {menuSections, MenuTypeEnum, MenuVo, selectedTopMenu, topLevelMenus} from "@shared/model/erupt-menu";
+import {menuLink, menuSections, MenuTypeEnum, MenuVo, selectedTopMenu, topLevelMenus} from "@shared/model/erupt-menu";
 import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzIconService} from "ng-zorro-antd/icon";
 import {ResetPwdComponent} from "../../routes/reset-pwd/reset-pwd.component";
+import {PasskeyComponent} from "../../routes/passkey/passkey.component";
+import {PasskeyService} from "@shared/service/passkey.service";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {Userinfo} from "@shared/model/user.model";
@@ -104,9 +108,9 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
     @ViewChild("iframeHost", {static: true})
     iframeHost: ElementRef<HTMLElement>;
 
-    themes = [];
-
     nickName: string | null = null;
+
+    private passkeyService = inject(PasskeyService);
 
     constructor(iconSrv: NzIconService,
                 private router: Router,
@@ -137,11 +141,6 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
         // NavigationEnd, otherwise the first opened tab gets wiped and the bar shows empty
         this.reuseTabService?.clear();
         let fetchTimer: ReturnType<typeof setTimeout> | null = null;
-        // this.themes = [
-        //     {key: 'default', text: this.i18n.fanyi("theme.default")},
-        //     {key: 'dark', text: this.i18n.fanyi("theme.dark")},
-        //     {key: 'compact', text: this.i18n.fanyi("theme.compact")},
-        // ]
         router.events.subscribe(evt => {
             if (evt instanceof NavigationStart) {
                 fetchTimer = setTimeout(() => this.setFetching(true), 300);
@@ -159,7 +158,7 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
             }
             const navUrl = (evt as NavigationEnd).urlAfterRedirects || (evt as NavigationEnd).url;
             // remember the menu this navigation landed on (the welcome page lists them)
-            const hit = this.menuSrv.find({url: navUrl, recursive: true});
+            const hit = this.menuSrv.find({url: navUrl.split("?")[0], recursive: true});
             if (hit && hit.link && !hit.hide) {
                 RecentMenus.push(hit.link, hit.text || '');
             }
@@ -211,6 +210,8 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
         );
         this.doc.documentElement.classList[layout["colorGray"] ? "add" : "remove"]("color-gray");
         this.doc.documentElement.classList[layout.colorWeak ? "add" : "remove"]("color-weak");
+        // the two switches above share the root filter with the site filter and the color vision assist
+        applyPageFilter();
         // show menu names under the icons when the sidebar is collapsed (off by default)
         this.doc.documentElement.classList[layout["collapsedText"] ? "add" : "remove"]("aside-collapsed-text");
     }
@@ -265,6 +266,20 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
             if (this.router.url === "/") {
                 path && this.router.navigateByUrl(path).then();
             }
+            if (PasskeyService.available()) {
+                this.passkeyService.status().subscribe(status => {
+                    if (!status?.required || status.count > 0) return;
+                    this.modal.create({
+                        nzTitle: this.i18n.fanyi("global.passkey"),
+                        nzMaskClosable: false,
+                        nzClosable: false,
+                        nzKeyboard: false,
+                        nzContent: PasskeyComponent,
+                        nzFooter: null,
+                        nzWidth: 460
+                    }).componentInstance.forced = true;
+                });
+            }
             if (userinfo.resetPwd && EruptAppData.get().resetPwd && EruptAppData.get().resetPwdPrompt) {
                 this.modal.create({
                     nzDraggable:true,
@@ -306,8 +321,9 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
                             i18n: menu.name,
                             linkExact: true,
                             icon: menu.icon || null,
-                            link: generateMenuPath(menu.type, menu.value),
-                            children: generateTree(menus, menu.id)
+                            link: menuLink(menu, menus, generateMenuPath),
+                            // the tabs of a tabs menu are shown on its page, not under it
+                            children: menu.type === MenuTypeEnum.tabs ? [] : generateTree(menus, menu.id)
                         };
                         if (menu.type == MenuTypeEnum.newWindow) {
                             option.target = "_blank";
@@ -330,32 +346,12 @@ export class LayoutEruptComponent implements OnInit, AfterViewInit, OnDestroy {
                 link: "/"
             }]);
             const groups = new Map(res.filter(m => m.pid == null).map(m => [m.code, m.group]));
-            const menuItems = menuSections(generateTree(res, null), key => groups.get(key),
-                group => this.i18n.fanyi('module.group.' + group.toLowerCase()));
+            const menuItems = menuSections(generateTree(res, null), key => groups.get(key));
             if (hiddenMenus.length) {
                 menuItems.push({group: false, hide: true, text: '_hidden', children: hiddenMenus});
             }
             this.menuSrv.add(menuItems);
             this.router.navigateByUrl(this.router.url).then();
-
-            // add ripple effect to all menu elements
-            let menuEle = this.el.nativeElement.getElementsByClassName("sidebar-nav__item");
-            for (let i = 0; i < menuEle.length; i++) {
-                let ele = menuEle.item(i);
-                ele.style.position = "relative";
-                ele.style.overflow = "hidden";
-                ele.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    let spanRipper = document.createElement("span");
-                    spanRipper.className = "ripple";
-                    spanRipper.style.left = e.offsetX + "px";
-                    spanRipper.style.top = e.offsetY + "px";
-                    ele.appendChild(spanRipper);
-                    setTimeout(() => {
-                        ele.removeChild(spanRipper);
-                    }, 800);
-                });
-            }
         }));
     }
 

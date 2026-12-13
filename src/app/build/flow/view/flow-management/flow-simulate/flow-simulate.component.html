@@ -1,0 +1,49 @@
+<div class="simulate">
+    <div class="pane input">
+        <div class="body">
+            <nz-alert nzType="info" [nzMessage]="'flow.simulate.hint' | translate" nzShowIcon></nz-alert>
+            <div class="field">
+                <label>{{ 'flow.node.start_label' | translate }}</label>
+                <nz-select [(ngModel)]="initiator" [nzShowSearch]="true" nzAllowClear
+                           [nzPlaceHolder]="'flow.simulate.initiator_self' | translate">
+                    @for (user of users; track user.key) {
+                        <nz-option [nzValue]="user.key" [nzLabel]="user.value"></nz-option>
+                    }
+                </nz-select>
+            </div>
+            <erupt-flow-form [erupt]="erupt" [formAccesses]="formAccesses"></erupt-flow-form>
+        </div>
+        <div class="foot">
+            <button nz-button nzType="primary" [nzLoading]="running" (click)="run()">
+                <i nz-icon nzType="caret-right"></i>{{ 'flow.simulate.run' | translate }}
+            </button>
+        </div>
+    </div>
+    <div class="pane canvas">
+        <erupt-flow [modelValue]="rule" [eruptBuild]="eruptBuild" [readonly]="true" [progress]="progress"></erupt-flow>
+    </div>
+    @if (simulation) {
+        <div class="pane steps">
+            <div class="outcome" [attr.data-status]="simulation.status">
+                {{ 'flow.simulate.status.' + simulation.status | translate }}
+            </div>
+            <div class="body">
+                @for (step of simulation.steps; track $index) {
+                    <div class="step" [attr.data-turn]="step.turn">
+                        <div class="name">{{ step.name }}</div>
+                        @if (step.users?.length) {
+                            <div class="users">
+                                @for (user of step.users; track user.id) {
+                                    <nz-tag>{{ user.name }}</nz-tag>
+                                }
+                            </div>
+                        }
+                        @if (step.message) {
+                            <div class="message">{{ step.message }}</div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>

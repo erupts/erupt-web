@@ -6,9 +6,11 @@
     <div
       class="p-node-body"
       [ngClass]="progress?.[model.id]"
-      [style.background]="headerColor"
-      [style.--shadowColor]="headerColor">
-      <div class="p-node-header" [style.background-color]="headerColor">
+      [style.--node-color]="headerColor">
+      <div class="p-node-header">
+        @if (headerIcon) {
+          <span nz-icon [nzType]="headerIcon" nzTheme="outline" class="p-node-icon"></span>
+        }
         <div>
           @if (enableEdit) {
             <input
@@ -20,6 +22,7 @@
           @if (!enableEdit) {
             <div
               class="row-text"
+              [title]="model.name"
               (click)="onEnableEdit()">{{ model.name }}
             </div>
           }

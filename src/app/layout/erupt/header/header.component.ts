@@ -8,11 +8,16 @@ import {Router} from "@angular/router";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {HeaderSearchComponent} from "./components/search.component";
 import {MenuVo, selectedTopMenu, topLevelMenus} from "@shared/model/erupt-menu";
-import {EruptAppData} from "@shared/model/erupt-app.model";
+import {EruptAppData, SiteLink} from "@shared/model/erupt-app.model";
+import {openSiteLink, siteLinkTarget} from "@shared/util/erupt.util";
 import {EruptTenantInfoData} from "../../../build/erupt/model/erupt-tenant";
 import {DataService} from "@shared/service/data.service";
 import {DA_SERVICE_TOKEN, TokenService} from "@delon/auth";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
+import {NzContextMenuService, NzDropdownMenuComponent} from "ng-zorro-antd/dropdown";
+import {AiLauncherService} from "@shared/service/ai-launcher.service";
+import {AI_ICON} from "@shared/util/ai-icon";
+import {skinForcesDark} from "@shared/util/theme.util";
 import {NoticeComponent} from "../component/notice/notice.component";
 import {UtilsService} from "@shared/service/utils.service";
 import {NzNotificationComponent, NzNotificationService} from "ng-zorro-antd/notification";
@@ -20,6 +25,8 @@ import {AnnouncementDetailComponent} from "../component/announcement-detail/anno
 import {NoticeDetailComponent} from "../component/notice-detail/notice-detail.component";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
 import {I18NService} from "@core";
+import {SessionService} from "@shared/service/session.service";
+import {PaletteCommand} from "./components/search.model";
 
 /** Payload of a notice pushed over the websocket. */
 export interface NoticePush {
@@ -141,6 +148,20 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     r_tools: CustomerTool[] = WindowModel.r_tools;
 
+    // site settings header links: plain links, never HTML
+    siteLinks = WindowModel.linksAt("header");
+
+    siteLinkTarget = siteLinkTarget;
+
+    openSiteLink(link: SiteLink, event: MouseEvent): void {
+        openSiteLink(link, event, this.router);
+    }
+
+    // site settings may hide a built-in header button
+    toolHidden(tool: string): boolean {
+        return WindowModel.hiddenTools.includes(tool);
+    }
+
     drawerVisible: boolean = false;
 
 
@@ -150,11 +171,7 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     unreadCount: number = 0;
 
-    aiLoading: boolean = false;
-
-    get isEruptAi(): boolean {
-        return EruptAppData.get().properties["erupt-ai"] && null != this.menuSrv.getItem("ai-chat");
-    }
+    readonly AI_ICON = AI_ICON;
 
     // Bell, unread polling and announcement popups all hang off this flag. Tenant sessions are
     // ordinary erupt-upms sessions whose user ids are unique across tenants, so they get it too
@@ -179,11 +196,14 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
                 private menuSrv: MenuService,
                 private utilsService: UtilsService,
                 private i18n: I18NService,
-                @Inject(NzDrawerService) private drawer: NzDrawerService,
+                public ai: AiLauncherService,
+                private contextMenuService: NzContextMenuService,
+                @Inject(NzDrawerService) public drawer: NzDrawerService,
                 @Inject(DA_SERVICE_TOKEN) private tokenService: TokenService,
                 @Inject(NzModalService) private modal: NzModalService,
                 @Inject(NzNotificationService) private notification: NzNotificationService,
-                @Inject(ReuseTabService) private reuseTabSrv: ReuseTabService) {
+                @Inject(ReuseTabService) private reuseTabSrv: ReuseTabService,
+                private session: SessionService) {
         if (this.tenantDomainInfo && this.tenantDomainInfo.logo) {
             this.logoPath = DataService.previewAttachment(this.tenantDomainInfo.logo);
             // The tenant's logo is its own brand, so it also stands in for the
@@ -278,33 +298,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
         }
     }
 
-    async openEruptAi() {
-        if (this.aiLoading) return;
-        this.aiLoading = true;
-        const {AiChatComponent} = await import('../../../build/ai/view/ai-chat/ai-chat.component');
-        // await on the native import() promise escapes the Angular zone (zone.js cannot
-        // patch native async/await), so re-enter the zone before creating the drawer —
-        // otherwise every async operation inside the drawer misses change detection.
-        this.ngZone.run(() => {
-            this.aiLoading = false;
-            openResizableDrawer(this.drawer, {
-                nzTitle: null,
-                nzContent: AiChatComponent,
-                nzWidth: "520px",
-                nzMask: false,
-                nzClosable: false,
-                nzKeyboard: true,
-                nzPlacement: "right",
-                nzBodyStyle: {
-                    padding: "0",
-                    overflow: "hidden"
-                },
-                nzContentParams: {
-                    embedded: true,
-                    drawerTitle: this.i18n.fanyi('ai.chat.title')
-                }
-            }, "header-ai");
-        });
+    aiContextMenu(event: MouseEvent, menu: NzDropdownMenuComponent): void {
+        this.contextMenuService.create(event, menu);
     }
 
     openEruptNotice() {
@@ -348,7 +343,8 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
     refreshPage() {
         const url = this.router.url;
         this.refreshing = true;
-        this.reuseTabSrv.close(url, true);
+        // tabs are kept by path, without the query
+        this.reuseTabSrv.close(url.split("?")[0], true);
         // shouldReuseRoute returns true for same-URL navigation so the component won't
         // be recreated. Go through '/' first (different routeConfig) with skipLocationChange
         // so the address bar never changes, then navigate to target URL for a clean reload.
@@ -366,18 +362,56 @@ export class HeaderComponent implements OnInit, AfterViewInit, OnDestroy {
 
     search() {
         let model = this.modal.create({
-            nzWrapClassName: "modal-xs",
+            nzWidth: 560,
+            nzStyle: {top: "12vh"},
             nzDraggable: true,
             nzMaskClosable: true,
             nzKeyboard: true,
             nzFooter: null,
             nzClosable: false,
             nzBodyStyle: {
-                padding: "12px"
+                padding: "0"
             },
             nzContent: HeaderSearchComponent
         });
-        model.getContentComponent().menu = this.menu
+        const palette = model.getContentComponent();
+        palette.menu = this.menu;
+        palette.commands = this.paletteCommands();
+    }
+
+    // Actions the search palette offers; they live here because the header owns them
+    private paletteCommands(): PaletteCommand[] {
+        const dark = document.documentElement.classList.contains("dark");
+        const commands: PaletteCommand[] = [
+            {key: "refresh", label: this.i18n.fanyi("global.refresh"), icon: "reload", run: () => this.refreshPage()},
+            {key: "fullscreen", label: this.i18n.fanyi("global.fullscreen"), icon: "fullscreen", run: () => this.toggleScreen()},
+            // a dark-only skin (neon, terminal) has no light mode to switch to
+            ...(skinForcesDark() ? [] : [{
+                key: "dark",
+                label: this.i18n.fanyi(dark ? "home.light" : "home.dark"),
+                icon: "bulb",
+                run: () => {
+                    // same storage as the settings drawer's light / dark switch
+                    localStorage.setItem("dark-theme", String(!dark));
+                    window["eruptApplyDarkTheme"](!dark);
+                }
+            }]),
+            {key: "settings", label: this.i18n.fanyi("setting.config"), icon: "setting", run: () => this.openDrawer()}
+        ];
+        // unlocking re-checks the password against the platform user, which a tenant session has none of
+        if (!this.utilsService.isTenantToken()) {
+            commands.push({key: "lock", label: this.i18n.fanyi("global.lock_screen"), icon: "lock", run: () => this.session.lock()});
+        }
+        commands.push({
+            key: "logout",
+            label: this.i18n.fanyi("global.logout"),
+            icon: "logout",
+            run: () => this.modal.confirm({
+                nzTitle: this.i18n.fanyi("global.confirm_logout"),
+                nzOnOk: () => this.session.logout()
+            })
+        });
+        return commands;
     }
 
     ngOnDestroy(): void {

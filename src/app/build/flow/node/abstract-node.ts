@@ -9,6 +9,11 @@ export abstract class ANode {
 
     abstract color(): string;
 
+    // ant icon that stands for the kind of node in the card's header; none by default
+    icon(): string {
+        return "";
+    }
+
     abstract onSelect(): void;
 
     abstract create(): NodeRule;

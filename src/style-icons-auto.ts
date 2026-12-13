@@ -7,6 +7,7 @@ import {
     BgColorsOutline,
     AimOutline,
     ApartmentOutline,
+    AuditOutline,
     ApiOutline,
     AppstoreOutline,
     BorderTopOutline,
@@ -85,6 +86,8 @@ import {
     LinkOutline,
     LoadingOutline,
     LockOutline,
+    TeamOutline,
+    ControlOutline,
     MenuFoldOutline,
     MenuUnfoldOutline,
     MessageOutline,
@@ -140,7 +143,10 @@ import {
     UnorderedListOutline,
     UserAddOutline,
     UserOutline,
-    WarningTwoTone
+    WarningTwoTone,
+    CalculatorOutline,
+    RiseOutline,
+    ColumnHeightOutline
 } from '@ant-design/icons-angular/icons';
 
 export const ICONS_AUTO = [
@@ -214,11 +220,14 @@ export const ICONS_AUTO = [
     GithubOutline,
     GlobalOutline,
     LockOutline,
+    TeamOutline,
+    ControlOutline,
     UnorderedListOutline,
     UserOutline,
     ArrowRightOutline,
     FileImageOutline,
     ApartmentOutline,
+    AuditOutline,
     ArrowLeftOutline,
     MinusOutline,
     EyeInvisibleOutline,
@@ -280,5 +289,8 @@ export const ICONS_AUTO = [
     ThunderboltOutline,
     FolderOutline,
     AppstoreOutline,
-    CloudUploadOutline
+    CloudUploadOutline,
+    CalculatorOutline,
+    RiseOutline,
+    ColumnHeightOutline
 ];

@@ -1,4 +1,4 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, HostBinding, Input, OnInit} from '@angular/core';
 import {Dashboard, DashboardDSL, FilterDSL, parseRelativeDefault} from "../../model/dashboard.model";
 import {CubeMeta, FieldType} from "../../model/cube.model";
 import {CubeOperator} from "../../model/cube-query.model";
@@ -7,7 +7,8 @@ import {VL} from "../../../erupt/model/erupt-field.model";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {I18NService} from '@core';
 import {PresetRanges} from "ng-zorro-antd/date-picker";
-import moment from 'moment';
+import {addDays, endOfDay, startOfDay, subDays} from 'date-fns';
+import {localDateTime, quickDateRanges} from "@shared/util/date.util";
 
 @Component({
     selector: 'cube-puzzle-filter-control',
@@ -29,6 +30,13 @@ export class CubePuzzleFilterControl implements OnInit {
 
     @Input() configMode = false;
 
+    /** Drawn on the dark frame of a data screen: the control and what it drops down are dark too */
+    @HostBinding('class.filter-dark') @Input() dark = false;
+
+    get dropdownClass(): string | null {
+        return this.dark ? 'cube-dark-dropdown' : null;
+    }
+
     readonly NULL_SENTINEL = '__null__';
 
     dateRanges: PresetRanges = {};
@@ -41,15 +49,7 @@ export class CubePuzzleFilterControl implements OnInit {
     }
 
     ngOnInit(): void {
-        const fmt = (d: moment.Moment, time: string) => d.format('YYYY-MM-DD') + `T${time}`;
-        this.dateRanges = <any>{
-            [this.i18n.fanyi('global.today')]: [fmt(moment(), '00:00:00'), fmt(moment(), '23:59:59')],
-            [this.i18n.fanyi('global.yesterday')]: [fmt(moment().subtract(1, 'day'), '00:00:00'), fmt(moment().subtract(1, 'day'), '23:59:59')],
-            [this.i18n.fanyi('global.date.last_7_day')]: [fmt(moment().subtract(7, 'day'), '00:00:00'), fmt(moment(), '23:59:59')],
-            [this.i18n.fanyi('global.date.last_30_day')]: [fmt(moment().subtract(30, 'day'), '00:00:00'), fmt(moment(), '23:59:59')],
-            [this.i18n.fanyi('global.date.this_month')]: [fmt(moment().startOf('month'), '00:00:00'), fmt(moment(), '23:59:59')],
-            [this.i18n.fanyi('global.date.last_month')]: [fmt(moment().subtract(1, 'month').startOf('month'), '00:00:00'), fmt(moment().subtract(1, 'month').endOf('month'), '23:59:59')],
-        };
+        this.dateRanges = <any>quickDateRanges(key => this.i18n.fanyi(key));
         if (this.configMode) {
             if (!this.filter.defaultValue && this.filter.operator == CubeOperator.BETWEEN) {
                 this.filter.defaultValue = [null, null];
@@ -83,6 +83,18 @@ export class CubePuzzleFilterControl implements OnInit {
             }
         }
     }
+
+    /**
+     * What the range picker shows. An unset range is kept as [null, null], which the picker would read as
+     * two dates and show as "now" twice: an empty range is handed over as no dates at all.
+     */
+    get rangeValue(): any[] {
+        const value = this.currentValue;
+        // always the same empty array: a new one on every check would look like a new value every time
+        return Array.isArray(value) && value.some(it => it !== null && it !== undefined) ? value : this.noRange;
+    }
+
+    private readonly noRange: any[] = [];
 
     get currentValue(): any {
         const raw = this.configMode ? this.filter.defaultValue : this.filter.value;
@@ -134,18 +146,10 @@ export class CubePuzzleFilterControl implements OnInit {
     }
 
     computeRelativeDateRange(rd: {type: 'PAST' | 'FUTURE'; days: number}): [string, string] {
-        const m = moment;
-        if (rd.type === 'PAST') {
-            return [
-                m().subtract(rd.days, 'day').startOf('day').format('YYYY-MM-DDTHH:mm:ss'),
-                m().endOf('day').format('YYYY-MM-DDTHH:mm:ss')
-            ];
-        } else {
-            return [
-                m().startOf('day').format('YYYY-MM-DDTHH:mm:ss'),
-                m().add(rd.days, 'day').endOf('day').format('YYYY-MM-DDTHH:mm:ss')
-            ];
-        }
+        const now = new Date();
+        return rd.type === 'PAST'
+            ? [localDateTime(startOfDay(subDays(now, rd.days))), localDateTime(endOfDay(now))]
+            : [localDateTime(startOfDay(now)), localDateTime(endOfDay(addDays(now, rd.days)))];
     }
 
     clean() {

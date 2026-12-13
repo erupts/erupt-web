@@ -1,353 +1,465 @@
+// The approval page in the app's own manner (the AI chat, the file center): 44px strips on top, white panes
+// divided by hairlines, dense 13px rows, quiet icon tools; no cards, no shadows. The inbox is on the left, the
+// chosen instance (flow-approval-detail) on the right. Colors come from the theme tokens.
+
+@import (reference) "../../style/approval.less";
+
 :host {
+    display: block;
     height: 100%;
-    overflow: auto;
+    overflow: hidden;
+}
 
-    ::ng-deep {
-        .flow-approval-container {
-            height: 100%;
-            display: flex;
-            background-color: var(--erupt-bg-layout, #f5f7fa);
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            overflow: hidden;
+.approval {
+    height: 100%;
+    display: flex;
+    background: @surface;
+    color: @ink;
+    font-size: 13px;
+}
 
-            .sidebar {
-                width: 196px;
-                height: 100%;
-                background: var(--erupt-bg-container, #fff);
-                border-right: 1px solid var(--ant-border-color-split);
-                display: flex;
-                flex-direction: column;
-                flex-shrink: 0;
+.detail {
+    flex: 1;
+    min-width: 0;
+}
 
-                .sidebar-header {
-                    height: 44px; // same as the page header / drawer header
-                    padding: 0 14px;
-                    border-bottom: 1px solid var(--ant-border-color-split);
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    flex-shrink: 0;
+// ── Inbox ────────────────────────────────────────────────────
+.inbox {
+    position: relative;
+    flex: none;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid @line;
+    background: var(--erupt-bg-spotlight, #fafafa);
 
-                    .sidebar-title {
-                        font-size: 12px;
-                        font-weight: 600;
-                        color: var(--erupt-text-secondary, #595959);
-                        letter-spacing: 0.04em;
-                        text-transform: uppercase;
-                    }
-                }
+    // the right edge drags the width; a faint mark shows where to take hold
+    ::ng-deep .nz-resizable-handle:hover {
+        background: ~"color-mix(in srgb, @{accent} 18%, transparent)";
+    }
+}
 
-                .sidebar-menu {
-                    flex: 1;
-                    overflow-y: auto;
-                    padding: 6px 8px;
-                }
+.inbox-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: @head;
+    padding: 0 12px;
+    border-bottom: 1px solid @line;
+    background: @surface;
+}
 
-                .menu-item {
-                    position: relative;
-                    display: flex;
-                    align-items: center;
-                    height: 32px;
-                    padding: 0 10px;
-                    gap: 8px;
-                    cursor: pointer;
-                    transition: background 0.12s;
-                    border-radius: 4px;
+// The views are tabs on the strip's lower edge; a language with long names scrolls them
+.views {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
 
-                    &:hover {
-                        background: var(--erupt-fill-tertiary, #eef0f4);
-                    }
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
 
-                    &.active {
-                        background: var(--ant-primary-1, #e6f7ff);
-                        color: var(--ant-primary-color, #1890ff);
-                        font-weight: 500;
+.view {
+    position: relative;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: @ink-2;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.15s;
 
-                        &::before {
-                            content: '';
-                            position: absolute;
-                            left: 0;
-                            top: 6px;
-                            bottom: 6px;
-                            width: 2px;
-                            background: var(--ant-primary-color, #1890ff);
-                            border-radius: 1px;
-                        }
+    &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        background: @accent;
+        opacity: 0;
+    }
 
-                        [nz-icon] {
-                            color: var(--ant-primary-color, #1890ff);
-                        }
-                    }
+    &:hover {
+        color: @ink;
+    }
 
-                    [nz-icon] {
-                        font-size: 13px;
-                        color: var(--erupt-text-tertiary, #8c8c8c);
-                        flex-shrink: 0;
-                    }
+    &.active {
+        color: @accent;
+        font-weight: 500;
 
-                    .menu-label {
-                        flex: 1;
-                        font-size: 13px;
-                        color: inherit;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        white-space: nowrap;
-                    }
-
-                    .menu-badge {
-                        margin-left: auto;
-                        flex-shrink: 0;
-                    }
-                }
-            }
-
-            .main-content {
-                flex: 1;
-                height: 100%;
-                display: flex;
-                overflow: hidden;
-
-                .list-section {
-                    width: 280px;
-                    height: 100%;
-                    background: var(--erupt-bg-container, white);
-                    border-right: 1px solid var(--ant-border-color-split);
-                    display: flex;
-                    flex-direction: column;
-                    flex-shrink: 0;
-
-                    .list-header {
-                        height: 44px; // same as the page header / drawer header
-                        // same left padding as .approval-list, so the field lines up with the cards
-                        padding: 0 8px;
-                        border-bottom: 1px solid var(--ant-border-color-split);
-                        display: flex;
-                        align-items: center;
-                        gap: 6px;
-                        flex-shrink: 0;
-
-                        // A plain ant select: same chrome as every other field in the app,
-                        // no custom fill to clash with the white list below.
-                        .flow-filter {
-                            flex: 1;
-                            min-width: 0;
-
-                            .ant-select-arrow {
-                                color: var(--erupt-text-tertiary, #8c8c8c);
-                            }
-                        }
-
-                        // Icon button matching the 32px control height next to it
-                        > button {
-                            flex-shrink: 0;
-                            width: 32px;
-                            height: 32px;
-                            padding: 0;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            color: var(--erupt-text-tertiary, #8c8c8c);
-
-                            &:hover {
-                                color: var(--ant-primary-color, #1890ff);
-                                background: var(--erupt-fill-tertiary, #f5f7fa);
-                            }
-                        }
-                    }
-                }
-
-                .approval-list {
-                    flex: 1;
-                    overflow-y: auto;
-                    padding: 8px;
-                    background: var(--erupt-bg-container, #fff);
-
-                    // Bordered cards with hover lift, on a white canvas
-                    .approval-item {
-                        padding: 10px 12px;
-                        margin-bottom: 8px;
-                        cursor: pointer;
-                        transition: all 0.15s;
-                        background: var(--erupt-bg-container, #fff);
-                        border: 1px solid var(--ant-border-color-split);
-                        border-radius: 6px;
-
-                        &:last-child {
-                            margin-bottom: 0;
-                        }
-
-                        &:hover {
-                            border-color: var(--ant-primary-color, #1890ff);
-                            box-shadow: 0 1px 6px rgba(24, 144, 255, 0.12);
-                        }
-
-                        // Selected instance: primary border + tint
-                        &.active {
-                            border-color: var(--ant-primary-color, #1890ff);
-                            background: var(--ant-primary-1, #e6f7ff);
-
-                            .item-header .item-title {
-                                color: var(--ant-primary-color, #1890ff);
-                            }
-                        }
-
-                        .item-header {
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-                            margin-bottom: 6px;
-
-                            .item-title {
-                                font-size: 13px;
-                                font-weight: 500;
-                                color: var(--erupt-text, #262626);
-                                overflow: hidden;
-                                text-overflow: ellipsis;
-                                white-space: nowrap;
-                                flex: 1;
-                                min-width: 0;
-                                margin-right: 6px;
-                            }
-
-                            .item-tags {
-                                display: flex;
-                                align-items: center;
-                                gap: 4px;
-                                flex-shrink: 0;
-
-                                nz-tag {
-                                    font-size: 11px;
-                                    margin: 0;
-                                    border-radius: 2px;
-                                }
-                            }
-                        }
-
-                        .item-subtitle {
-                            margin-bottom: 6px;
-
-                            p {
-                                font-size: 12px;
-                                color: var(--erupt-text-tertiary, #8c8c8c);
-                                margin-bottom: 2px;
-                                overflow: hidden;
-                                text-overflow: ellipsis;
-                                white-space: nowrap;
-                            }
-                        }
-
-                        .item-footer {
-                            display: flex;
-                            justify-content: space-between;
-                            align-items: center;
-
-                            .submitter-info {
-                                display: flex;
-                                align-items: center;
-                                gap: 6px;
-
-                                .submitter-name {
-                                    font-size: 12px;
-                                    color: var(--erupt-text-secondary, #595959);
-                                }
-                            }
-
-                            .process-time {
-                                font-size: 11px;
-                                color: var(--erupt-text-quaternary, #bfbfbf);
-                            }
-                        }
-                    }
-
-                    .skeleton-approval-item {
-                        pointer-events: none;
-
-                        .sk-bar {
-                            background: linear-gradient(90deg, var(--erupt-fill-secondary, #f0f0f0) 25%, var(--erupt-fill, #e0e0e0) 50%, var(--erupt-fill-secondary, #f0f0f0) 75%);
-                            background-size: 400% 100%;
-                            animation: sk-shimmer 1.4s ease infinite;
-                            border-radius: 4px;
-                        }
-                    }
-
-                    @keyframes sk-shimmer {
-                        0%   { background-position: 100% 50%; }
-                        100% { background-position: 0%   50%; }
-                    }
-
-                    .loading-indicator {
-                        text-align: center;
-                        padding: 12px;
-                    }
-                }
-
-                .detail-section {
-                    flex: 1;
-                    height: 100%;
-                    background: var(--erupt-bg-container, white);
-                    display: flex;
-                    flex-direction: column;
-                    overflow-y: auto;
-                    position: relative;
-                }
-            }
+        &::after {
+            opacity: 1;
         }
+    }
 
-        // ── Mobile (phones) ──────────────────────────────────────────
-        @media (max-width: 768px) {
-            .flow-approval-container {
-                flex-direction: column;
+    &:focus-visible {
+        outline: 2px solid @accent;
+        outline-offset: -2px;
+    }
+}
 
-                // Views become a horizontal tab strip on top
-                .sidebar {
-                    width: 100%;
-                    height: auto;
-                    flex-shrink: 0;
-                    border-right: none;
-                    border-bottom: 1px solid var(--ant-border-color-split);
+.view-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: var(--erupt-fill-secondary, #f0f0f0);
+    color: @ink-2;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
 
-                    .sidebar-header {
-                        display: none;
-                    }
+    // what waits for me is the one number that asks for attention
+    &.urgent {
+        background: var(--ant-error-color, #ff4d4f);
+        color: #fff;
+    }
+}
 
-                    .sidebar-menu {
-                        display: flex;
-                        gap: 4px;
-                        padding: 6px 8px;
-                        overflow-x: auto;
-                        -webkit-overflow-scrolling: touch;
-                        scrollbar-width: none;
+.tool {
+    .tool();
+}
 
-                        &::-webkit-scrollbar { display: none; }
+// ── Toolbar: the search field, then the tools ───────────────────
+.toolbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 40px;
+    padding: 0 6px 0 8px;
+    border-bottom: 1px solid @line;
+    background: @surface;
+}
 
-                        .menu-item {
-                            flex-shrink: 0;
-                            height: 30px;
+.search {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    margin: 0 4px 0 0;
+    padding: 0 8px;
+    border-radius: 6px;
+    background: var(--erupt-fill-tertiary, #f5f5f5);
+    color: @ink-3;
+    cursor: text;
+    transition: box-shadow 0.15s, background 0.15s;
 
-                            .menu-label {
-                                flex: none;
-                            }
-                        }
-                    }
-                }
+    input {
+        flex: 1;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: @ink;
+        font-size: 13px;
 
-                .main-content {
-                    flex: 1;
-                    min-height: 0;
-
-                    // List takes the full width; detail opens in a drawer instead
-                    .list-section {
-                        width: 100%;
-                        flex: 1;
-                        min-height: 0;
-                        border-right: none;
-                    }
-
-                    .detail-section {
-                        display: none;
-                    }
-                }
-            }
+        &::placeholder {
+            color: @ink-3;
         }
+    }
+
+    &:focus-within {
+        background: @surface;
+        box-shadow: 0 0 0 1px @accent;
+
+        > [nz-icon]:first-child {
+            color: @accent;
+        }
+    }
+}
+
+.search-clear {
+    cursor: pointer;
+    opacity: 0.45;
+
+    &:hover {
+        opacity: 1;
+    }
+}
+
+// ── Rows ─────────────────────────────────────────────────────
+.cards {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 6px;
+}
+
+.cards-empty {
+    display: block;
+    margin-top: 56px;
+}
+
+.cards-loading {
+    padding: 8px;
+    text-align: center;
+}
+
+.card {
+    padding: 8px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+
+    & + .card {
+        margin-top: 2px;
+    }
+
+    &:hover, &:focus-visible {
+        background: var(--erupt-fill-secondary, rgba(0, 0, 0, 0.04));
+        outline: none;
+    }
+
+    &.active, &.picked {
+        background: @accent-tint;
+
+        .card-name {
+            color: @accent;
+        }
+    }
+
+    // a to-do a batch cannot decide: it needs its own dialog
+    &.unpickable {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+// the checkbox takes the icon's place in a batch
+.card-pick {
+    flex: none;
+    width: 20px;
+    display: inline-flex;
+    justify-content: center;
+}
+
+.card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.flow-icon {
+    .flow-icon(20px, 5px, 11px);
+}
+
+.card-name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 500;
+    line-height: 20px;
+    .ellipsis();
+}
+
+.card-chip {
+    flex: none;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: ~"color-mix(in srgb, var(--ant-warning-color, #faad14) 16%, transparent)";
+    color: var(--ant-warning-color, #d48806);
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.card-time {
+    flex: none;
+    color: @ink-3;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+// how long a to-do has waited; a day and three days change its tone
+.card-wait {
+    .tone();
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--tone);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+// what it is about: the name of a field, then its value; set in under the title
+.card-facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 8px;
+    margin: 4px 0 0 28px;
+    font-size: 12px;
+    line-height: 18px;
+
+    dt {
+        max-width: 88px;
+        color: @ink-3;
+        font-weight: normal;
+        .ellipsis();
+    }
+
+    dd {
+        margin: 0;
+        color: @ink-2;
+        .ellipsis();
+    }
+}
+
+.card-foot {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    margin: 4px 0 0 28px;
+    color: @ink-3;
+    font-size: 12px;
+    line-height: 18px;
+
+    nz-avatar {
+        flex: none;
+        font-size: 10px;
+    }
+}
+
+.card-user {
+    flex: none;
+    max-width: 40%;
+    .ellipsis();
+}
+
+.card-node {
+    flex: 1 1 0;
+    min-width: 0;
+    .ellipsis();
+
+    &::before {
+        content: '·';
+        margin-right: 5px;
+    }
+}
+
+// A status as its name in the tone nz-tag would give it
+.card-status {
+    .tone();
+    flex: none;
+    margin-left: auto;
+    color: var(--tone);
+}
+
+// ── Batch: what is picked and the decision for all of it ───────────
+.batch {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: @head;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border-top: 1px solid @line;
+    background: @surface;
+
+    button {
+        margin: 0;
+    }
+}
+
+.batch-space {
+    flex: 1;
+}
+
+.batch-hint {
+    margin-bottom: 8px;
+    color: @ink-3;
+}
+
+// the opinions written lately, under the field they fill
+::ng-deep .ant-modal .phrases {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+
+    .phrase {
+        max-width: 100%;
+        padding: 1px 8px;
+        border-radius: 10px;
+        background: var(--erupt-fill-tertiary, #f5f5f5);
+        color: var(--erupt-text-secondary, #595959);
+        font-size: 12px;
+        line-height: 20px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &:hover {
+            background: var(--ant-primary-1, #e6f7ff);
+            color: var(--ant-primary-color, #1890ff);
+        }
+    }
+}
+
+// ── Skeleton rows while the first page loads ────────────────────
+.card-skeleton {
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+}
+
+.sk {
+    display: block;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--erupt-fill-secondary, #f0f0f0) 25%, var(--erupt-fill, #e0e0e0) 50%, var(--erupt-fill-secondary, #f0f0f0) 75%);
+    background-size: 400% 100%;
+    animation: sk-shimmer 1.4s ease infinite;
+}
+
+.sk-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+}
+
+@keyframes sk-shimmer {
+    0% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 0 50%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sk {
+        animation: none;
+    }
+}
+
+// ── Phones: the inbox is the page, an instance opens in a drawer ──
+@media (max-width: 768px) {
+    .inbox {
+        width: 100% !important; // over the dragged width set inline
+        border-right: 0;
+    }
+
+    .detail {
+        display: none;
     }
 }

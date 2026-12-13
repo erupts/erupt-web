@@ -1,16 +1,12 @@
 import {Component, DoCheck, Input, OnInit} from "@angular/core";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
-import {EruptModel} from "../../model/erupt.model";
-import {EditType} from "../../model/erupt.enum";
 import {DataService} from "@shared/service/data.service";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {colRules} from "@shared/model/util.model";
+import {buildTemplate, cloneBuild, stripPk, SubRow} from "../../util/sub-row.util";
 
-export interface MultiFormBlock {
-    build: EruptBuildModel;
-    pk: any;
-}
+export type MultiFormBlock = SubRow;
 
 @Component({
     standalone: false,
@@ -67,7 +63,7 @@ export class MultiFormComponent implements OnInit, DoCheck {
     }
 
     ngOnInit() {
-        this.template = JSON.stringify(this.tabErupt.eruptBuildModel);
+        this.template = buildTemplate(this.tabErupt.eruptBuildModel);
         this.syncFromValue();
     }
 
@@ -97,7 +93,7 @@ export class MultiFormComponent implements OnInit, DoCheck {
 
     copyBlock(index: number) {
         let data = this.dataHandlerService.eruptValueToObject(this.blocks[index].build);
-        this.stripPk(data, this.tabErupt.eruptBuildModel);
+        stripPk(data, this.tabErupt.eruptBuildModel);
         let build = this.createBuild();
         this.dataHandlerService.objectToEruptValue(data, build);
         this.blocks.push({build: build, pk: null});
@@ -125,59 +121,8 @@ export class MultiFormComponent implements OnInit, DoCheck {
         this.edit.$tempValue = this.blocks;
     }
 
-    // a copied block must become a brand-new entity, including its one-to-many children
-    private stripPk(data: any, build: EruptBuildModel) {
-        if (!data) {
-            return;
-        }
-        delete data[build.eruptModel.eruptJson.primaryKeyCol];
-        for (let key in build.tabErupts || {}) {
-            let field = build.eruptModel.eruptFieldModelMap.get(key);
-            // TAB_TABLE_REFER rows only reference existing entities, their pk must survive
-            if (field && field.eruptFieldJson.edit.type == EditType.TAB_TABLE_REFER) {
-                continue;
-            }
-            if (Array.isArray(data[key])) {
-                for (let row of data[key]) {
-                    this.stripPk(row, build.tabErupts[key]);
-                }
-            }
-        }
-    }
-
     private createBuild(): EruptBuildModel {
-        let build: EruptBuildModel = JSON.parse(this.template);
-        this.rebuild(build);
-        return build;
-    }
-
-    // restore Map instances lost during the JSON deep clone
-    private rebuild(build: EruptBuildModel) {
-        this.rebuildModel(build.eruptModel);
-        for (let key in build.tabErupts || {}) {
-            this.rebuild(build.tabErupts[key]);
-        }
-        for (let key in build.combineErupts || {}) {
-            this.rebuildModel(build.combineErupts[key]);
-        }
-        for (let key in build.referenceErupts || {}) {
-            this.rebuildModel(build.referenceErupts[key]);
-        }
-    }
-
-    private rebuildModel(eruptModel: EruptModel) {
-        eruptModel.eruptFieldModelMap = new Map();
-        for (let field of eruptModel.eruptFieldModels) {
-            eruptModel.eruptFieldModelMap.set(field.fieldName, field);
-            if (field.componentValue) {
-                field.choiceMap = new Map();
-                field.choiceLabelMap = new Map();
-                for (let vl of field.componentValue) {
-                    field.choiceMap.set(vl.value, vl);
-                    field.choiceLabelMap.set(vl.label, vl);
-                }
-            }
-        }
+        return cloneBuild(this.template);
     }
 
 }

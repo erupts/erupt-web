@@ -86,7 +86,7 @@
                             @for (flow of group.flows; track flow) {
                                 @if (flow.enable) {
                                     <div class="flow-item" (click)="launchFlow(flow)">
-                                        <div class="flow-icon" [style.background-color]="flow.color || '#1890ff'">
+                                        <div class="flow-icon" [style.background-color]="flow.color || 'var(--ant-primary-color)'">
                                             <span [class]="flow.icon || 'fa fa-dot-circle-o'"></span>
                                         </div>
                                         <div class="flow-body">

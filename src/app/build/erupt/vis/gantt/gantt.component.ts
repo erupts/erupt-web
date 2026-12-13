@@ -10,22 +10,39 @@ import {
     GanttLinkDragEvent,
     GanttViewType,
     NgxGanttComponent,
+    deDeLocale,
+    enUsLocale,
+    GanttConfigService,
+    GanttI18nLocale,
+    jaJpLocale,
     NgxGanttModule,
-    zhHansLocale
+    ruRuLocale,
+    zhHansLocale,
+    zhHantLocale
 } from "@worktile/gantt";
 import {SharedModule} from "@shared/shared.module";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, Vis} from "../../model/erupt.model";
-import moment from 'moment';
+import {format} from 'date-fns';
+import {toDate} from "@shared/util/date.util";
 import {lastValueFrom} from "rxjs";
 import {EruptField} from "../../model/erupt-field.model";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {UiBuildService} from "../../service/ui-build.service";
 import {DataService} from "@shared/service/data.service";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {EditType, SelectMode} from "../../model/erupt.enum";
 import {I18NService} from "@core";
+
+// erupt language → gantt locale; the languages gantt doesn't ship fall back to English
+const GANTT_LOCALES: Record<string, GanttI18nLocale> = {
+    'zh-CN': GanttI18nLocale.zhHans,
+    'zh-TW': GanttI18nLocale.zhHant,
+    'de-DE': GanttI18nLocale.deDe,
+    'ja-JP': GanttI18nLocale.jaJp,
+    'ru-RU': GanttI18nLocale.ruRu
+};
 
 // Standalone and reached only through a dynamic import in GanttHostComponent, which
 // keeps @worktile/gantt (126 KB) out of the erupt CRUD chunk and fetches it the first
@@ -34,9 +51,15 @@ import {I18NService} from "@core";
 @Component({
     standalone: true,
     imports: [SharedModule, NgxGanttModule],
+    // GanttConfigService is a root singleton that reads these tokens once; providing it here gives
+    // each gantt view its own instance, so the locale follows the language active when the view opens
     providers: [
-        {provide: GANTT_GLOBAL_CONFIG, useValue: {}},
-        {provide: GANTT_I18N_LOCALE_TOKEN, useValue: [zhHansLocale]}
+        GanttConfigService,
+        {
+            provide: GANTT_GLOBAL_CONFIG, deps: [I18NService],
+            useFactory: (i18n: I18NService) => ({locale: GANTT_LOCALES[i18n.currentLang] || GanttI18nLocale.enUs})
+        },
+        {provide: GANTT_I18N_LOCALE_TOKEN, useValue: [zhHansLocale, zhHantLocale, enUsLocale, deDeLocale, jaJpLocale, ruRuLocale]}
     ],
     selector: 'vis-gantt-view',
     templateUrl: './gantt.component.html',
@@ -140,8 +163,8 @@ export class GanttComponent implements OnChanges, OnInit {
     }
 
     dragEnded(e: GanttDragEvent) {
-        let start = moment(Number(e.item.start) * 1000).format('YYYY-MM-DD[T]00:00:00.SSS');
-        let end = moment(Number(e.item.end) * 1000).format('YYYY-MM-DD[T]23:59:59.SSS');
+        let start = format(Number(e.item.start) * 1000, "yyyy-MM-dd'T'00:00:00.SSS");
+        let end = format(Number(e.item.end) * 1000, "yyyy-MM-dd'T'23:59:59.SSS");
         this.dataService.updateGanttDate(this.eruptBuildModel.eruptModel.eruptName, this.vis.code, e.item.id, start, end).subscribe(res => {
             for (let datum of this.data) {
                 if (datum[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol] == e.item.id) {
@@ -295,6 +318,11 @@ export class GanttComponent implements OnChanges, OnInit {
         this.onSelectionChange.emit(selectedRows);
     }
 
+    clearSelection() {
+        this.selectedItemIds.clear();
+        this.emitSelectionChange();
+    }
+
     ngOnChanges(changes: SimpleChanges): void {
         if (changes['data']) {
             this.loadLinks();
@@ -342,6 +370,17 @@ export class GanttComponent implements OnChanges, OnInit {
         return this.eruptBuildModel.eruptModel.eruptFieldModelMap.get(field).eruptFieldJson;
     }
 
+    // a choice shows its label, a switch its own texts, an empty value the unset group
+    private groupTitle(field: string, value: any): string {
+        if (value == null || value === '') return this.i18n.fanyi('group.unset');
+        const model = this.eruptBuildModel.eruptModel.eruptFieldModelMap.get(field);
+        const label = model?.choiceMap?.get(String(value))?.label;
+        if (label != null) return label;
+        const bool = model?.eruptFieldJson.edit?.boolType;
+        if (typeof value === 'boolean' && bool) return value ? bool.trueText : bool.falseText;
+        return String(value);
+    }
+
     private convertDataToGanttItems(): void {
         if (!this.data || !this.data.length) {
             this.items = [];
@@ -355,7 +394,7 @@ export class GanttComponent implements OnChanges, OnInit {
                 if (!group) {
                     group = {
                         id: d[ganttView.groupField],
-                        title: d[ganttView.groupField] || 'No Group',
+                        title: this.groupTitle(ganttView.groupField, d[ganttView.groupField]),
                     }
                     this.groups.push(group);
                 }
@@ -467,14 +506,7 @@ export class GanttComponent implements OnChanges, OnInit {
     }
 
     private parseDate(dateValue: any): number {
-        if (!dateValue) {
-            return null;
-        }
-        const momentDate = moment(dateValue);
-        if (!momentDate.isValid()) {
-            return null;
-        }
-        return momentDate.valueOf();
+        return toDate(dateValue)?.getTime() ?? null;
     }
 
     protected readonly FieldVisibility = FieldVisibility;

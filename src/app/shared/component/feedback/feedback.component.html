@@ -1,0 +1,97 @@
+<!-- the element under the pointer while choosing -->
+@if (stage === Stage.PICKING) {
+  <div class="fb-tip">{{ 'feedback.tip' | translate }}<a class="fb-tip__link" (click)="list()">{{ 'feedback.mine' | translate }}</a></div>
+  @if (hover) {
+    <div class="fb-frame" [style.left.px]="hover.rect.left" [style.top.px]="hover.rect.top"
+         [style.width.px]="hover.rect.width" [style.height.px]="hover.rect.height">
+      <span class="fb-frame__label">{{ hover.label }}</span>
+    </div>
+  }
+}
+
+<!-- the chosen elements, numbered -->
+@for (r of marks; track $index) {
+  @if (r) {
+    <div class="fb-frame fb-frame--chosen" [style.left.px]="r.left" [style.top.px]="r.top"
+         [style.width.px]="r.width" [style.height.px]="r.height">
+      <span class="fb-frame__no">{{ $index + 1 }}</span>
+    </div>
+  }
+}
+
+@if (stage === Stage.WRITING) {
+  <div class="fb-card">
+    <div class="fb-card__head">
+      <span>{{ 'feedback.title' | translate }}</span>
+      <a class="fb-card__link" (click)="pick()"><span nz-icon nzType="plus"></span> {{ 'feedback.pick_more' | translate }}</a>
+    </div>
+    <ol class="fb-targets">
+      @for (t of targets; track $index) {
+        <li>
+          <span class="fb-targets__no">{{ $index + 1 }}</span>
+          <div class="fb-targets__body">
+            <div class="fb-targets__label">{{ t.label }}</div>
+            <div class="fb-targets__ctx">{{ contextLine(t.context) }}</div>
+          </div>
+          <span nz-icon nzType="close" class="fb-targets__x" (click)="remove($index)"></span>
+        </li>
+      }
+    </ol>
+    <nz-radio-group [(ngModel)]="kind" nzSize="small" nzButtonStyle="solid">
+      @for (k of kinds; track k) {
+        <label nz-radio-button [nzValue]="k">{{ kindLabel(k) }}</label>
+      }
+    </nz-radio-group>
+    <textarea nz-input class="fb-text" [(ngModel)]="text" [nzAutosize]="{minRows: 3, maxRows: 8}"
+              [placeholder]="'feedback.placeholder' | translate"></textarea>
+    <div class="fb-card__foot">
+      <a class="fb-card__link" (click)="list()">{{ 'feedback.mine' | translate }}</a>
+      <span class="fb-spacer"></span>
+      <button nz-button nzSize="small" (click)="cancel()">{{ 'global.cancel' | translate }}</button>
+      <button nz-button nzSize="small" nzType="primary" [nzLoading]="sending" (click)="submit()">{{ 'feedback.submit' | translate }}</button>
+    </div>
+  </div>
+}
+
+@if (stage === Stage.LIST) {
+  <div class="fb-card fb-card--list">
+    <div class="fb-card__head">
+      <span>{{ (located ? 'feedback.title' : 'feedback.mine') | translate }}</span>
+      <span nz-icon nzType="close" class="fb-targets__x" (click)="closeList()"></span>
+    </div>
+    @if (located && missing) {
+      <div class="fb-missing">{{ ('feedback.missing' | translate).replace('{0}', '' + missing) }}</div>
+    }
+    @if (!entries.length) {
+      <div class="fb-empty">{{ 'feedback.empty' | translate }}</div>
+    }
+    @for (e of entries; track e.id) {
+      <div class="fb-entry" [class.fb-entry--on]="located === e">
+        <div class="fb-entry__head">
+          <span class="fb-kind" [attr.data-kind]="e.kind">{{ kindLabel(e.kind) }}</span>
+          <span class="fb-status" [attr.data-status]="e.status">{{ statusLabel(e.status) }}</span>
+          <span class="fb-entry__time">{{ e.createTime | date: 'MM-dd HH:mm' }}</span>
+          <span class="fb-spacer"></span>
+          @if (located !== e) {
+            <a class="fb-card__link" (click)="locate(e)">{{ 'feedback.locate' | translate }}</a>
+          }
+          @if (!located && e.status === FeedbackStatus.OPEN) {
+            <a class="fb-card__link fb-card__link--danger" (click)="removeEntry(e)">{{ 'global.delete' | translate }}</a>
+          }
+        </div>
+        <div class="fb-entry__text">{{ e.content }}</div>
+        @for (t of e.targets; track $index) {
+          <div class="fb-targets__ctx">{{ $index + 1 }}. {{ t.label }} — {{ contextLine(t.context) }}</div>
+        }
+        @if (e.reply) {
+          <div class="fb-reply"><b>{{ e.assignee || ('feedback.reply' | translate) }}：</b>{{ e.reply }}</div>
+        }
+      </div>
+    }
+  </div>
+}
+
+@if (stage === Stage.IDLE && enabled) {
+  <!-- a tab on the right edge, dragged up or down out of the way -->
+  <a class="erupt-edge-tab fb-tab hidden-mobile" [style.top.%]="tab.top" (pointerdown)="tab.down($event)" (click)="tab.clicked && pick()"><span nz-icon nzType="message"></span><span>{{ 'feedback.title' | translate }}</span></a>
+}

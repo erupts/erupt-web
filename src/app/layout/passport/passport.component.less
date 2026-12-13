@@ -150,6 +150,55 @@
         }
 
         // ── Copyright ────────────────────────────────────────────────
+        // Site notices across the top of the form pane: a tint of the state color over whatever the
+        // card is (plain, frosted, dark), text aligned with the form's 24px gutter, line breaks kept
+        .lp-banner {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 10px 24px;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-line;
+            word-break: break-word;
+            color: inherit;
+
+            .anticon {
+                flex: none;
+                margin-top: 4px;
+            }
+
+            & + .lp-banner {
+                border-top: 1px solid rgba(128, 128, 128, 0.12);
+            }
+        }
+
+        // the form pane centres its content vertically (wide, cover): pin the banners to the top and
+        // centre the form in what is left, instead of floating both in the middle
+        .lp-banner:last-of-type {
+            margin-bottom: auto;
+        }
+
+        .lp-banner ~ :last-child {
+            margin-bottom: auto;
+        }
+
+        .lp-banner--warning {
+            background: rgba(250, 173, 20, 0.14);
+
+            .anticon {
+                color: #d48806;
+            }
+        }
+
+        .lp-banner--info {
+            background: color-mix(in srgb, var(--ant-primary-color, #1677ff) 10%, transparent);
+
+            .anticon {
+                color: var(--ant-primary-color, #1677ff);
+            }
+        }
+
         .lp-copyright {
             padding-bottom: 20px;
             font-size: 12px;
@@ -702,38 +751,71 @@
     }
 }
 
-// ── Material skin ─────────────────────────────────────────────────
-// Only active when <html> has the .material class. The page is the shell's
-// brand-tinted surface container (--m3-* tokens from
-// styles/themes/material.less, swapped under html.material.dark), the card
-// the bright sheet with Material's 28px dialog corners and low elevation.
-:host-context(.material) ::ng-deep {
+// ── Polaris skin ──────────────────────────────────────────────────
+// Only active when <html> has the .polaris class (--po-* tokens from
+// styles/themes/polaris.less, swapped under html.polaris.dark). The page is
+// the gray workbench, the card a beveled 12px surface, the nav actions a
+// white key. A configured picture and the wallpaper layout keep their image,
+// and the cover layout keeps its card dissolved into the panel.
+:host-context(html.polaris) ::ng-deep {
 
-    .lp-page {
-        background-color: var(--m3-surface-container, #f0f4f9);
+    .lp-page:not(.lp-page--has-wallpaper):not(.lp-page--wallpaper) {
+        background-color: var(--erupt-bg-layout, #f1f1f1);
         background-image: none;
     }
 
     .lp-side-nav-actions {
-        background: transparent;
-        box-shadow: none;
+        border-radius: 10px;
+        background: var(--erupt-bg-container, #fff);
+        box-shadow: var(--po-shadow-card);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
     }
 
     .lp-nav-btn,
     .lp-nav-lang i[nz-icon] {
-        border-radius: 9999px;
+        border-radius: var(--po-radius-sm, 8px);
 
         &:hover {
-            background: var(--m3-hover, rgba(31, 31, 31, 0.08));
+            background: var(--po-hover, rgba(0, 0, 0, 0.05));
         }
     }
 
-    .lp-card {
-        border-radius: var(--m3-shape-lg, 28px);
-        background: var(--m3-surface, #fff);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 4px 8px 3px rgba(0, 0, 0, 0.06);
+    .lp-page:not(.lp-page--cover) .lp-card {
+        border-radius: var(--po-radius, 12px);
+    }
+
+    .lp-page:not(.lp-page--cover):not(.lp-page--wallpaper) .lp-card {
+        box-shadow: var(--po-shadow-card), 0 8px 24px -8px rgba(26, 26, 26, 0.12);
+    }
+
+    // cover: the panel meets the workbench on a hairline, no cast shadow
+    .lp-page--cover .lp-side {
+        box-shadow: none;
+    }
+
+    // wide: the brand pane is the ink block, not the theme color
+    .lp-page--wide:not(.lp-page--has-wallpaper) .lp-card__brand {
+        background-image: radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14), transparent 42%),
+        radial-gradient(circle at 10% 95%, rgba(255, 255, 255, 0.08), transparent 46%),
+        linear-gradient(135deg, #303030 0%, #1a1a1a 100%);
+    }
+
+    // The submit button is the skin's ink block: the login forms' own soft
+    // lift and brand glow on hover would replace its bevel
+    .lp-card .ant-btn-primary {
+        font-weight: 600;
+        letter-spacing: 0;
+
+        &:not([disabled]):hover {
+            transform: none;
+            opacity: 1;
+            box-shadow: var(--po-btn-primary-shadow);
+        }
+
+        &:not([disabled]):active {
+            box-shadow: var(--po-btn-primary-shadow-active);
+        }
     }
 }
 

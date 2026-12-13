@@ -1,0 +1,593 @@
+@import "../../../erupt/view/table/st-look.less";
+
+// laid out like a table with its link tree: a flat side panel and a flat main area, split by a line
+:host {
+  display: block;
+  height: 100%;
+  // a flex child of the content area: with the tab bar above, it gives way rather than run past the bottom
+  min-height: 0;
+  overflow: hidden;
+  --ia-line: var(--ant-border-color-split);
+  --ia-tint: color-mix(in srgb, var(--ant-primary-color) 10%, var(--erupt-bg-container));
+  --ia-warn: #fa8c16;
+}
+
+.ia {
+  display: flex;
+  height: 100%;
+  background: var(--erupt-bg-container);
+}
+
+.ia-sub {
+  margin-left: 6px;
+  color: var(--erupt-text-tertiary);
+  font-size: 12px;
+}
+
+.ia-muted {
+  color: var(--erupt-text-tertiary);
+}
+
+.ia-warn {
+  color: var(--ia-warn);
+}
+
+.ia-gold {
+  color: #faad14;
+}
+
+.ia-strike {
+  text-decoration: line-through;
+}
+
+.ia-dim {
+  opacity: .55;
+}
+
+.ia-gap {
+  margin-bottom: 16px;
+}
+
+.ia-gap-sm {
+  margin-bottom: 8px;
+}
+
+.ia-tag-gap {
+  margin-left: 6px;
+}
+
+.ia-empty {
+  padding: 32px 0;
+  text-align: center;
+  color: var(--erupt-text-tertiary);
+}
+
+// a round mark with the first letter of a name; square for a menu
+.ia-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ant-primary-color);
+  background: var(--ia-tint);
+
+  // (a picture fills the mark)
+  &:is(img) {
+    object-fit: cover;
+    background: var(--erupt-fill-tertiary);
+  }
+
+  &.admin {
+    color: #d48806;
+    background: color-mix(in srgb, #faad14 16%, var(--erupt-bg-container));
+  }
+
+  &.lg {
+    width: 40px;
+    height: 40px;
+    margin-right: 12px;
+    font-size: 18px;
+  }
+
+  &.square {
+    border-radius: 8px;
+  }
+}
+
+// the caret of a node that folds; turned aside while shut
+.ia-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  font-size: 10px;
+  color: var(--erupt-text-tertiary);
+  transition: transform .15s;
+
+  &.shut {
+    transform: rotate(-90deg);
+  }
+}
+
+// ---- side ----
+.ia-side {
+  display: flex;
+  flex-direction: column;
+  width: 248px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--ia-line);
+}
+
+// a switch of two: a sunk track, the chosen one raised on it
+.ia-seg {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--erupt-fill-tertiary);
+}
+
+.ia-seg-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  color: var(--erupt-text-secondary);
+  transition: color .15s, background .15s, box-shadow .15s;
+
+  > i {
+    margin-right: 6px;
+  }
+
+  &:hover {
+    color: var(--erupt-text);
+  }
+
+  &.on {
+    color: var(--ant-primary-color);
+    font-weight: 500;
+    background: var(--erupt-bg-container);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 0 0 1px var(--ia-line);
+
+    .ia-count {
+      color: var(--ant-primary-color);
+      background: var(--ia-tint);
+    }
+  }
+}
+
+.ia-side-seg {
+  display: flex;
+  margin: 8px 8px 0;
+}
+
+// the switch of a panel, with what narrows the list at the far end
+.ia-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--ia-line);
+}
+
+.ia-side-search {
+  padding: 8px;
+}
+
+.ia-side-body {
+  flex: 1;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+
+.ia-node {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .15s;
+
+  > i {
+    margin-right: 6px;
+    color: var(--erupt-text-tertiary);
+  }
+
+  &.ia-user {
+    height: 34px;
+  }
+
+  &:hover {
+    background: var(--erupt-fill-tertiary);
+  }
+
+  &.selected {
+    background: var(--ia-tint);
+    color: var(--ant-primary-color);
+
+    > i {
+      color: var(--ant-primary-color);
+    }
+  }
+
+  &.off {
+    .ia-node-text {
+      color: var(--erupt-text-tertiary);
+    }
+
+    .ia-avatar {
+      filter: grayscale(1);
+      opacity: .6;
+    }
+  }
+
+  > .ia-node-mark {
+    margin: 0 0 0 auto;
+    padding-left: 8px;
+    font-size: 13px;
+  }
+}
+
+.ia-node-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ---- main ----
+.ia-main {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--erupt-bg-layout);
+
+  > nz-spin {
+    display: block;
+    min-height: 100%;
+  }
+}
+
+// stays in place while the answer scrolls under it
+.ia-top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+// who or what is looked up, with the roles at the far end
+.ia-head {
+  display: flex;
+  align-items: center;
+  padding: 14px 20px;
+  background: var(--erupt-bg-container);
+  border-bottom: 1px solid var(--ia-line);
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+    padding-left: 16px;
+
+    nz-tag {
+      margin: 0;
+    }
+  }
+}
+
+.ia-head-text {
+  min-width: 0;
+
+  .name {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 22px;
+  }
+
+  .desc {
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--erupt-text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+// the headline figures, a strip under the head
+.ia-stats {
+  display: flex;
+  background: var(--erupt-bg-container);
+  border-bottom: 1px solid var(--ia-line);
+}
+
+.ia-stat {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 10px 20px;
+  cursor: pointer;
+  transition: background .15s;
+
+  & + & {
+    border-left: 1px solid var(--ia-line);
+  }
+
+  &:hover {
+    background: var(--erupt-fill-quaternary);
+  }
+
+  > b {
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 26px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  > span {
+    font-size: 12px;
+    color: var(--erupt-text-tertiary);
+  }
+
+  &.plain {
+    flex: none;
+    align-items: flex-end;
+    margin-left: auto;
+    padding: 0 0 0 16px;
+    cursor: default;
+
+    &:hover {
+      background: none;
+    }
+  }
+}
+
+.ia-body {
+  padding: 12px;
+}
+
+// a framed block on the grey ground, as the table area and the monitor cards are
+.ia-panel {
+  background: var(--erupt-bg-container);
+  border: 1px solid var(--ia-line);
+  border-radius: 4px;
+  overflow: hidden;
+
+  ::ng-deep {
+    // the tables read as erupt's own: quiet head, faint lines, 37px rows
+    nz-table {
+      .erupt-st-look();
+    }
+
+    // the panel is the frame of its main table
+    .ia-flush > nz-spin > div > .ant-table > .ant-table-container {
+      border: 0;
+    }
+
+    .ia-flush .ant-table-expanded-row > td {
+      padding: 16px 20px 20px 52px !important;
+      height: auto !important;
+      background: var(--erupt-fill-quaternary) !important;
+    }
+
+    .ia-flush .ant-table-expanded-row .ant-table {
+      background: var(--erupt-bg-container);
+    }
+
+    .ia-flush .ant-table-placeholder > td {
+      border-bottom: 0;
+    }
+
+    .ia-row {
+      cursor: pointer;
+
+      &.open > td {
+        background: var(--erupt-fill-quaternary);
+      }
+    }
+  }
+}
+
+.ia-count {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--erupt-text-tertiary);
+  background: var(--erupt-fill-tertiary);
+}
+
+.ia-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 8px;
+  border-radius: 50%;
+  vertical-align: middle;
+  background: var(--ia-warn);
+
+  &.ok {
+    background: #52c41a;
+  }
+}
+
+.ia-section-title {
+  margin-bottom: 8px;
+  font-weight: 500;
+
+  .ia-sub {
+    font-weight: 400;
+  }
+}
+
+// each role's rule on the rows, a line apiece
+.ia-rules {
+  border: 1px solid var(--ia-line);
+  border-radius: 4px;
+  background: var(--erupt-bg-container);
+}
+
+.ia-rule {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 12px;
+
+  & + & {
+    border-top: 1px solid var(--ia-line);
+  }
+
+  nz-tag {
+    flex-shrink: 0;
+    min-width: 0;
+    margin-right: 12px;
+  }
+}
+
+.ia-open {
+  color: #52c41a;
+}
+
+.ia-why {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ia-merge {
+  margin-left: 4px;
+  font-size: 12px;
+  color: var(--ia-warn);
+}
+
+// nothing to show in a table
+.ia-none {
+  padding: 28px 0;
+  line-height: 22px;
+  color: var(--erupt-text-secondary);
+
+  > i {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 32px;
+    color: var(--erupt-text-quaternary);
+
+    &.anticon-check-circle {
+      color: #52c41a;
+    }
+  }
+}
+
+.ia-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 64vh;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--erupt-text-tertiary);
+
+  > .icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 16px;
+    border-radius: 50%;
+    font-size: 28px;
+    color: var(--ant-primary-color);
+    background: var(--ia-tint);
+  }
+
+  > b {
+    margin-bottom: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--erupt-text);
+  }
+}
+
+// ---- the user's menus ----
+.ia-tree {
+  padding: 6px;
+}
+
+.ia-menu {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  padding-right: 8px;
+  border-radius: 4px;
+  transition: background .15s;
+
+  &.folder {
+    cursor: pointer;
+
+    .ia-menu-name {
+      font-weight: 500;
+    }
+  }
+
+  &:hover {
+    background: var(--erupt-fill-tertiary);
+  }
+}
+
+.ia-menu-icon {
+  margin: 0 8px 0 2px;
+  color: var(--erupt-text-tertiary);
+}
+
+.ia-menu-name {
+  flex-shrink: 0;
+}
+
+.ia-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: 12px;
+  padding: 4px 0;
+}
+
+.ia-chip {
+  padding: 0 7px;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 20px;
+  color: var(--erupt-text-secondary);
+  background: var(--erupt-fill-tertiary);
+}
+
+.ia-via {
+  display: flex;
+  flex-shrink: 0;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 12px;
+
+  nz-tag {
+    margin: 0;
+  }
+}

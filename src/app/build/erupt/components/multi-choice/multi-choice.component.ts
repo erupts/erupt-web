@@ -1,4 +1,4 @@
-import {AfterViewChecked, Component, ElementRef, Input, OnInit, Renderer2} from '@angular/core';
+import {Component, Input, OnInit} from '@angular/core';
 import {MultiChoiceEnum} from "../../model/erupt.enum";
 import {EruptModel} from "../../model/erupt.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
@@ -6,6 +6,7 @@ import {DataService} from "@shared/service/data.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {TransferOption} from "../transfer/transfer.component";
+import {safeColor} from "../../util/choice-color";
 
 @Component({
     standalone: false,
@@ -13,7 +14,7 @@ import {TransferOption} from "../transfer/transfer.component";
     templateUrl: './multi-choice.component.html',
     styleUrls: ['./multi-choice.component.less']
 })
-export class MultiChoiceComponent implements OnInit, AfterViewChecked {
+export class MultiChoiceComponent implements OnInit {
 
     @Input() eruptModel: EruptModel;
 
@@ -30,47 +31,27 @@ export class MultiChoiceComponent implements OnInit, AfterViewChecked {
     multiChoiceEnum = MultiChoiceEnum;
 
     constructor(private dataService: DataService,
-                private el: ElementRef,
-                private renderer: Renderer2,
                 private dataHandlerService: DataHandlerService) {
     }
 
     ngOnInit(): void {
         if (this.eruptField.eruptFieldJson.edit.multiChoiceType.dependField) {
+            let depended: string = null;
             this.eruptModel.eruptFieldModelMap.get(this.eruptField.eruptFieldJson.edit.multiChoiceType.dependField)
                 .eruptFieldJson.edit.$valueSubject?.asObservable().subscribe(val => {
+                // (as a choice does: the value the field depended on first holds is no change of it)
+                const key = val == null || val === "" ? null : JSON.stringify(val);
+                const changed = depended != null && key !== depended;
+                depended = key ?? depended;
                 this.dataService.findChoiceItemFilter(this.eruptModel.eruptName, this.eruptField.fieldName, this.getFormData(), this.eruptParentName).subscribe(data => {
                     this.eruptField.componentValue = data;
-                    if (this.eruptField.eruptFieldJson.edit.$value) {
+                    if (changed && this.eruptField.eruptFieldJson.edit.$value) {
                         this.eruptField.eruptFieldJson.edit.$value = this.eruptField.eruptFieldJson.edit.$value.filter((value) => {
                             return this.eruptField.componentValue.some(cv => cv.value == String(value));
                         })
                     }
                 })
             })
-        }
-    }
-
-    ngAfterViewChecked(): void {
-        this.applyTagColors();
-    }
-
-    applyTagColors(): void {
-        if (this.eruptField.eruptFieldJson.edit.multiChoiceType.type === this.multiChoiceEnum.SELECT) {
-            const selectElement = this.el.nativeElement.querySelector('.multi-choice-select');
-            if (selectElement && this.eruptField.eruptFieldJson.edit.$value) {
-                const tags = selectElement.querySelectorAll('.ant-select-selection-item');
-                tags.forEach((tag: HTMLElement) => {
-                    const content = tag.querySelector('.ant-select-selection-item-content');
-                    if (content) {
-                        const label = content.textContent?.trim();
-                        const matchedItem = this.eruptField.componentValue?.find(vl => vl.label === label);
-                        if (matchedItem?.color && !matchedItem.disable) {
-                            this.renderer.setStyle(content, 'color', matchedItem.color);
-                        }
-                    }
-                });
-            }
         }
     }
 
@@ -150,7 +131,7 @@ export class MultiChoiceComponent implements OnInit, AfterViewChecked {
             const vlValue = this.isNumeric(vl.value) ? parseInt(vl.value) : vl.value;
             return vlValue == value;
         });
-        return item?.color || '';
+        return safeColor(item?.color);
     }
 
     protected readonly parseInt = parseInt;

@@ -20,6 +20,7 @@ import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
+import {PasskeyService} from "@shared/service/passkey.service";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {EruptTenantInfoData} from "../../../build/erupt/model/erupt-tenant";
 import {SsoProvider} from "@shared/model/user.model";
@@ -64,6 +65,22 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
 
     registerPage: string = WindowModel.registerPage;
 
+    // Site settings: policy links under the form; ticking them may be required to sign in
+    privacyUrl = WindowModel.privacyUrl;
+
+    termsUrl = WindowModel.termsUrl;
+
+    requireConsent = WindowModel.requireConsent;
+
+    consented = false;
+
+    // refused with a hint while consent is required and not given
+    private consentMissing(): boolean {
+        if (!this.requireConsent || this.consented) return false;
+        this.msg.warning(this.i18n.fanyi("login.consent_required"));
+        return true;
+    }
+
     verifyCodeMark: number;
 
     //set once the password was accepted and a one-time code is still owed
@@ -74,6 +91,8 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
 
     //sign-on buttons, empty when no provider is configured
     ssoProviders: SsoProvider[] = [];
+
+    readonly passkey = PasskeyService.available();
 
     //the browser came back from a provider and the ticket is being cashed in
     ssoLoading = false;
@@ -98,7 +117,8 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
         @Inject(ReuseTabService)
         private reuseTabService: ReuseTabService,
         @Inject(DA_SERVICE_TOKEN) private tokenService: TokenService,
-        private cacheService: CacheService
+        private cacheService: CacheService,
+        private passkeys: PasskeyService
     ) {
         this.tenantLogin = !!(EruptAppData.get().properties && EruptAppData.get().properties["erupt-tenant"])
         const savedAccount = localStorage.getItem(UserLoginComponent.REMEMBER_KEY);
@@ -116,6 +136,13 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
     }
 
     ngOnInit(): void {
+        // already signed in: nothing to do here, back to the app. An SSO callback still lands here, and every
+        // way to this page for a session that ended (logout, an expired token) clears the token first
+        const params = this.route.snapshot.queryParams;
+        if (!this.modelFun && this.tokenService.get()?.token && !params["ssoTicket"] && !params["ssoError"]) {
+            this.router.navigateByUrl("/").then();
+            return;
+        }
         if (EruptAppData.get().loginPagePath) {
             window.location.href = EruptAppData.get().loginPagePath;
         }
@@ -169,6 +196,7 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
 
     submit() {
         this.error = "";
+        if (this.consentMissing()) return;
         if (this.mfaTicket) {
             this.submitMfa();
             return;
@@ -274,8 +302,32 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
         return this.ssoProviders.length > 3;
     }
 
+    //erupt-iam signs in with a passkey alone: the device verifies the user, so no second step follows
+    signInWithPasskey() {
+        this.error = "";
+        if (this.consentMissing()) return;
+        this.loading = true;
+        this.passkeys.signIn().subscribe({
+            next: result => {
+                if (result.pass) {
+                    this.enterApp(result.token, result.account);
+                    this.reuseTabService?.clear();
+                    return;
+                }
+                this.loading = false;
+                this.fail(result.reason);
+            },
+            //the user closing the browser's prompt is no failure worth a message
+            error: e => {
+                this.loading = false;
+                if (e?.name && e.name !== "NotAllowedError" && e.name !== "AbortError") this.fail(e.message);
+            }
+        });
+    }
+
     toSso(provider: SsoProvider) {
         this.error = "";
+        if (this.consentMissing()) return;
         this.ssoLoading = this.loading = true;
         //a full page navigation: the provider has to see the browser, not an XHR
         window.location.href = DataService.ssoAuthorizeUrl(provider.code);
@@ -303,6 +355,12 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
         setTimeout(() => this.otpInput?.nativeElement?.focus());
     }
 
+    // The page booted with the settings known before sign-in; a tenant's own differ, and they
+    // reach every part of the shell (brand, theme, favicon), so the page is loaded again with them
+    private reloadForSite() {
+        this.data.siteSettingsChanged().subscribe(changed => changed && location.reload());
+    }
+
     private enterApp(token: string, account?: string) {
         //an account typed on this page is the only one worth remembering
         if (!account) {
@@ -328,9 +386,9 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
             let loginBackPath = this.cacheService.getNone(GlobalKeys.loginBackPath);
             if (loginBackPath) {
                 this.cacheService.remove(GlobalKeys.loginBackPath);
-                this.router.navigateByUrl(<string>loginBackPath).then();
+                this.router.navigateByUrl(<string>loginBackPath).then(() => this.reloadForSite());
             } else {
-                this.router.navigateByUrl("/").then();
+                this.router.navigateByUrl("/").then(() => this.reloadForSite());
             }
         } else {
             this.modelFun();

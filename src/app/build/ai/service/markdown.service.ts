@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {loadHighlight} from "@shared/util/highlight.util";
 import {copyText} from '@shared/util/clipboard.util';
 
 // Rendered code blocks copy through an inline onclick, which can only reach a window-level helper
@@ -62,6 +63,8 @@ export class MarkdownService {
         if (this.initPromise) return this.initPromise;
 
         this.initPromise = (async () => {
+            // the KaTeX stylesheet is a lazy bundle (angular.json "katex"), wanted only where formulas render
+            (window as any).eruptLoadStyle?.('katex');
             const [
                 MarkdownIt,
                 hljs,
@@ -79,7 +82,7 @@ export class MarkdownService {
                 container
             ] = await Promise.all([
                 import('markdown-it').then(m => m.default),
-                import('highlight.js').then(m => m.default),
+                loadHighlight(),
                 import('markdown-it-footnote').then(m => m.default),
                 import('markdown-it-mark').then(m => m.default),
                 import('markdown-it-sub').then(m => m.default),
@@ -89,7 +92,7 @@ export class MarkdownService {
                 import('markdown-it-deflist').then(m => m.default),
                 import('markdown-it-link-attributes').then(m => m.default),
                 import('markdown-it-task-lists').then(m => m.default),
-                import('markdown-it-katex').then(m => m.default),
+                import('@vscode/markdown-it-katex').then(m => m.default),
                 import('mermaid').then(m => m.default),
                 import('markdown-it-container').then(m => m.default)
             ]);

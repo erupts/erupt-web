@@ -79,11 +79,24 @@
       </li>
     }
 
-    @if (r_tools.length > 0) {
+    @for (link of siteLinks; track link.url) {
+      <li class="hidden-mobile">
+        <a class="alain-default__nav-item r_tool_item" style="cursor:pointer" [href]="link.url" [title]="link.name"
+           [attr.target]="siteLinkTarget(link)" [attr.rel]="siteLinkTarget(link) ? 'noopener noreferrer' : null"
+           (click)="openSiteLink(link, $event)">
+          @if (link.icon) {
+            <i class="fa {{link.icon}}"></i>&nbsp;
+          }
+          {{ link.name }}
+        </a>
+      </li>
+    }
+
+    @if (r_tools.length > 0 || siteLinks.length > 0) {
       <nz-divider nzType="vertical" class="hidden-mobile"></nz-divider>
     }
 
-    @if (menu) {
+    @if (menu && !toolHidden('search')) {
       <li>
         <div class="alain-default__nav-item" (click)="search()">
           <i nz-icon nzType="search"></i>
@@ -91,19 +104,29 @@
       </li>
     }
 
-    @if (isEruptAi) {
+    <!-- the AI entry docked into the toolbar (it floats bottom right otherwise, see AiLauncherService) -->
+    @if (ai.available && !ai.floating) {
       <li class="hidden-mobile">
-        <div class="alain-default__nav-item" (click)="openEruptAi()">
-          @if (aiLoading) {
+        <div class="alain-default__nav-item" (click)="ai.openDrawer(drawer)"
+             (contextmenu)="aiContextMenu($event, aiMenu)">
+          @if (ai.loading) {
             <i nz-icon nzType="loading" nzTheme="outline"></i>
           } @else {
-            <i nz-icon nzType="comment" nzTheme="outline"></i>
+            <i nz-icon [nzType]="AI_ICON"></i>
           }
         </div>
+        <nz-dropdown-menu #aiMenu="nzDropdownMenu">
+          <ul nz-menu>
+            <li nz-menu-item (click)="ai.openDrawer(drawer)">{{ 'ai.entry.open' | translate }}</li>
+            <li nz-menu-item (click)="ai.openPage()">{{ 'ai.entry.page' | translate }}</li>
+            <li nz-menu-divider></li>
+            <li nz-menu-item (click)="ai.setFloating(true)">{{ 'ai.entry.float' | translate }}</li>
+          </ul>
+        </nz-dropdown-menu>
       </li>
     }
 
-    @if (isEruptNotice) {
+    @if (isEruptNotice && !toolHidden('notice')) {
       <li>
         <div class="alain-default__nav-item" (click)="openEruptNotice()">
           <nz-badge nzSize="small" [nzCount]="unreadCount" [nzOffset]="[2, -5]">
@@ -113,25 +136,29 @@
       </li>
     }
 
-    <li class="hidden-mobile" (click)="refreshPage()">
-      <div class="alain-default__nav-item">
-        <i nz-icon nzType="reload" [class.spin]="refreshing"></i>
-      </div>
-    </li>
+    @if (!toolHidden('refresh')) {
+      <li class="hidden-mobile" (click)="refreshPage()">
+        <div class="alain-default__nav-item">
+          <i nz-icon nzType="reload" [class.spin]="refreshing"></i>
+        </div>
+      </li>
+    }
 
-    <li class="hidden-mobile" (click)="toggleScreen()">
-      <div class="alain-default__nav-item">
-        <i nz-icon [nzType]="isFullScreen ? 'fullscreen-exit' : 'fullscreen'"></i>
-      </div>
-    </li>
+    @if (!toolHidden('fullscreen')) {
+      <li class="hidden-mobile" (click)="toggleScreen()">
+        <div class="alain-default__nav-item">
+          <i nz-icon [nzType]="isFullScreen ? 'fullscreen-exit' : 'fullscreen'"></i>
+        </div>
+      </li>
+    }
 
-    <li [hidden]="!showI18n">
+    <li [hidden]="!showI18n || toolHidden('language')">
       <div class="alain-default__nav-item">
         <i18n-choice></i18n-choice>
       </div>
     </li>
 
-    <li>
+    <li [hidden]="toolHidden('settings')">
       <div class="alain-default__nav-item hidden-mobile" (click)="openDrawer()">
         <i nz-icon nzType="setting" nzTheme="outline"></i>
       </div>

@@ -17,27 +17,34 @@
     }
 }
 
+// The kinds of node to insert, three to a row. A name stays on one line: the tiles are wide enough
+// for the built-in ones, and a longer custom name is cut with an ellipsis (its title shows it whole).
 .node-options {
-    display: flex;
-    flex-wrap: wrap;
-
-    span {
-        padding: 3px;
-        margin-right: 5px;
-        border-radius: 10px;
-        border: 1px solid var(--erupt-border, #DEDFDF);
-    }
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
 
     & > div {
         display: flex;
         align-items: center;
-        cursor: pointer;
-        padding: 8px;
+        gap: 6px;
+        min-width: 0;
+        padding: 8px 10px;
+        border-radius: 6px;
         background: var(--erupt-bg-spotlight, #F8F9F9);
-        margin: 5px;
-        width: 110px;
-        justify-content: center;
-        transition: .5s all;
+        cursor: pointer;
+        transition: box-shadow .2s;
+
+        i {
+            flex: none;
+        }
+
+        span {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
 
         &:hover {
             box-shadow: 0 0 5px 0 var(--erupt-fill, #E3E3E3);

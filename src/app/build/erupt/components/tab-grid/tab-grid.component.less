@@ -1,0 +1,61 @@
+:host {
+    display: block;
+    width: 100%;
+}
+
+// the buttons of a row, as the sheet draws them: links set apart by room alone
+.tab-grid-ops {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        cursor: pointer;
+
+        + a {
+            margin-left: 12px;
+        }
+    }
+}
+
+// the row's dialog button: a dot when the row holds something in a field no cell shows
+.tab-grid-rest-filled {
+    position: relative;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: -3px;
+        right: -4px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--ant-primary-color);
+    }
+}
+
+.tab-grid-pagination {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 8px;
+}
+
+// the add line, and the delete of the checked rows at its end
+.tab-grid-foot {
+    display: flex;
+
+    .row-grid-add {
+        flex: 1;
+    }
+
+    .tab-grid-drop {
+        flex: none;
+        border-left-width: 0;
+
+        &:hover {
+            color: var(--ant-error-color, #ff4d4f);
+        }
+    }
+}

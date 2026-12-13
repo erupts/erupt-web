@@ -1,9 +1,12 @@
 import {Injectable} from "@angular/core";
+import {TableSize} from "../model/erupt.enum";
 
 export interface EruptColumnConfig {
     show?: boolean;
     width?: number | string;
     fixed?: 'left' | 'right';
+    // the width a column without one of its own holds while pinned (a pinned column needs a width)
+    pinWidth?: number | string;
 }
 
 export interface EruptLocalSettings {
@@ -18,6 +21,10 @@ export interface EruptLocalSettings {
     searchFieldsCollapsed?: boolean;
     pageSize?: number;
     visIndex?: number;
+    // the saved view last opened on the model
+    viewId?: string;
+    // how tall the model's rows are; unset: as the settings panel says
+    tableSize?: TableSize;
 }
 
 @Injectable({providedIn: "root"})

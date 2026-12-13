@@ -1,0 +1,644 @@
+/**
+ * Erupt Theme — "Neon": the sci-fi console (pro audio / video tools, HUDs).
+ *
+ * Design language
+ *   - Deep space, dark only. The top bar, the menu column and the canvas
+ *     are navy with a faint nebula and a sprinkle of stars; a 1px
+ *     blue-violet hairline divides them.
+ *   - Light up what is live. The current menu row, the focused control, the
+ *     primary button and a hovered card wear the theme color as a glow:
+ *     a tinted fill, a bright rim, a soft halo. Everything at rest is quiet.
+ *   - Glass panels. Cards are translucent navy in a hairline rim; the
+ *     compiled dark containers are repainted in the same navy.
+ *   - Pills and tabular numbers: tags are capsules, figures line up.
+ *
+ * OPTIONAL OVERRIDE
+ *   Every rule is scoped under `html.neon`. Toggle at runtime via
+ *       document.documentElement.classList.toggle('neon')
+ *   (see `src/app.js` -> `eruptSiteConfig.theme.skin = "neon"`). There is no
+ *   light variant: index.html keeps `dark` on while `neon` is (skinForcesDark()
+ *   in theme.util), so rules over ant components are written as
+ *   `html.neon.dark`, which also out-specifies the dark bundle loaded after
+ *   this file. Mutually exclusive with the other skins.
+ */
+
+/* ------------------------------------------------------------------ *
+ * Design tokens (scoped so they never leak into the default theme)
+ * ------------------------------------------------------------------ */
+html.neon {
+    /* Geometry */
+    --nn-radius: 10px;
+    --nn-radius-sm: 6px;
+
+    /* The accent and its halos, all from the runtime theme color */
+    --nn-accent: var(--ant-primary-color);
+    --nn-accent-bright: color-mix(in srgb, var(--ant-primary-color) 60%, #fff);
+    --nn-accent-fill: color-mix(in srgb, var(--ant-primary-color) 24%, transparent);
+    --nn-accent-fill-soft: color-mix(in srgb, var(--ant-primary-color) 8%, transparent);
+    --nn-glow: 0 0 14px color-mix(in srgb, var(--ant-primary-color) 45%, transparent);
+    --nn-glow-strong: 0 0 0 1px color-mix(in srgb, var(--ant-primary-color) 55%, transparent),
+        0 0 22px color-mix(in srgb, var(--ant-primary-color) 35%, transparent);
+
+    /* Chrome: deep space */
+    --nn-space: #070b1a;
+    --nn-chrome: #0a1024;
+    --nn-chrome-line: rgba(140, 160, 255, 0.14);
+    --nn-chrome-text: #e6ebff;
+    --nn-chrome-text-secondary: #9aa6c8;
+    --nn-chrome-text-tertiary: #5f6b8f;
+    --nn-chrome-hover: rgba(140, 160, 255, 0.08);
+    --nn-chrome-active: rgba(140, 160, 255, 0.14);
+
+    /* Nebula + starfield, laid out against the viewport (fixed) so the bar,
+     * the column and the dark canvas sample one sheet without seams */
+    --nn-nebula:
+        radial-gradient(ellipse 60% 50% at 85% 0%, color-mix(in srgb, var(--ant-primary-color) 22%, transparent), transparent 70%),
+        radial-gradient(ellipse 45% 40% at 0% 100%, rgba(32, 200, 190, 0.10), transparent 70%),
+        radial-gradient(ellipse 40% 35% at 55% 60%, rgba(120, 80, 255, 0.07), transparent 70%);
+    --nn-stars:
+        radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.55), transparent 60%),
+        radial-gradient(1px 1px at 141px 17px, rgba(255, 255, 255, 0.35), transparent 60%),
+        radial-gradient(1px 1px at 87px 133px, rgba(200, 215, 255, 0.45), transparent 60%),
+        radial-gradient(1.5px 1.5px at 197px 89px, rgba(255, 255, 255, 0.40), transparent 60%),
+        radial-gradient(1px 1px at 59px 211px, rgba(180, 255, 240, 0.35), transparent 60%),
+        radial-gradient(1px 1px at 223px 197px, rgba(255, 255, 255, 0.30), transparent 60%);
+
+    /* The bar is part of the chrome (its picker is hidden for this skin) */
+    --erupt-header-bg: var(--nn-chrome);
+    --erupt-header-text: var(--nn-chrome-text);
+    --erupt-header-text-secondary: var(--nn-chrome-text-secondary);
+    --erupt-header-fill: var(--nn-chrome-hover);
+    --erupt-header-fill-strong: var(--nn-chrome-active);
+    --erupt-header-active-bg: var(--nn-accent-fill);
+    --erupt-header-active-text: #fff;
+    --erupt-header-border: var(--nn-chrome-line);
+    --erupt-header-progress: var(--nn-accent-bright);
+
+    /* the column's edge: the chrome hairline */
+    --erupt-aside-edge: 1px solid var(--nn-chrome-line);
+
+    /* never wash the selected <li> — it CONTAINS the expanded submenu <ul> */
+    --alain-default-aside-nav-selected-bg: transparent;
+}
+
+/* Surfaces — scoped with .dark to out-specify the html.dark tokens */
+html.neon.dark {
+    --nn-line: rgba(140, 160, 255, 0.14);
+    --nn-panel: rgba(14, 20, 46, 0.72);
+    --nn-panel-solid: #0e1430;
+    --nn-panel-raised: #141b3d;
+    --nn-panel-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.8);
+
+    --erupt-bg-layout: var(--nn-space);
+    --erupt-bg-container: var(--nn-panel-solid);
+    --erupt-bg-elevated: var(--nn-panel-raised);
+    --erupt-bg-spotlight: #111836;
+    --erupt-border: #2a3560;
+    --ant-border-color-split: var(--nn-line);
+    --erupt-text: #e6ebff;
+    --erupt-text-secondary: #9aa6c8;
+    --erupt-text-tertiary: #66729a;
+    --erupt-fill-secondary: rgba(140, 160, 255, 0.10);
+    --erupt-fill-tertiary: rgba(140, 160, 255, 0.06);
+    --erupt-scrollbar-track: transparent;
+    --erupt-scrollbar-thumb: #2a3560;
+    --erupt-scrollbar-thumb-hover: #3a4880;
+
+    --ant-primary-1: color-mix(in srgb, var(--ant-primary-color) 18%, #0e1430);
+    --ant-primary-2: color-mix(in srgb, var(--ant-primary-color) 26%, #0e1430);
+    --ant-primary-3: color-mix(in srgb, var(--ant-primary-color) 34%, #0e1430);
+}
+
+.nn-space-paint() {
+    background-color: var(--nn-chrome);
+    background-image: var(--nn-stars), var(--nn-nebula);
+    background-size: 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 240px 240px, 100% 100%, 100% 100%, 100% 100%;
+    background-attachment: fixed;
+}
+
+/* ================================================================== *
+ * CANVAS
+ * ================================================================== */
+html.neon body {
+    .nn-space-paint();
+    background-color: var(--nn-space);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ================================================================== *
+ * TOP BAR — chrome, with a neon seam fading out at both ends
+ * ================================================================== */
+html.neon .erupt-header,
+html.neon .alain-default__header {
+    .nn-space-paint();
+    border-bottom-color: transparent;
+    box-shadow: none;
+}
+
+html.neon .erupt-header::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+        var(--nn-chrome-line) 0%,
+        color-mix(in srgb, var(--ant-primary-color) 80%, transparent) 30%,
+        rgba(46, 230, 197, 0.7) 60%,
+        var(--nn-chrome-line) 100%);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--ant-primary-color) 50%, transparent);
+}
+
+html.neon .alain-default__header-logo {
+    border-right-color: transparent;
+}
+
+html.neon .alain-default__nav-item {
+    border-radius: var(--nn-radius-sm);
+}
+
+html.neon .erupt-header .erupt-subnav {
+    background: transparent;
+    border-bottom: 0;
+    box-shadow: inset 0 1px 0 var(--nn-chrome-line);
+}
+
+html.neon .subnav-menu.ant-menu-horizontal {
+    color: var(--nn-chrome-text-secondary);
+
+    > .ant-menu-item,
+    > .ant-menu-submenu {
+        color: var(--nn-chrome-text-secondary);
+
+        &::after {
+            border-bottom: 2px solid transparent;
+        }
+
+        &:hover,
+        &.ant-menu-item-active,
+        &.ant-menu-submenu-active,
+        &.ant-menu-item-selected,
+        &.ant-menu-submenu-selected {
+            color: #fff;
+            text-shadow: 0 0 10px color-mix(in srgb, var(--ant-primary-color) 70%, transparent);
+
+            &::after {
+                border-bottom-color: var(--nn-accent-bright);
+            }
+        }
+    }
+
+    > .ant-menu-submenu > .ant-menu-submenu-title {
+        color: inherit;
+    }
+}
+
+/* ================================================================== *
+ * SIDEBAR — chrome; the current row lights up
+ * ================================================================== */
+html.neon .alain-default__aside {
+    .nn-space-paint();
+}
+
+html.neon .alain-default__aside .alain-default__aside-inner::-webkit-scrollbar-track {
+    box-shadow: none;
+}
+
+html.neon .alain-default__aside .alain-default__aside-inner::-webkit-scrollbar-thumb {
+    background-color: var(--nn-chrome-active);
+}
+
+html.neon {
+
+    .alain-default__aside .alain-default__aside-inner {
+        padding-top: 8px;
+    }
+
+    .alain-default__aside .sidebar-nav__item {
+        border-left: 0 !important;
+    }
+
+    .alain-default__aside .sidebar-nav__item-link {
+        position: relative;
+        margin: 2px 8px;
+        border-radius: var(--nn-radius-sm);
+        color: var(--nn-chrome-text-secondary);
+        transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+        &:hover {
+            background-color: var(--nn-chrome-hover);
+            color: var(--nn-chrome-text);
+        }
+    }
+
+    .alain-default__aside .sidebar-nav__item-icon {
+        color: var(--nn-chrome-text-tertiary);
+    }
+
+    .alain-default__aside .sidebar-nav__item-link:hover .sidebar-nav__item-icon {
+        color: var(--nn-chrome-text-secondary);
+    }
+
+    .alain-default__aside .sidebar-nav__sub-arrow {
+        color: var(--nn-chrome-text-tertiary);
+    }
+
+    .alain-default__aside .sidebar-nav__sub-arrow::before,
+    .alain-default__aside .sidebar-nav__sub-arrow::after {
+        background: currentColor;
+        background-image: none;
+    }
+
+    .alain-default__aside .sidebar-nav__selected {
+        background-color: transparent;
+    }
+
+    /* active-trail parents brighten their own title only */
+    .alain-default__aside .sidebar-nav .sidebar-nav__selected > .sidebar-nav__item-link {
+        color: var(--nn-chrome-text);
+    }
+
+    /* selected leaf (leaves carry href): a tinted fill fading right, a lit
+     * rim on its left edge, a halo, and glowing text */
+    .alain-default__aside .sidebar-nav__selected > .sidebar-nav__item-link[href] {
+        background: linear-gradient(90deg, var(--nn-accent-fill), var(--nn-accent-fill-soft));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ant-primary-color) 35%, transparent), var(--nn-glow);
+        color: #fff;
+        text-shadow: 0 0 10px color-mix(in srgb, var(--ant-primary-color) 80%, transparent);
+
+        &::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 6px;
+            bottom: 6px;
+            width: 3px;
+            border-radius: 2px;
+            background: var(--nn-accent-bright);
+            box-shadow: 0 0 8px var(--nn-accent);
+        }
+
+        .sidebar-nav__item-icon {
+            color: var(--nn-accent-bright);
+            filter: drop-shadow(0 0 4px var(--nn-accent));
+        }
+    }
+
+    .alain-default__aside .sidebar-nav__pin {
+        color: var(--nn-chrome-text-tertiary);
+
+        &:hover,
+        &--active {
+            color: var(--nn-accent-bright);
+        }
+    }
+
+    .alain-default__aside .sidebar-nav__loading {
+        color: var(--nn-chrome-text);
+    }
+
+    .alain-default__aside .sidebar-nav__item span.ripple {
+        background: var(--nn-accent-fill) !important;
+    }
+
+    .alain-default__aside .sidebar-nav__group-title {
+        padding: 14px 24px 4px;
+        color: var(--nn-chrome-text-tertiary);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .alain-default__aside .sidebar-nav__drag-placeholder {
+        border-color: var(--nn-accent);
+        border-radius: var(--nn-radius-sm);
+    }
+
+    .alain-default__collapsed .alain-default__aside .sidebar-nav__item-link {
+        margin: 2px 6px;
+    }
+
+    .alain-default__aside .dual-menu__rail {
+        background: transparent;
+        border-right-color: var(--nn-chrome-line);
+    }
+
+    .alain-default__aside .dual-menu__rail-item {
+        border-radius: var(--nn-radius-sm);
+        color: var(--nn-chrome-text-secondary);
+
+        &:hover {
+            background: var(--nn-chrome-hover);
+            color: var(--nn-chrome-text);
+        }
+
+        &--active {
+            background: var(--nn-accent-fill);
+            color: #fff;
+            box-shadow: var(--nn-glow);
+        }
+    }
+
+    .alain-default__aside .fold {
+        .nn-space-paint();
+        border-top-color: var(--nn-chrome-line);
+        color: var(--nn-chrome-text-tertiary);
+    }
+
+    .alain-default__aside .fold__btn {
+        border-radius: var(--nn-radius-sm);
+    }
+
+    .alain-default__aside .fold__btn:hover {
+        background: var(--nn-chrome-hover);
+        color: var(--nn-chrome-text);
+    }
+
+    .alain-default__aside .aside-loading-overlay {
+        background: color-mix(in srgb, var(--nn-chrome) 75%, transparent);
+    }
+}
+
+/* ================================================================== *
+ * MULTI-TAB BAR — on the canvas, the current tab a lit capsule
+ * ================================================================== */
+html.neon .reuse-tab__card {
+    background: transparent;
+
+    .ant-tabs-tab {
+        border-radius: 999px !important;
+
+        &:hover {
+            background: var(--erupt-fill-tertiary) !important;
+        }
+    }
+
+    .ant-tabs-tab-active,
+    .ant-tabs-tab-active:hover {
+        background: var(--nn-accent-fill-soft) !important;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ant-primary-color) 45%, transparent);
+    }
+}
+
+html.neon.dark .reuse-tab__card .ant-tabs-tab-active {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ant-primary-color) 55%, transparent), var(--nn-glow);
+
+    .ant-tabs-tab-btn {
+        color: var(--nn-accent-bright);
+    }
+}
+
+/* ================================================================== *
+ * COMPONENTS — light up what is live
+ * ================================================================== */
+html.neon {
+
+    .ant-btn {
+        border-radius: var(--nn-radius-sm);
+        font-weight: 500;
+        box-shadow: none;
+    }
+
+    /* primary: the accent sliding toward cyan, with a halo */
+    .ant-btn-primary:not([disabled]):not(.ant-btn-dangerous) {
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--ant-primary-color), color-mix(in srgb, var(--ant-primary-color) 55%, #19c3e6));
+        box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--ant-primary-color) 55%, transparent);
+        text-shadow: none;
+
+        &:hover,
+        &:focus {
+            background: linear-gradient(135deg, var(--ant-primary-color-hover), color-mix(in srgb, var(--ant-primary-color-hover) 55%, #3fd6f2));
+            box-shadow: var(--nn-glow-strong);
+        }
+    }
+
+    .ant-input, .ant-input-affix-wrapper, .ant-input-number,
+    .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+    .ant-picker, .ant-alert, .ant-segmented, .ant-segmented-item,
+    .ant-pagination-item,
+    .ant-pagination-prev .ant-pagination-item-link,
+    .ant-pagination-next .ant-pagination-item-link,
+    .ant-tooltip-inner, .ant-message-notice-content,
+    .ant-dropdown-menu-item, .ant-dropdown-menu-submenu-title, .ant-select-item {
+        border-radius: var(--nn-radius-sm);
+    }
+
+    /* focus: a lit rim and a halo instead of the flat outline */
+    .ant-input:focus, .ant-input-focused,
+    .ant-input-affix-wrapper-focused, .ant-input-affix-wrapper:focus,
+    .ant-input-number-focused,
+    .ant-select-focused:not(.ant-select-disabled).ant-select:not(.ant-select-customize-input) .ant-select-selector,
+    .ant-picker-focused {
+        border-color: var(--nn-accent);
+        box-shadow: 0 0 0 2px var(--nn-accent-fill), var(--nn-glow);
+    }
+
+    /* tags are capsules */
+    .ant-tag {
+        border-radius: 999px;
+        padding: 0 9px;
+    }
+
+    .ant-pagination-item-active {
+        border-color: var(--nn-accent);
+        box-shadow: var(--nn-glow);
+    }
+
+    .ant-card, .ant-dropdown-menu, .ant-popover-inner,
+    .ant-notification-notice, .ant-select-dropdown,
+    .ant-picker-dropdown .ant-picker-panel-container {
+        border-radius: var(--nn-radius);
+    }
+
+    .ant-modal-content {
+        border-radius: 14px;
+    }
+
+    .ant-modal-header {
+        border-radius: 14px 14px 0 0;
+    }
+
+    /* panels lie in a hairline rim and light up under the pointer */
+    .ant-card {
+        border: 1px solid var(--nn-line);
+        box-shadow: var(--nn-panel-shadow);
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+        &.ant-card-hoverable:hover {
+            border-color: color-mix(in srgb, var(--ant-primary-color) 55%, transparent);
+            box-shadow: var(--nn-glow-strong);
+        }
+    }
+
+    /* table head: a small caption row, spaced capitals */
+    .ant-table-thead > tr > th {
+        color: var(--erupt-text-secondary);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+
+    .ant-table-tbody > tr.ant-table-row-selected > td {
+        background: var(--nn-accent-fill-soft);
+    }
+
+    .ant-switch-checked {
+        box-shadow: 0 0 10px color-mix(in srgb, var(--ant-primary-color) 50%, transparent);
+    }
+
+    .ant-checkbox-checked .ant-checkbox-inner,
+    .ant-radio-checked .ant-radio-inner {
+        box-shadow: 0 0 8px color-mix(in srgb, var(--ant-primary-color) 45%, transparent);
+    }
+
+    .ant-checkbox-inner {
+        border-radius: 4px;
+    }
+}
+
+/* ================================================================== *
+ * CONTAINERS — repaint the compiled dark containers as navy glass
+ * ================================================================== */
+html.neon.dark {
+
+    .ant-card {
+        background: var(--nn-panel);
+        backdrop-filter: blur(12px) saturate(1.2);
+        -webkit-backdrop-filter: blur(12px) saturate(1.2);
+    }
+
+    .ant-card-head {
+        border-bottom-color: var(--nn-line);
+    }
+
+    /* tables sit on the panel color; fixed cells must stay opaque */
+    .ant-table,
+    .ant-table-cell-fix-left,
+    .ant-table-cell-fix-right,
+    .ant-table-placeholder,
+    .ant-table-tbody > tr.ant-table-placeholder:hover > td {
+        background: var(--nn-panel-solid);
+    }
+
+    .ant-table-thead > tr > th,
+    .ant-table-summary {
+        background: var(--erupt-bg-spotlight);
+        border-bottom-color: var(--nn-line);
+    }
+
+    .ant-table-tbody > tr > td {
+        border-bottom-color: var(--nn-line);
+    }
+
+    .ant-table-tbody > tr.ant-table-row:hover > td,
+    .ant-table-tbody > tr > td.ant-table-cell-row-hover {
+        background: #162048;
+    }
+
+    .ant-table-tbody > tr.ant-table-row-selected > td {
+        background: color-mix(in srgb, var(--ant-primary-color) 14%, #0e1430);
+    }
+
+    .ant-modal-content,
+    .ant-modal-header,
+    .ant-drawer-content,
+    .ant-drawer-header,
+    .ant-dropdown-menu,
+    .ant-popover-inner,
+    .ant-select-dropdown,
+    .ant-picker-panel-container,
+    .ant-notification-notice,
+    .ant-message-notice-content,
+    .ant-cascader-menus {
+        background: var(--nn-panel-raised);
+    }
+
+    .ant-popover-arrow-content,
+    .ant-popover-arrow-content::before {
+        background: var(--nn-panel-raised);
+    }
+
+    .ant-modal-content,
+    .ant-dropdown-menu,
+    .ant-popover-inner,
+    .ant-select-dropdown,
+    .ant-picker-dropdown .ant-picker-panel-container {
+        box-shadow: 0 0 0 1px var(--nn-line), 0 16px 40px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    .ant-modal-header,
+    .ant-modal-footer,
+    .ant-drawer-header {
+        border-color: var(--nn-line);
+    }
+
+    .ant-tooltip-inner,
+    .ant-tooltip-arrow-content {
+        background: #1a2350;
+    }
+
+    .ant-input, .ant-input-affix-wrapper, .ant-input-number,
+    .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+    .ant-picker, .ant-input-group-addon {
+        background-color: rgba(6, 10, 28, 0.6);
+        border-color: #26315a;
+    }
+
+    .ant-btn-default:not(.ant-btn-dangerous):not([disabled]),
+    .ant-btn-dashed:not(.ant-btn-dangerous):not([disabled]),
+    .ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked),
+    .ant-pagination-item,
+    .ant-pagination-prev .ant-pagination-item-link,
+    .ant-pagination-next .ant-pagination-item-link {
+        background: rgba(14, 20, 46, 0.6);
+        border-color: #26315a;
+    }
+
+    .ant-btn-default:not(.ant-btn-dangerous):not([disabled]):hover,
+    .ant-btn-dashed:not(.ant-btn-dangerous):not([disabled]):hover {
+        border-color: var(--nn-accent);
+        color: var(--nn-accent-bright);
+        box-shadow: 0 0 10px color-mix(in srgb, var(--ant-primary-color) 30%, transparent);
+    }
+
+    .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab {
+        background: rgba(14, 20, 46, 0.6);
+        border-color: var(--nn-line);
+    }
+
+    .ant-tabs-card > .ant-tabs-nav .ant-tabs-tab-active {
+        background: var(--nn-panel-solid);
+    }
+
+    .ant-collapse,
+    .ant-collapse-content {
+        background: var(--nn-panel-solid);
+        border-color: var(--nn-line);
+    }
+
+    .ant-tree,
+    .ant-list,
+    .ant-transfer-list,
+    .ant-calendar-picker-container,
+    .ant-picker-calendar,
+    .ant-picker-calendar .ant-picker-panel {
+        background: transparent;
+    }
+
+    .ant-tabs-ink-bar {
+        box-shadow: 0 0 8px var(--nn-accent);
+    }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    html.neon .alain-default__aside .sidebar-nav__item-link,
+    html.neon .ant-card {
+        transition: none;
+    }
+}

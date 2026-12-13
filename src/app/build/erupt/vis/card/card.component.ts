@@ -4,7 +4,7 @@ import {DataService} from "@shared/service/data.service";
 import {CardLayout, CoverEffect, FieldVisibility, Page, Vis} from "../../model/erupt.model";
 import {NzImageService} from "ng-zorro-antd/image";
 import {UiBuildService} from "../../service/ui-build.service";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {SelectMode} from "../../model/erupt.enum";
 
 @Component({
@@ -49,6 +49,11 @@ export class CardComponent implements OnInit, OnChanges {
             this.selectedKeys.clear();
             this.onSelectionChange.emit([]);
         }
+    }
+
+    clearSelection() {
+        this.selectedKeys.clear();
+        this.onSelectionChange.emit([]);
     }
 
     private get primaryKeyCol(): string {

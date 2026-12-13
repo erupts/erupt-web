@@ -1,0 +1,186 @@
+// The look of a table of rows, shared by the page's table and the sub-tables of a form (which
+// open in an overlay, outside the page's own styles): the frame, the lines, the quiet head, the
+// compact row and the buttons of a row. Mixed into an `st` selector.
+.erupt-st-look() {
+    .ant-table {
+        border-color: var(--ant-border-color-split);
+
+        .ant-table-container {
+            border: 1px solid var(--ant-border-color-split);
+        }
+
+        //.ant-table-cell, th, td {
+        //    border-color: var(--ant-border-color-split) !important;
+        //}
+    }
+
+    // The table reads as the sheet does (erupt-row-grid, which states its own): lines that
+    // can be seen but stay fainter than the frame, and a quiet head ruled off from the rows.
+    &:not(erupt-row-grid st) .ant-table {
+        --tc-line: color-mix(in srgb, var(--ant-border-color-split) 55%, var(--erupt-bg-container, #fff));
+
+        // (as weighty as ant's own rules for the lines of a bordered table, which are long)
+        .ant-table-thead > tr > th,
+        .ant-table-tbody > tr > td {
+            border-color: var(--tc-line) !important;
+        }
+
+        .ant-table-thead > tr > th {
+            font-weight: 400;
+            color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.65));
+            border-bottom-color: var(--ant-border-color-split) !important;
+        }
+
+        // the frame is the table's edge: the outermost cells draw no second line along it
+        .ant-table-thead > tr > th:last-child,
+        .ant-table-thead > tr > th:has(+ .ant-table-cell-scrollbar),
+        .ant-table-tbody > tr > td:last-child {
+            border-right: 0 !important;
+        }
+
+        .ant-table-tbody > tr:last-child > td {
+            border-bottom: 0 !important;
+        }
+
+        // The column of checkboxes shows the number of the row, as the sheet does (st hands it
+        // over as data-no); the checkbox takes its place while the row is pointed at or checked.
+        // Where nothing can point (touch), the checkbox stays.
+        @media (hover: hover) {
+            .ant-table-tbody > tr > td[data-no] {
+                color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+
+                > .st__no {
+                    display: inline;
+                }
+
+                > st-td {
+                    display: none;
+                }
+            }
+
+            .ant-table-tbody > tr:hover > td[data-no],
+            .ant-table-tbody > tr > td[data-no]:has(.ant-checkbox-checked) {
+                > .st__no {
+                    display: none;
+                }
+
+                > st-td {
+                    display: block;
+                }
+            }
+        }
+
+        // the buttons of a row are set apart by room alone, as in the sheet: the table has lines enough
+        td.erupt-ops {
+            // (a button is as wide as its icon, with no room of a blank beside it)
+            .st__btn-text {
+                display: inline-flex;
+                align-items: center;
+                vertical-align: middle;
+
+                // Font Awesome 7 draws every icon 1.25em wide; the column is sized for 1em icons as ant's are
+                .fa {
+                    width: 1em;
+                }
+            }
+
+            .ant-divider-vertical {
+                width: 0;
+                margin: 0 6px;
+                border: 0;
+            }
+        }
+
+        // A taller row shows more of what it holds, as a sheet of records does: two lines of
+        // text, then four, read from the top of the cell, and a picture as tall as those lines.
+        // Every row of a table is still one height (stated here; see .erupt-st-rows for the lines)
+        &.ant-table-middle {
+            .erupt-st-rows(2);
+        }
+
+        &:not(.ant-table-small):not(.ant-table-middle) {
+            .erupt-st-rows(4);
+        }
+
+        // the compact size is as close as the sheet: a row of text is 37px, a taller cell still has its room
+        &.ant-table-small {
+            .ant-table-thead > tr > th {
+                height: 36px;
+                padding: 0 12px;
+            }
+
+            .ant-table-tbody > tr > td {
+                height: 37px;
+                padding: 3px 12px;
+            }
+
+            .ant-table-tbody > tr > td.erupt-ops {
+                padding: 3px 14px;
+            }
+
+            // (a picture is no taller than a row of text and its padding)
+            .ant-table-tbody > tr > td.p-mini {
+                padding: 3px 12px !important;
+            }
+
+            .e-table-avatar {
+                display: block;
+                width: 28px;
+                height: 28px;
+                margin: 0 auto;
+            }
+        }
+    }
+}
+
+// A row of @lines lines of text (20px each, 8px of room above and below). The cell cannot cut
+// its own text after a line, so the box inside it does: st's wrapper, or the text of a cell
+// that can be edited in place. A table that wraps (`st__nowrap` off) keeps all of its text.
+.erupt-st-rows(@lines) {
+    @text: (@lines * 20px);
+    --erupt-row-img: @text;
+
+    .ant-table-tbody > tr > td {
+        height: (@text + 16px);
+        padding-top: 8px;
+        // (the line under the row is the cell's own: 1px of its height)
+        padding-bottom: 7px;
+        line-height: 20px;
+        vertical-align: top;
+    }
+
+    .e-table-avatar {
+        width: min(@text, 48px);
+        height: min(@text, 48px);
+    }
+
+    // (not the buttons of a row, nor the checkbox that trades places with the row's number)
+    .ant-table-tbody > tr > td:not(.erupt-ops):not([data-no]):is(.st__nowrap *) {
+        white-space: normal;
+
+        > st-td {
+            display: -webkit-box;
+            max-height: @text;
+            overflow: hidden;
+            word-break: break-word;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: @lines;
+        }
+
+        .erupt-cell {
+            align-items: flex-start;
+        }
+
+        .erupt-cell-text {
+            max-height: @text;
+            white-space: normal;
+            word-break: break-word;
+
+            &:not(.erupt-cell-tags):not(.e-progress) {
+                display: -webkit-box;
+                -webkit-box-orient: vertical;
+                -webkit-line-clamp: @lines;
+            }
+        }
+    }
+}

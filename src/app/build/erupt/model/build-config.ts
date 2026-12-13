@@ -1,4 +1,4 @@
-import {STPage, STReq, STRes} from "@delon/abc/st";
+import {STPage} from "@shared/component/st";
 
 export class BuildConfig {
     public static pi = "pageIndex";
@@ -7,7 +7,6 @@ export class BuildConfig {
 
 
     public stConfig = {
-        url: null,
         stPage: <STPage>{
             placement: "center",
             pageSizes: [10, 20, 30, 50, 100, 300, 500],
@@ -16,22 +15,6 @@ export class BuildConfig {
             total: true,
             toTop: false,
             front: false,
-        },
-        req: <STReq>{
-            params: {},
-            headers: {},
-            method: "POST",
-            allInBody: true,
-            reName: {
-                pi: BuildConfig.pi,
-                ps: BuildConfig.ps
-            }
-        },
-        multiSort: {
-            key: "sort",
-            separator: ",",
-            nameSeparator: " "
-        },
-        res: <STRes>{}
+        }
     };
 }

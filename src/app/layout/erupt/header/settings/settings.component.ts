@@ -16,6 +16,7 @@ import {
     WORKSPACE_FRAME_PRESETS,
     currentSkin,
     headerColorLocked,
+    skinForcesDark,
     resolveHeaderColor, resolveThemeColor,
     skinPresetColors,
     savedWorkspaceFrame,
@@ -25,7 +26,10 @@ import {
     switchSkin,
     toHexColor,
     WorkspaceFrame,
-    workspaceFrameGroups
+    workspaceFrameGroups,
+    applyPageFilter,
+    colorAssist,
+    setColorAssist
 } from "@shared/util/theme.util";
 
 @Component({
@@ -60,6 +64,11 @@ export class SettingsComponent implements OnInit {
     skin: Skin = currentSkin();
 
     // Brutalist / terminal own their bar: no header color picker there
+    // a dark-only skin (neon, terminal) has no light / dark choice
+    get forcesDark(): boolean {
+        return skinForcesDark(this.skin);
+    }
+
     get headerColorLocked(): boolean {
         return headerColorLocked(this.skin);
     }
@@ -182,6 +191,14 @@ export class SettingsComponent implements OnInit {
         window["eruptApplyDarkTheme"](dark);
     }
 
+    // color vision assist: "" | "protan" | "deutan" | "tritan"
+    colorAssist: string = colorAssist();
+
+    setColorAssist(value: string) {
+        this.colorAssist = value;
+        setColorAssist(value);
+    }
+
     toggleCompactTheme(value: boolean) {
         this.compactTheme = value;
         localStorage.setItem("compact-theme", String(value));
@@ -274,6 +291,7 @@ export class SettingsComponent implements OnInit {
         } else {
             document.documentElement.classList.remove("color-weak");
         }
+        applyPageFilter();
     }
 
     toggleColorGray(value: boolean) {
@@ -284,6 +302,7 @@ export class SettingsComponent implements OnInit {
         } else {
             document.documentElement.classList.remove("color-gray");
         }
+        applyPageFilter();
     }
 
     clear() {

@@ -137,7 +137,7 @@
                         <div #commandPie class="chart chart-pie"></div>
                         <div class="cmd-detail" *ngIf="selectedCmd">
                             <div class="cmd-detail-header">
-                                <span><i nz-icon nzType="info-circle" style="color:#1890ff;margin-right:6px"></i>{{'monitor.redis.cmd_detail' | translate}}</span>
+                                <span><i nz-icon nzType="info-circle" style="color:var(--ant-primary-color);margin-right:6px"></i>{{'monitor.redis.cmd_detail' | translate}}</span>
                                 <a (click)="clearCmdSelection()"><i nz-icon nzType="close"></i></a>
                             </div>
                             <nz-descriptions nzBordered [nzColumn]="3" nzSize="small">

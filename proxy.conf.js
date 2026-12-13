@@ -17,6 +17,10 @@ module.exports = {
     '/erupt-attachment': proxy,
     // Static assets referenced by AI-view generated pages, served from backend jars
     '/element-plus': proxy,
+    // static files a backend jar or the app's own public/ serves: the erupt-tpl UI kits, notice images
+    '/element': proxy,
+    '/ant-design': proxy,
+    '/notice': proxy,
     '/erupt-canvas-sdk.js': proxy,
     '/erupt-websocket': {
         ...proxy,

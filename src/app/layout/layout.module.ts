@@ -1,15 +1,9 @@
+import {FeedbackComponent} from "@shared/component/feedback/feedback.component";
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {RouterModule} from '@angular/router';
-import {GlobalFooterModule} from '@delon/abc/global-footer';
-import {HotkeyModule} from '@delon/abc/hotkey';
-import {NoticeIconModule} from '@delon/abc/notice-icon';
 import {AlainThemeModule} from '@delon/theme';
-import {LayoutDefaultModule} from '@delon/theme/layout-default';
-import {SettingDrawerModule} from '@delon/theme/setting-drawer';
-import {ThemeBtnModule} from '@delon/theme/theme-btn';
-import {NzAutocompleteModule} from 'ng-zorro-antd/auto-complete';
 import {NzAvatarModule} from 'ng-zorro-antd/avatar';
 import {NzBadgeModule} from 'ng-zorro-antd/badge';
 import {NzCardModule} from 'ng-zorro-antd/card';
@@ -45,6 +39,7 @@ import {HeaderRTLComponent} from "./erupt/header/components/rtl.component";
 import {MenuComponent} from './erupt/menu/menu.component';
 import {NzBreadCrumbModule} from "ng-zorro-antd/breadcrumb";
 import {LayoutEruptComponent} from "./erupt/erupt.component";
+import {AiFloatComponent} from "./erupt/component/ai-float/ai-float.component";
 import {NzWatermarkModule} from "ng-zorro-antd/watermark";
 import {NzSegmentedModule} from "ng-zorro-antd/segmented";
 import {NoticeComponent} from './erupt/component/notice/notice.component';
@@ -54,8 +49,10 @@ import {NzSpaceComponent, NzSpaceItemDirective} from "ng-zorro-antd/space";
 import {NzTooltipDirective} from "ng-zorro-antd/tooltip";
 import {A11yModule} from "@angular/cdk/a11y";
 import {LockScreenComponent} from "./erupt/component/lock-screen/lock-screen.component";
+import {ReloginComponent} from "./erupt/component/relogin/relogin.component";
+import {ReloginService} from "@shared/service/relogin.service";
 
-const COMPONENTS = [LayoutEruptComponent, LayoutBlankComponent, LockScreenComponent];
+const COMPONENTS = [LayoutEruptComponent, LayoutBlankComponent, LockScreenComponent, ReloginComponent, AiFloatComponent, FeedbackComponent];
 
 const HEADER_COMPONENTS = [
     HeaderSearchComponent,
@@ -80,15 +77,8 @@ const PASSPORT = [LayoutPassportComponent];
         FormsModule,
         RouterModule,
         AlainThemeModule.forChild(),
-        ThemeBtnModule,
-        SettingDrawerModule,
-        LayoutDefaultModule,
-        NoticeIconModule,
-        HotkeyModule,
-        GlobalFooterModule,
         NzDropDownModule,
         NzInputModule,
-        NzAutocompleteModule,
         NzGridModule,
         NzFormModule,
         NzSpinModule,
@@ -117,4 +107,9 @@ const PASSPORT = [LayoutPassportComponent];
     exports: [...COMPONENTS, ...PASSPORT]
 })
 export class LayoutModule {
+
+    constructor(relogin: ReloginService) {
+        relogin.component = ReloginComponent;
+    }
+
 }

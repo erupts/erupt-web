@@ -15,6 +15,8 @@ import {
 import {FlowTurn} from "@flow/model/flow-instance.model";
 import {UpmsDataService} from "@flow/service/upms-data.service";
 import {I18NService} from "@core";
+import {approvalFacts, reviewerLabels} from "@flow/util/node-summary";
+import {UpmsData} from "../../../erupt/model/upms.model";
 
 @Component({
     standalone: false,
@@ -53,6 +55,16 @@ export class ApprovalNodeComponent extends ANode implements OnInit {
         }
     }
 
+    // who the card names, and how the node is decided
+    get reviewers(): string[] {
+        return reviewerLabels(this.approveNode.reviewUserModes, this.upmsDataService?.upmsData ?? new UpmsData(),
+            key => this.i18n.fanyi(key), this.flowRule);
+    }
+
+    get facts(): string[] {
+        return approvalFacts(this.approveNode, key => this.i18n.fanyi(key));
+    }
+
     addReviewUsers() {
         this.approveNode.reviewUserModes.push({
             mode: ReviewMode.SPECIFIED_USER,
@@ -81,6 +93,10 @@ export class ApprovalNodeComponent extends ANode implements OnInit {
 
     override name(): string {
         return I18NService.instance?.fanyi('flow.node.approver_label');
+    }
+
+    override icon(): string {
+        return "audit";
     }
 
     override color(): string {

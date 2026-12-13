@@ -10,6 +10,7 @@ import {
     currentSkin,
     resolveThemeColor,
     Skin,
+    skinForcesDark,
     SkinOption,
     SKINS,
     skinPresetColors,
@@ -47,6 +48,8 @@ export class LockScreenComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Reflects the class index.html applied before bootstrap
     darkTheme: boolean = document.documentElement.classList.contains("dark");
+
+    readonly skinForcesDark = skinForcesDark;
 
     // Theme color is branding: hidden when the site config locks the appearance
     readonly appearanceCustomizable: boolean = WindowModel.appearanceCustomizable();
@@ -88,6 +91,8 @@ export class LockScreenComponent implements OnInit, AfterViewInit, OnDestroy {
     // The theme color follows the skin's own slot (entering brutalist brings its pastel)
     setSkin(value: Skin): void {
         this.skin = value;
+        // a dark-only skin turns the page dark, leaving it restores the saved choice
+        setTimeout(() => this.darkTheme = document.documentElement.classList.contains("dark"));
         this.themeColor = switchSkin(this.nzConfigService, value);
     }
 

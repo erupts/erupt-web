@@ -28,10 +28,12 @@
         <span class="lp-side-brand-name">{{title}}</span>
       </div>
       <div class="lp-side-nav-actions">
+        @if (!skinForcesDark(skin)) {
         <a class="lp-nav-btn" (click)="toggleDarkTheme()" style="cursor:pointer"
            nz-tooltip [nzTooltipTitle]="'setting.dark' | translate" nzTooltipPlacement="bottom">
           <i nz-icon [nzType]="darkTheme ? 'sun' : 'moon'" nzTheme="outline"></i>
         </a>
+        }
         <!-- skin and theme color are branding: hidden when the site config locks the appearance -->
         @if (appearanceCustomizable) {
         <a class="lp-nav-btn" style="cursor:pointer"
@@ -116,17 +118,50 @@
           </div>
         }
         <div class="lp-card__form">
+          <!-- site notices: a strip across the top of the form pane, so every layout carries them
+               at the form's own width (wide splits the card, cover docks it, wallpaper frosts it) -->
+          @if (maintenance) {
+            <div class="lp-banner lp-banner--warning" role="alert">
+              <i nz-icon nzType="tool" nzTheme="outline"></i>
+              <span>{{ maintenance }}</span>
+            </div>
+          }
+          @if (loginNotice) {
+            <div class="lp-banner lp-banner--info" role="status">
+              <i nz-icon nzType="notification" nzTheme="outline"></i>
+              <span>{{ loginNotice }}</span>
+            </div>
+          }
           <router-outlet></router-outlet>
         </div>
       </div>
     </main>
 
+    @if (siteLinks.length) {
+      <p class="lp-copyright" style="padding-bottom:8px">
+        @for (link of siteLinks; track link.url; let last = $last) {
+          <!-- no app frame before sign-in: a link set to open inside the app opens in this window -->
+          <a [href]="link.url" [attr.target]="link.openWay === 'blank' || !link.openWay ? '_blank' : null"
+             [attr.rel]="link.openWay === 'blank' || !link.openWay ? 'noopener noreferrer' : null">
+            @if (link.icon) {
+              <i class="fa {{link.icon}}"></i>&nbsp;
+            }
+            {{ link.name }}</a>
+          @if (!last) {
+            <span>&nbsp;·&nbsp;</span>
+          }
+        }
+      </p>
+    }
+
     @if (copyright) {
       <p class="lp-copyright">
-        @if (copyrightTxt) {
+        @if (footerText) {
+          <span>{{ footerText }}</span>
+        } @else if (copyrightTxt) {
           <span [innerHTML]="copyrightTxt"></span>
         }
-        @if (!copyrightTxt) {
+        @if (!footerText && !copyrightTxt) {
           &copy; 2018 – {{nowYear}}&nbsp;
           <a href="https://www.erupt.xyz" target="_blank">Erupt Engine</a>
         }

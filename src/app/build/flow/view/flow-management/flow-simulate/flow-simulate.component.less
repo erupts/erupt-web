@@ -1,0 +1,162 @@
+@import (reference) "../../../style/approval.less";
+
+:host {
+    display: block;
+    height: 100%;
+}
+
+.simulate {
+    display: flex;
+    height: 100%;
+    background: @surface;
+}
+
+// each pane scrolls on its own: nothing may grow past the drawer and make its body scroll as one
+.pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+
+    & + .pane {
+        border-left: 1px solid @line;
+    }
+
+    .body {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 16px;
+    }
+}
+
+.input {
+    flex: none;
+    width: 380px;
+
+    .field {
+        margin: 16px 0;
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            color: @ink-2;
+            font-size: 13px;
+        }
+
+        nz-select {
+            width: 100%;
+        }
+    }
+
+    .foot {
+        padding: 10px 16px;
+        border-top: 1px solid @line;
+        text-align: right;
+    }
+}
+
+.canvas {
+    position: relative;
+    flex: 1;
+    background: var(--erupt-bg-layout, #f5f5f5);
+
+    erupt-flow {
+        display: block;
+        flex: 1;
+        min-height: 0;
+    }
+
+    // The canvas pins its legend and zoom tools to the window's corner, which here is the form's. Pin them
+    // to this pane instead; in fullscreen the canvas covers the window again and keeps its own placement
+    ::ng-deep .flow:not(.fullscreen) {
+        position: static;
+
+        .operation {
+            position: absolute;
+        }
+    }
+}
+
+.steps {
+    flex: none;
+    width: 300px;
+
+    .outcome {
+        --tone: @{ink-3};
+        height: @head;
+        padding: 0 16px;
+        border-bottom: 1px solid @line;
+        color: var(--tone);
+        font-weight: 500;
+        line-height: @head;
+
+        &[data-status="FINISH"] {
+            --tone: var(--ant-success-color, #52c41a);
+        }
+
+        &[data-status="TERMINATED"] {
+            --tone: var(--ant-error-color, #ff4d4f);
+        }
+
+        &[data-status="PENDING"] {
+            --tone: var(--ant-warning-color, #faad14);
+        }
+    }
+}
+
+// one step per node the run reached, on a rail whose dot takes the color of the node's turn
+.step {
+    --tone: var(--ant-success-color, #52c41a);
+    position: relative;
+    padding: 0 0 16px 18px;
+    border-left: 1px solid @line;
+    font-size: 13px;
+
+    &:last-child {
+        border-left-color: transparent;
+    }
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 5px;
+        left: -4px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--tone);
+    }
+
+    &[data-turn="WAIT_API_TRIGGER"] {
+        --tone: @{accent};
+    }
+
+    &[data-turn="WAIT"] {
+        --tone: var(--ant-warning-color, #faad14);
+    }
+
+    &[data-turn="ERROR"] {
+        --tone: var(--ant-error-color, #ff4d4f);
+    }
+
+    .name {
+        color: @ink;
+    }
+
+    .users {
+        margin-top: 6px;
+    }
+
+    .message {
+        margin-top: 4px;
+        color: @ink-3;
+        font-size: 12px;
+    }
+
+    &[data-turn="ERROR"] .message,
+    &[data-turn="WAIT"] .message {
+        color: var(--tone);
+    }
+}

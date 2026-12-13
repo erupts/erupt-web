@@ -11,9 +11,10 @@ import {Status} from "../../model/erupt-api.model";
 import {EditType, Scene, SelectMode} from "../../model/erupt.enum";
 import {UiBuildService} from "../../service/ui-build.service";
 import {I18NService} from "@core";
-import {STChange, STColumn, STColumnButton, STComponent} from "@delon/abc/st";
+import {STChange, STColumn, STColumnButton, STComponent} from "@shared/component/st";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzModalService} from "ng-zorro-antd/modal";
+import {gridFields} from "../../util/sub-row.util";
 
 
 @Component({
@@ -41,21 +42,22 @@ export class TabTableComponent implements OnInit, OnChanges {
     // menu-bound ancestor erupt: set when this tab is nested inside another sub-form (e.g. MULTI_FORM)
     @Input() eruptParentName: string;
 
-    clientWidth = document.body.clientWidth;
+    @Input() trail: string[];
 
-    // false for one tick to rebuild the table: crossing the breakpoint swaps scroll.x, and nz-table
-    // would keep the column widths it measured in the other layout (see TableComponent)
-    stAlive = true;
+    clientWidth = document.body.clientWidth;
 
     @HostListener("window:resize")
     onWindowResize() {
-        const wide = this.clientWidth > 768;
         this.clientWidth = document.body.clientWidth;
-        if (wide !== this.clientWidth > 768) {
-            this.stAlive = false;
-            setTimeout(() => this.stAlive = true);
-        }
     }
+
+    // rows are typed straight into the table (TabGridComponent) unless the sub model holds a
+    // field only a whole form can draw, which keeps the modal per row
+    get grid(): boolean {
+        return !this.onlyRead && this.mode == "add" && this.gridCapable;
+    }
+
+    private gridCapable: boolean;
 
     column: STColumn[];
 
@@ -79,6 +81,8 @@ export class TabTableComponent implements OnInit, OnChanges {
     }
 
     ngOnInit() {
+        // a field no cell holds (a nested sub-table, ...) is edited in the row's dialog
+        this.gridCapable = gridFields(this.tabErupt.eruptBuildModel.eruptModel, false).cells.length > 0;
         this.stConfig.stPage.front = true;
         let tabEdit = this.tabErupt.eruptFieldModel.eruptFieldJson.edit;
         if (tabEdit.$value) {
@@ -157,6 +161,7 @@ export class TabTableComponent implements OnInit, OnChanges {
                     twoToneColor: "#f00"
                 },
                 type: "del",
+                pop: this.i18n.fanyi("table.delete.hint"),
                 click: (record, modal, comp: STComponent) => {
                     let $value = this.tabErupt.eruptFieldModel.eruptFieldJson.edit.$value;
                     for (let i in <any[]>$value) {

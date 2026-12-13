@@ -2,22 +2,25 @@ import {ScopeStore} from "@shared/service/scope.service";
 import {Inject, Injectable} from "@angular/core";
 import {_HttpClient} from "@delon/theme";
 import {HttpResponse} from "@angular/common/http";
-import {Observable} from "rxjs";
+import {Observable, of} from "rxjs";
+import {catchError, map} from "rxjs/operators";
 import {Announcement, LoginModel, MfaStatus, NoticeChannel, NoticeMessageDetail, NoticeScene, SsoProvider, TenantInfo, Userinfo} from "../model/user.model";
 import {DA_SERVICE_TOKEN, ITokenService} from "@delon/auth";
 import {WindowModel} from "@shared/model/window.model";
 import {MenuVo} from "@shared/model/erupt-menu";
 import {I18NService} from "@core";
 import {downloadFile} from "@shared/util/erupt.util";
-import {RestPath} from "../../build/erupt/model/erupt.enum";
+import {RestPath, Scene} from "../../build/erupt/model/erupt.enum";
 import {VL} from "../../build/erupt/model/erupt-field.model";
 import {Checkbox, DrillInput, Page, Row, Tree} from "../../build/erupt/model/erupt.model";
 import {EruptApiModel} from "../../build/erupt/model/erupt-api.model";
 import {EruptBuildModel} from "../../build/erupt/model/erupt-build.model";
-import {EruptAppData} from "@shared/model/erupt-app.model";
+import {EruptAppData, EruptAppModel} from "@shared/model/erupt-app.model";
 import {R, SimplePage} from "@shared/model/api.model";
 import {MentionUser, RecordComment} from "../../build/erupt/model/record-comment.model";
+import {FeedbackEntry, FeedbackInput} from "@shared/component/feedback/feedback.util";
 import {RecordRevision} from "../../build/erupt/model/record-revision.model";
+import {TableView, TableViewInput} from "../../build/erupt/model/table-view.model";
 import {NoticeStatus} from "@shared/model/notice.model";
 
 export interface TableFormat {
@@ -42,6 +45,15 @@ export class DataService {
                 private i18n: I18NService,
                 @Inject(DA_SERVICE_TOKEN) private tokenService: ITokenService) {
         DataService.tokenService = this.tokenService;
+    }
+
+    // Whether the site settings in force for the current session differ from the ones this page
+    // booted with: a tenant's own settings only become known once its user signed in.
+    siteSettingsChanged(): Observable<boolean> {
+        return this._http.get<EruptAppModel>(RestPath.eruptApp).pipe(
+            map(app => JSON.stringify(app?.site ?? null) !== WindowModel.siteDelivered),
+            catchError(() => of(false))
+        );
     }
 
     static postExcelFile(url: string, params?: any) { //params are the parameters required for the POST request, url is the request URL
@@ -169,9 +181,9 @@ export class DataService {
             + DataService.scopeParam();
     }
 
-    // A tpl page is a plain URL, so it cannot send the erupt-scope header: the same value rides as
-    // _scope, encoded once more since the servlet decodes a parameter before the server reads it
-    private static scopeParam(): string {
+    // A tpl page or an EventSource is a plain URL, so it cannot send the erupt-scope header: the same value
+    // rides as _scope, encoded once more since the servlet decodes a parameter before the server reads it
+    static scopeParam(): string {
         const scope = ScopeStore.header();
         return scope ? "&_scope=" + encodeURIComponent(scope) : "";
     }
@@ -205,8 +217,20 @@ export class DataService {
     }
 
     //get data by id
-    queryEruptDataById(eruptName: string, id: any): Observable<any> {
-        return this._http.get<any>(RestPath.data + "/" + eruptName + "/" + id, null, {
+    // several records in one call, in the order asked for; one the server no longer has may be left out
+    queryEruptDataByIds(eruptName: string, ids: any[]): Observable<any[]> {
+        return this._http.post(RestPath.data + "/batch/" + eruptName, ids, null, {
+            observe: "body",
+            headers: {
+                erupt: eruptName
+            }
+        });
+    }
+
+    // edit: the record is opened by an edit form, which shows no more of a field than the user's
+    // field permissions let an edit see (a value masked on edit comes back masked)
+    queryEruptDataById(eruptName: string, id: any, edit: boolean = false): Observable<any> {
+        return this._http.get<any>(RestPath.data + "/" + eruptName + "/" + id, edit ? {scene: Scene.EDIT} : null, {
             observe: "body",
             headers: {
                 erupt: eruptName
@@ -421,15 +445,14 @@ export class DataService {
         });
     }
 
-    onChange(erupt: string, field: string, data: any) {
+    // eruptParent: the model the form sits in, for the rows of a sub-table (the user reaches them through it)
+    onChange(erupt: string, field: string, data: any, eruptParent?: string) {
         return this._http.post<R<{
             formData: Record<string, any>,
             editExpr: Record<string, string>
         }>>(RestPath.erupt + "/data/onchange/" + erupt + "/" + field, data, null, {
             observe: "body",
-            headers: {
-                erupt: erupt
-            }
+            headers: eruptParent ? {erupt: erupt, eruptParent: eruptParent} : {erupt: erupt}
         });
     }
 
@@ -445,11 +468,12 @@ export class DataService {
     }
 
     //update data
-    updateEruptData(eruptName: string, data: object): Observable<any> {
+    updateEruptData(eruptName: string, data: object, headers?: object): Observable<any> {
         return this._http.post<EruptApiModel>(RestPath.dataModify + "/" + eruptName + "/update", data, null, {
             observe: null,
             headers: {
-                erupt: eruptName
+                erupt: eruptName,
+                ...headers
             }
         });
     }
@@ -488,15 +512,50 @@ export class DataService {
         });
     }
 
+    // the current user's changes to a flow-bound model still waiting for approval (an insert has no row yet)
+    flowPendingChanges(eruptName: string): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/instance/pending-changes", {erupt: eruptName});
+    }
+
+    // whether the model runs through flows for the current tenant, and the table operations its flows serve
+    flowModel(eruptName: string): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/instance/model-flow", {erupt: eruptName});
+    }
+
+    // the approvals concerning one row, latest first
+    flowRecordFlows(eruptName: string, id: any): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/instance/record-flows", {erupt: eruptName, id});
+    }
+
+    // what the flow buttons of the listed records show, keyed by record id; records no approval concerns are absent
+    flowMarks(eruptName: string, ids: string[]): Observable<EruptApiModel> {
+        return this._http.post(RestPath.erupt + "/flow/instance/marks", ids, {erupt: eruptName});
+    }
+
+    // the flows the current user may send an add / edit / delete of the model through (none: no approval)
+    flowCandidates(eruptName: string, action: "ADD" | "EDIT" | "DELETE"): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/instance/candidate-flows", {erupt: eruptName, action});
+    }
+
+    // a flow's nodes whose people the initiator picks, and whom each may be given
+    flowSelfSelectNodes(flowId: number): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/self-select-nodes", {flowId});
+    }
+
+    flowSelfSelectNodeUsers(flowId: number, nodeId: string): Observable<EruptApiModel> {
+        return this._http.get(RestPath.erupt + "/flow/self-select-node/users", {flowId, nodeId});
+    }
+
     //delete data
-    deleteEruptData(eruptName: string, id): Observable<EruptApiModel> {
-        return this.deleteEruptDataList(eruptName, [id]);
+    deleteEruptData(eruptName: string, id, headers?: object): Observable<EruptApiModel> {
+        return this.deleteEruptDataList(eruptName, [id], headers);
     }
 
     //batch delete data
-    deleteEruptDataList(eruptName: string, ids: any[]): Observable<EruptApiModel> {
+    deleteEruptDataList(eruptName: string, ids: any[], headers?: object): Observable<EruptApiModel> {
         return this._http.post(RestPath.dataModify + "/" + eruptName + "/delete", ids, null, {
             headers: {
+                ...headers,
                 erupt: eruptName
             }
         });
@@ -776,6 +835,24 @@ export class DataService {
         return this._http.get<R<VL[]>>(RestPath.erupt + "/print/vars");
     }
 
+    // ---------- feedback on the page (erupt-feedback module) ----------
+
+    feedbackAdd(entry: FeedbackInput) {
+        return this._http.post<R<FeedbackEntry>>(RestPath.feedback, entry, null, {observe: "body"});
+    }
+
+    feedbackMine() {
+        return this._http.get<R<FeedbackEntry[]>>(RestPath.feedback + "/mine", null, {observe: "body"});
+    }
+
+    feedbackGet(id: number | string) {
+        return this._http.get<R<FeedbackEntry>>(RestPath.feedback + "/" + encodeURIComponent(id), null, {observe: "body"});
+    }
+
+    feedbackDelete(id: number) {
+        return this._http.delete<R<void>>(RestPath.feedback + "/" + id, null, {observe: "body"});
+    }
+
     // ---------- record comments (erupt-comment module) ----------
 
     commentList(eruptName: string, id: any) {
@@ -808,6 +885,31 @@ export class DataService {
 
     commentDelete(eruptName: string, id: any, commentId: number) {
         return this._http.delete<R<void>>(RestPath.comment + "/" + eruptName + "/" + encodeURIComponent(id) + "/" + commentId, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    // ---------- saved table views (erupt-upms) ----------
+
+    tableViews(eruptName: string) {
+        return this._http.get<R<TableView[]>>(RestPath.tableView + "/" + eruptName, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    tableViewAdd(eruptName: string, input: TableViewInput) {
+        return this._http.post<R<TableView>>(RestPath.tableView + "/" + eruptName, input, null, {
+            observe: "body", headers: {erupt: eruptName}
+        });
+    }
+
+    tableViewUpdate(eruptName: string, id: number | string, input: TableViewInput) {
+        return this._http.put(RestPath.tableView + "/" + eruptName + "/" + id, input, null,
+            {headers: {erupt: eruptName}}) as Observable<R<TableView>>;
+    }
+
+    tableViewDelete(eruptName: string, id: number | string) {
+        return this._http.delete<R<void>>(RestPath.tableView + "/" + eruptName + "/" + id, null, {
             observe: "body", headers: {erupt: eruptName}
         });
     }

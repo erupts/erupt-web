@@ -3,15 +3,43 @@ import {EruptModel, Tree} from "../model/erupt.model";
 import {BoolEnum, DateEnum, EditType} from "../model/erupt.enum";
 import {deepCopy} from "@delon/util";
 import {Injectable} from "@angular/core";
+import {forkJoin, Observable, of} from "rxjs";
+import {catchError, map} from "rxjs/operators";
 import {EruptBuildModel} from "../model/erupt-build.model";
 import {DataService} from "@shared/service/data.service";
 import {DatePipe} from "@angular/common";
-import moment from 'moment';
+import {parseDate, WEEK_DATE_FNS, WEEK_DATE_PIPE} from "@shared/util/date.util";
 import {QueryCondition, QueryExpression} from "../model/erupt.vo";
 import {isNotNull} from "@shared/util/erupt.util";
 import {NzUploadFile} from "ng-zorro-antd/upload";
 import {NzTreeNodeOptions} from "ng-zorro-antd/core/tree";
 import {I18NService} from "@core";
+import {SubRow} from "../util/sub-row.util";
+
+// Collection types a TAGS field may be bound to besides an array (String[] reports as "String[]")
+const PLURAL_TYPES = ['List', 'Set', 'Collection', 'ArrayList', 'LinkedList', 'HashSet', 'LinkedHashSet', 'TreeSet'];
+
+// A TAGS field bound to String[] / List<String> / Set<String> travels as a JSON array, not a joined string
+export function isPluralField(field: EruptFieldModel): boolean {
+    const type = field.fieldReturnName;
+    return !!type && (type.endsWith('[]') || PLURAL_TYPES.includes(type));
+}
+
+// Tags out of a stored value: an array as is, else split by the separator, or a JSON array when it is "[]"
+export function parseTags(raw: any, sep: string): string[] {
+    if (raw === null || raw === undefined || raw === '') return [];
+    if (Array.isArray(raw)) return raw.map(String);
+    const text = String(raw);
+    if (sep === '[]') {
+        try {
+            const parsed = JSON.parse(text);
+            return Array.isArray(parsed) ? parsed.map(String) : [text];
+        } catch {
+            return [text];
+        }
+    }
+    return text.split(sep);
+}
 
 @Injectable()
 export class DataHandlerService {
@@ -145,6 +173,72 @@ export class DataHandlerService {
             });
         }
         return queryCondition;
+    }
+
+    // Values for a new record, taken from the equals conditions of fields marked @Search(fillAdd = true)
+    searchFillValues(searchErupt: EruptModel): object {
+        if (!searchErupt) return {};
+        const fillFields = new Set(searchErupt.eruptFieldModels
+            .filter(f => f.eruptFieldJson.edit?.search?.fillAdd)
+            .map(f => f.fieldName));
+        const values = {};
+        for (const c of this.buildSearchConditions(searchErupt)) {
+            if (fillFields.has(c.key) && c.expression === QueryExpression.EQ) values[c.key] = c.value;
+        }
+        return values;
+    }
+
+    /**
+     * What the search form holds, as plain data a URL can carry: per field its value (v), display
+     * value (vv), range bounds (l, r) and operator (o). Null when nothing is filled in.
+     */
+    searchState(eruptModel: EruptModel): { [field: string]: any } | null {
+        const filled = (v: any) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
+        const state: { [field: string]: any } = {};
+        for (const field of eruptModel.eruptFieldModels) {
+            const edit = field.eruptFieldJson.edit;
+            if (!edit?.search?.value) continue;
+            const one: any = {};
+            if (filled(edit.$value)) one.v = this.slimReference(edit, edit.$value);
+            if (filled(edit.$viewValue) && typeof edit.$viewValue !== 'object') one.vv = edit.$viewValue;
+            if (edit.$l_val != null) one.l = edit.$l_val;
+            if (edit.$r_val != null) one.r = edit.$r_val;
+            const noValue = edit.$operator === QueryExpression.NULL || edit.$operator === QueryExpression.NOT_NULL;
+            if (!Object.keys(one).length && !noValue) continue;
+            // the operator travels with the value: the reader's own default may differ
+            if (edit.$operator) one.o = edit.$operator;
+            state[field.fieldName] = one;
+        }
+        return Object.keys(state).length ? state : null;
+    }
+
+    // A picked reference is the whole row; the search only needs its id and label
+    private slimReference(edit: Edit, value: any): any {
+        const keys = edit.type === EditType.REFERENCE_TABLE ? [edit.referenceTableType.id, edit.referenceTableType.label]
+            : edit.type === EditType.REFERENCE_TREE ? ['id', 'label'] : null;
+        if (!keys) return value;
+        const slim = (v: any) => v && typeof v === 'object' ? Object.fromEntries(keys.map(k => [k, v[k]])) : v;
+        return Array.isArray(value) ? value.map(slim) : slim(value);
+    }
+
+    /** Fills the search form from {@link searchState}; fields the model does not search are ignored. */
+    applySearchState(eruptModel: EruptModel, state: { [field: string]: any }): boolean {
+        let applied = false;
+        // a date went into the URL as an ISO string, the pickers hold Date objects
+        const date = (v: any) => typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v) : v;
+        for (const field of eruptModel.eruptFieldModels) {
+            const edit = field.eruptFieldJson.edit;
+            const one = state?.[field.fieldName];
+            if (!edit?.search?.value || !one || typeof one !== 'object') continue;
+            const revive = (v: any) => edit.type !== EditType.DATE ? v : Array.isArray(v) ? v.map(date) : date(v);
+            if (one.v !== undefined) edit.$value = revive(one.v);
+            if (one.vv !== undefined) edit.$viewValue = one.vv;
+            if (one.l !== undefined) edit.$l_val = revive(one.l);
+            if (one.r !== undefined) edit.$r_val = revive(one.r);
+            if (one.o && Object.values(QueryExpression).includes(one.o)) edit.$operator = one.o;
+            applied = true;
+        }
+        return applied;
     }
 
     buildSearchConditions(eruptModel: EruptModel): QueryCondition[] {
@@ -317,7 +411,7 @@ export class DataHandlerService {
                 format = "yyyy-MM";
                 break;
             case DateEnum.WEEK:
-                format = "yyyy-ww";
+                format = WEEK_DATE_PIPE;
                 break;
             case DateEnum.YEAR:
                 format = "yyyy";
@@ -358,9 +452,10 @@ export class DataHandlerService {
                         break;
                     case EditType.TAGS:
                         if (edit.$value || edit.$value === 0) {
-                            let val = edit.tagsType.joinSeparator === '[]'
-                                ? JSON.stringify(edit.$value)
-                                : (<string[]>edit.$value).join(edit.tagsType.joinSeparator);
+                            let val = isPluralField(field) ? edit.$value
+                                : edit.tagsType.joinSeparator === '[]'
+                                    ? JSON.stringify(edit.$value)
+                                    : (<string[]>edit.$value).join(edit.tagsType.joinSeparator);
                             if (val) {
                                 eruptData[field.fieldName] = val;
                             }
@@ -428,8 +523,17 @@ export class DataHandlerService {
                         }
                         break;
                     case EditType.TAB_TABLE_ADD:
-                        if (edit.$value) {
-                            if (typeof edit.$value === "object") {
+                    case EditType.MULTI_FORM:
+                        // rows under edit live in $tempValue, each with a build model of its own;
+                        // $value is the row list loaded at init
+                        if (edit.$tempValue) {
+                            if (!eruptBuildModel.tabErupts) {
+                                return;
+                            }
+                            let pkCol = eruptBuildModel.tabErupts[field.fieldName].eruptModel.eruptJson.primaryKeyCol;
+                            eruptData[field.fieldName] = (<SubRow[]>edit.$tempValue).map(row => this.subRowToObject(row, pkCol));
+                        } else if (edit.$value) {
+                            if (edit.type == EditType.TAB_TABLE_ADD && typeof edit.$value === "object") {
                                 if (!eruptBuildModel.tabErupts) {
                                     return;
                                 }
@@ -440,23 +544,6 @@ export class DataHandlerService {
                             } else {
                                 eruptData[field.fieldName] = edit.$value;
                             }
-                        }
-                        break;
-                    case EditType.MULTI_FORM:
-                        if (edit.$tempValue) {
-                            if (!eruptBuildModel.tabErupts) {
-                                return;
-                            }
-                            let pkCol = eruptBuildModel.tabErupts[field.fieldName].eruptModel.eruptJson.primaryKeyCol;
-                            eruptData[field.fieldName] = (<any[]>edit.$tempValue).map(block => {
-                                let obj = this.eruptValueToObject(block.build);
-                                if (obj[pkCol] == null) {
-                                    obj[pkCol] = block.pk;
-                                }
-                                return obj;
-                            });
-                        } else if (edit.$value) {
-                            eruptData[field.fieldName] = edit.$value;
                         }
                         break;
                     case EditType.ATTACHMENT:
@@ -495,6 +582,13 @@ export class DataHandlerService {
                 }
             }
         });
+        // a field drawn with another control than it is declared with (retype) still stores text
+        eruptBuildModel.eruptModel.eruptFieldModels.forEach(field => {
+            const edit = field.eruptFieldJson.edit, value = eruptData[field.fieldName];
+            if (edit?.$baseType && edit.$baseType !== edit.type && isNotNull(value) && typeof value !== "string") {
+                eruptData[field.fieldName] = typeof value === "object" ? JSON.stringify(value) : String(value);
+            }
+        });
         if (eruptBuildModel.combineErupts) {
             for (let key in eruptBuildModel.combineErupts) {
                 eruptData[key] = this.eruptValueToObject({
@@ -503,6 +597,80 @@ export class DataHandlerService {
             }
         }
         return eruptData;
+    }
+
+    /**
+     * A record just read (or a form opened on values of its own) has not been through the onchange
+     * handlers yet: what they make of the form by its values (a hint, the control of a field that
+     * follows another) is asked for once, and nothing of the record is filled in or emptied by it.
+     * Whoever holds the form asks (`ask`); a form that changed hands meanwhile is told so by
+     * `still`, and is left as it is. Emits once every handler has answered.
+     */
+    settle(build: EruptBuildModel, ask: (field: string, form: any) => Observable<{ data?: { editExpr?: Record<string, string> } }>,
+           still: () => boolean = () => true): Observable<void> {
+        const form = this.eruptValueToObject(build);
+        const asks = build.eruptModel.eruptFieldModels.filter(model => {
+            const edit = model.eruptFieldJson.edit;
+            return edit?.onchange && edit.onchange != "OnChange" && isNotNull(form[model.fieldName]) && form[model.fieldName] !== "";
+        }).map(model => ask(model.fieldName, form).pipe(catchError(() => of(null))));
+        return asks.length ? forkJoin(asks).pipe(map(answers => {
+            if (still()) answers.forEach(res => this.applyEditExpr(build.eruptModel, res?.data?.editExpr, form));
+        })) : of(undefined);
+    }
+
+    /**
+     * What an onchange handler makes of the fields' @Edit (editExpr: field -> statements over
+     * `edit`). A field given another control loses the value of the old one; `record`, the values
+     * the form was read with, is shown in the new control instead (settle).
+     */
+    applyEditExpr(eruptModel: EruptModel, editExpr: Record<string, string>, record?: any) {
+        for (const k of Object.keys(editExpr || {})) {
+            const field = eruptModel.eruptFieldModelMap.get(k);
+            if (field) {
+                const edit = field.eruptFieldJson.edit, type = edit.type;
+                new Function("edit", editExpr[k])(edit);
+                if (edit.type !== type) this.retype(field, type, record?.[k]);
+            }
+        }
+    }
+
+    // a field of the form is drawn with another control than the model declares (retype)
+    retyped(build: EruptBuildModel): boolean {
+        return build.eruptModel.eruptFieldModels.some(({eruptFieldJson: {edit}}) => !!edit?.$baseType && edit.$baseType !== edit.type);
+    }
+
+    /**
+     * The field has just been given another control (an onchange handler changed its edit.type
+     * from `from`). The value it held was the old control's: it is emptied, unless `stored` hands
+     * the text the record came with, which is then shown in the new control (a switch reads
+     * "true", a number its digits, a key/value editor its JSON).
+     */
+    retype(field: EruptFieldModel, from: EditType, stored?: any) {
+        const edit = field.eruptFieldJson.edit;
+        edit.$baseType ??= from;
+        this.emptyEruptFieldValue(field);
+        if (!isNotNull(stored) || stored === "") return;
+        let value = stored;
+        if (typeof stored === "string") {
+            switch (edit.type) {
+                case EditType.BOOLEAN:
+                    value = stored === "true";
+                    break;
+                case EditType.NUMBER:
+                case EditType.SLIDER:
+                case EditType.RATE:
+                    value = isNaN(+stored) ? null : +stored;
+                    break;
+                case EditType.KEY_VALUE:
+                    try {
+                        value = JSON.parse(stored);
+                    } catch {
+                        value = null;
+                    }
+                    break;
+            }
+        }
+        this.objectToEruptFieldValue(field, {[field.fieldName]: value});
     }
 
     eruptValueToTableValue(eruptBuildModel: EruptBuildModel) {
@@ -609,16 +777,16 @@ export class DataHandlerService {
                                 edit.$value = object[field.fieldName];
                                 break;
                             case DateEnum.TIME:
-                                edit.$value = moment(object[field.fieldName], "HH:mm:ss").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "HH:mm:ss");
                                 break;
                             case DateEnum.WEEK:
-                                edit.$value = moment(object[field.fieldName], "yyyy-ww").toDate();
+                                edit.$value = parseDate(object[field.fieldName], WEEK_DATE_FNS);
                                 break;
                             case DateEnum.MONTH:
-                                edit.$value = moment(object[field.fieldName], "yyyy-MM").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "yyyy-MM");
                                 break;
                             case DateEnum.YEAR:
-                                edit.$value = moment(object[field.fieldName], "yyyy").toDate();
+                                edit.$value = parseDate(object[field.fieldName], "yyyy");
                                 break;
                         }
                     }
@@ -669,31 +837,18 @@ export class DataHandlerService {
                     edit.$value = isNotNull(object[field.fieldName]) ? object[field.fieldName] + '' : null;
                     break;
                 case EditType.TAGS:
-                    if (object[field.fieldName]) {
-                        const raw = String(object[field.fieldName]);
-                        if (edit.tagsType.joinSeparator === '[]') {
-                            try {
-                                edit.$value = JSON.parse(raw);
-                            } catch {
-                                edit.$value = raw ? [raw] : [];
-                            }
-                        } else {
-                            edit.$value = raw.split(edit.tagsType.joinSeparator);
-                        }
-                    } else {
-                        edit.$value = [];
-                    }
+                    edit.$value = parseTags(object[field.fieldName], edit.tagsType.joinSeparator);
                     break;
                 case EditType.CODE_EDITOR:
                 case EditType.HTML_EDITOR:
                     edit.$value = object[field.fieldName] || '';
                     break;
-                case EditType.TAB_TABLE_ADD:
                 case EditType.TAB_TABLE_REFER:
                     edit.$value = object[field.fieldName] || [];
-                    // edit.$value.forEach(val => this.objectToEruptValue(val, eruptBuild.tabErupts[field.fieldName]))
                     break;
+                case EditType.TAB_TABLE_ADD:
                 case EditType.MULTI_FORM:
+                    // the rows under edit are rebuilt from the new list
                     edit.$value = object[field.fieldName] || [];
                     edit.$tempValue = null;
                     break;
@@ -710,6 +865,16 @@ export class DataHandlerService {
         }
     }
 
+
+    // What a row under edit submits. A row still equal to what it was loaded as goes out as the
+    // stored row itself, so the conversion round trip alone never reads as a change.
+    subRowToObject(row: SubRow, pkCol: string): any {
+        const obj = this.eruptValueToObject(row.build);
+        if (obj[pkCol] == null) {
+            obj[pkCol] = row.pk;
+        }
+        return row.origin && JSON.stringify(obj) === row.base ? row.origin : obj;
+    }
 
     loadEruptDefaultValue(eruptBuildModel: EruptBuildModel) {
         this.emptyEruptValue(eruptBuildModel);
@@ -734,6 +899,21 @@ export class DataHandlerService {
      */
     emptyEruptValue(eruptBuildModel: EruptBuildModel, search: boolean = false) {
         eruptBuildModel.eruptModel.eruptFieldModels.forEach(ef => {
+            // the control another record asked for (retype) is not this one's: back to the declared one
+            const edit = ef.eruptFieldJson.edit;
+            if (edit?.$baseType) edit.type = edit.$baseType;
+            this.emptyEruptFieldValue(ef, search);
+        });
+        for (let key in eruptBuildModel.combineErupts) {
+            this.emptyEruptValue({
+                eruptModel: eruptBuildModel.combineErupts[key]
+            }, search);
+        }
+    }
+
+    // one editor cleared, the way its type is empty
+    emptyEruptFieldValue(ef: EruptFieldModel, search: boolean = false) {
+        {
             if (!ef.eruptFieldJson.edit) {
                 return;
             }
@@ -772,11 +952,6 @@ export class DataHandlerService {
                     ef.eruptFieldJson.edit.$tempValue = null;
                     break;
             }
-        });
-        for (let key in eruptBuildModel.combineErupts) {
-            this.emptyEruptValue({
-                eruptModel: eruptBuildModel.combineErupts[key]
-            }, search);
         }
     }
 

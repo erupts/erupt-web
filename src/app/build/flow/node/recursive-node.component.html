@@ -115,13 +115,31 @@
     @default {
         <div class="p-gateway">
             <div class="p-branch">
-                @if (!readonly) {
-                    <button nz-button nzType="default" nzShape="round"
-                            (click)="addBranch()"
-                            class="p-gateway-add">
-                        {{ 'flow.action.add_branch' | translate }}
-                    </button>
-                }
+                <!-- where the line splits: the gateway itself, a diamond on the trunk; its name shows on hover and in its settings -->
+                <div class="p-gateway-head" [attr.data-type]="node.type">
+                    <i [ngClass]="progress?.[node.id]" [title]="node.name" [class.editable]="!readonly"
+                       nz-popover [nzPopoverTrigger]="readonly ? null : 'click'" nzPopoverPlacement="rightTop"
+                       [nzPopoverContent]="gatewayEdit"></i>
+                    <!-- the gateway's own settings: what it is called, what its kind does, one more branch -->
+                    <ng-template #gatewayEdit>
+                        <div class="p-gateway-edit">
+                            <label>{{ 'flow.config.label.name' | translate }}</label>
+                            <input nz-input [(ngModel)]="node.name"/>
+                            <p>{{ 'flow.gateway.hint.' + node.type | translate }}</p>
+                            <button nz-button nzType="dashed" nzBlock (click)="addBranch()">
+                                <span nz-icon nzType="plus"></span>{{ 'flow.action.add_branch' | translate }}
+                            </button>
+                        </div>
+                    </ng-template>
+                    <!-- one more branch without opening the settings: on the line, beside the diamond -->
+                    @if (!readonly) {
+                        <button nz-button nzType="default" nzShape="circle" nzSize="small" class="p-gateway-add"
+                                nz-tooltip [nzTooltipTitle]="'flow.action.add_branch' | translate"
+                                (click)="addBranch()">
+                            <span nz-icon nzType="plus"></span>
+                        </button>
+                    }
+                </div>
                 <!-- Iterate over branches -->
                 @for (branch of node.branches; track branch; let i = $index) {
                     <div

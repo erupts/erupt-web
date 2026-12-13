@@ -1,0 +1,65 @@
+<nz-badge [nzCount]="tints.length" [nzShowZero]="false" nzSize="small">
+    <button nz-button nzSize="small" nz-popover [(nzPopoverVisible)]="open" [nzPopoverContent]="rules"
+            nzPopoverTrigger="click" nzPopoverPlacement="bottomLeft" [class.sheet-tints-on]="tints.length">
+        <i nz-icon nzType="bg-colors" nzTheme="outline"></i>
+        {{ 'sheet.tint' | translate }}
+    </button>
+</nz-badge>
+<ng-template #rules>
+    <div class="sheet-tints">
+        @for (tint of tints; track tint) {
+            <div class="sheet-tints-rule">
+                <nz-select class="sheet-tints-field" nzSize="small" nzShowSearch [(ngModel)]="tint.field"
+                           (ngModelChange)="fieldChanged(tint)"
+                           [nzPlaceHolder]="'table.sort.select_field' | translate">
+                    @for (field of fields; track field.key) {
+                        <nz-option [nzValue]="field.key" [nzLabel]="field.title"/>
+                    }
+                </nz-select>
+                <nz-select class="sheet-tints-op" nzSize="small" [(ngModel)]="tint.op" (ngModelChange)="changed()">
+                    @for (op of opsOf(tint); track op) {
+                        <nz-option [nzValue]="op" [nzLabel]="signs[op] || ('sheet.tint.op.' + op | translate)"/>
+                    }
+                </nz-select>
+                @if (unary(tint)) {
+                    <span class="sheet-tints-value"></span>
+                } @else {
+                    @let list = options(tint);
+                    @if (list) {
+                        <nz-select class="sheet-tints-value" nzSize="small" nzShowSearch [(ngModel)]="tint.value"
+                                   (ngModelChange)="changed()">
+                            @for (vl of list; track vl.value) {
+                                <nz-option [nzValue]="vl.value + ''" [nzLabel]="vl.label"/>
+                            }
+                        </nz-select>
+                    } @else {
+                        <input class="sheet-tints-value" nz-input nzSize="small" [(ngModel)]="tint.value"
+                               (ngModelChange)="changed()">
+                    }
+                }
+                <nz-select class="sheet-tints-scope" nzSize="small" [(ngModel)]="tint.scope" (ngModelChange)="changed()">
+                    @for (scope of scopes; track scope) {
+                        <nz-option [nzValue]="scope" [nzLabel]="'sheet.tint.scope.' + scope | translate"/>
+                    }
+                </nz-select>
+                <!-- the color fills the background, or is that of the text -->
+                <i class="sheet-tints-ink" [class]="'sheet-tints-' + tint.color" [class.sheet-tints-inked]="tint.ink"
+                   nz-tooltip [nzTooltipTitle]="(tint.ink ? 'sheet.tint.ink' : 'sheet.tint.fill') | translate"
+                   (click)="tint.ink = !tint.ink; changed()">A</i>
+                <span class="sheet-tints-colors">
+                    @for (color of colors; track color) {
+                        <i class="sheet-tints-color" [class]="'sheet-tints-' + color"
+                           [class.sheet-tints-picked]="tint.color === color"
+                           (click)="tint.color = color; changed()"></i>
+                    }
+                </span>
+                <i class="sheet-tints-remove" nz-icon nzType="close" nzTheme="outline" (click)="remove(tint)"></i>
+            </div>
+        } @empty {
+            <div class="sheet-tints-none">{{ 'sheet.tint.none' | translate }}</div>
+        }
+        <a class="sheet-tints-add" (click)="add()">
+            <i nz-icon nzType="plus" nzTheme="outline"></i> {{ 'sheet.tint.add' | translate }}
+        </a>
+    </div>
+</ng-template>

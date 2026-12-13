@@ -1,3 +1,5 @@
+@import (reference) '../../style/editor-chrome.less';
+
 :host {
     height: 100%;
     overflow: auto;
@@ -263,9 +265,35 @@
             display: flex;
             justify-content: center;
 
+            // undo and redo of the screen editor, joined into one control
+            .history-buttons {
+                display: flex;
+
+                button:first-child {
+                    border-top-right-radius: 0;
+                    border-bottom-right-radius: 0;
+                }
+
+                button:last-child {
+                    margin-left: -1px;
+                    border-top-left-radius: 0;
+                    border-bottom-left-radius: 0;
+                }
+            }
+
             .action-buttons {
                 display: flex;
                 gap: 8px;
+
+                // the gap alone spaces these: neither the margin adjacent buttons get from the theme, nor
+                // the (empty) host of a dropdown menu taking a place in the row
+                > * {
+                    margin: 0 !important;
+                }
+
+                > nz-dropdown-menu {
+                    display: none;
+                }
             }
         }
 
@@ -299,6 +327,8 @@
     .cube-content {
         flex: 1;
         min-height: 0;
+        // may be narrower than what is in it: a one-line filter row scrolls instead of pushing the panels out
+        min-width: 0;
         display: flex;
         flex-direction: column;
     }
@@ -307,6 +337,299 @@
         flex: 1;
         overflow: auto;
         padding-bottom: 8px;
+    }
+
+    .puzzle-stage {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .puzzle-stage-body {
+        flex: 1;
+        min-height: 0;
+    }
+
+    // ── data screen ───────────────────────────────────────────────
+    // The stage has the design resolution and is scaled as a whole into the viewport, so its
+    // colors are the screen's own (a dark stage) and stay literal in either application theme.
+    .cube-content {
+        position: relative;
+    }
+
+    // bottom right: the top right corner of a screen is where its clock is
+    .screen-tools {
+        position: absolute;
+        bottom: 8px;
+        right: 8px;
+        z-index: 20;
+        display: flex;
+        gap: 2px;
+        padding: 2px;
+        border-radius: 6px;
+        background: rgba(8, 20, 48, 0.7);
+        opacity: 0;
+        transition: opacity 0.2s;
+
+        button {
+            color: rgba(255, 255, 255, 0.75);
+        }
+    }
+
+    .cube-content:hover .screen-tools {
+        opacity: 1;
+    }
+
+    // zoom of the designer's stage, bottom right of the desk
+    .screen-zoom {
+        position: absolute;
+        right: 16px;
+        bottom: 16px;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 6px;
+        border: 1px solid @chrome-edge;
+        background: @chrome;
+        color: @chrome-ink;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+
+        button {
+            width: 26px;
+            padding: 0;
+            color: @chrome-ink;
+
+            &.on {
+                color: @chrome-accent;
+            }
+
+            &:hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+        }
+
+        .screen-zoom-value {
+            min-width: 44px;
+            text-align: center;
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+
+    // ── the editor of a data screen ───────────────────────────────
+    // Its chrome (layer list, property panel, filter row, zoom control) is one dark frame around the dark
+    // stage, whatever theme the application is in; the colors are style/editor-chrome.less.
+
+    .layer-panel {
+        flex-shrink: 0;
+        width: 220px;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid @chrome-edge;
+        background: @chrome;
+        color: @chrome-ink;
+    }
+
+    .layer-panel-header {
+        flex-shrink: 0;
+        // the layer header, the filter row and the property header are one line across the editor:
+        // 45px with their bottom border, here and in cube-screen-props.less
+        box-sizing: border-box;
+        height: 45px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: @chrome-muted;
+        border-bottom: 1px solid @chrome-edge;
+
+        .layer-count {
+            font-weight: 400;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+
+    .layer-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        padding: 6px;
+    }
+
+    .layer-row {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 34px;
+        padding: 0 6px 0 10px;
+        border-radius: 4px;
+        background: @chrome;
+        cursor: pointer;
+
+        &:hover {
+            background: @chrome-hover;
+
+            button {
+                visibility: visible;
+            }
+        }
+
+        &.active {
+            background: ~"color-mix(in srgb, @{chrome-accent} 12%, transparent)";
+            color: #e9fbff;
+
+            &::before {
+                content: '';
+                position: absolute;
+                left: 0;
+                top: 8px;
+                bottom: 8px;
+                width: 2px;
+                border-radius: 1px;
+                background: @chrome-accent;
+            }
+
+            .layer-icon {
+                color: @chrome-accent;
+            }
+        }
+
+        &.cdk-drag-preview {
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+        }
+
+        &.cdk-drag-placeholder {
+            opacity: 0.3;
+        }
+
+        .layer-icon {
+            flex-shrink: 0;
+            font-size: 14px;
+            color: @chrome-muted;
+        }
+
+        .layer-name {
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+
+        // member of a group
+        .layer-mark {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: @chrome-muted;
+        }
+
+        &.layer-hidden .layer-name, &.layer-hidden .layer-icon {
+            opacity: 0.4;
+        }
+
+        // a switch that is on (hidden, locked) shows without hovering
+        button.on {
+            visibility: visible;
+            color: @chrome-accent;
+        }
+
+        button {
+            visibility: hidden;
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            padding: 0;
+            color: @chrome-muted;
+
+            &:hover {
+                color: #fff;
+                background: rgba(255, 255, 255, 0.08);
+            }
+        }
+    }
+
+    .layer-list.cdk-drop-list-dragging .layer-row:not(.cdk-drag-placeholder) {
+        transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+    }
+
+    @media (max-width: 768px) {
+        .layer-panel {
+            display: none;
+        }
+    }
+
+    // The filter row of a screen, in the designer and in the published view: one more bar of the same frame
+    &.screen-mode.dark-theme .puzzle-filter-row {
+        flex-shrink: 0;
+        box-sizing: border-box;
+        height: 45px;
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        overflow-y: hidden;
+        background: @chrome;
+        border-bottom-color: @chrome-edge;
+
+        // One line, always: a row that wraps would push the stage down and rescale it. Filters that do not
+        // fit scroll sideways, and the buttons stay put at the right end.
+        scrollbar-width: thin;
+        scrollbar-color: @chrome-field-edge transparent;
+
+        .filter-items {
+            flex: 1;
+            flex-wrap: nowrap;
+
+            > * {
+                flex-shrink: 0;
+            }
+        }
+
+        .filter-actions {
+            position: sticky;
+            right: -12px;
+            margin-right: -12px;
+            padding: 0 12px 0 16px;
+            // fades the filters out under the buttons
+            background: linear-gradient(90deg, transparent, @chrome 16px);
+        }
+
+        .filter-items .filter-item {
+            background: @chrome-hover;
+        }
+
+        .ant-btn:not(.ant-btn-primary):not(.ant-btn-text) {
+            background: @chrome-hover;
+            border-color: @chrome-field-edge;
+            color: @chrome-ink;
+
+            &:hover {
+                border-color: @chrome-accent;
+                color: #fff;
+            }
+        }
+
+        // the query button is the row's one call to action: in the screen's accent, not the application's primary
+        .ant-btn-primary {
+            background: @chrome-accent;
+            border-color: @chrome-accent;
+            color: #04080f;
+            box-shadow: none;
+
+            &:hover {
+                background: ~"color-mix(in srgb, @{chrome-accent} 85%, #fff)";
+                border-color: ~"color-mix(in srgb, @{chrome-accent} 85%, #fff)";
+                color: #04080f;
+            }
+        }
     }
 
     .ai-resize-handle {
@@ -433,11 +756,25 @@
             background: #1f1f1f;
             border-bottom-color: #303030;
 
-            .filter-item {
+            // .filter-items is spelled out so these outweigh the light rules, which name it too
+            .filter-items .filter-item {
                 background: #303030;
                 color: rgba(255, 255, 255, 0.85);
 
                 .filter-label {
+                    color: rgba(255, 255, 255, 0.65);
+                }
+
+                .drag-handle {
+                    color: rgba(255, 255, 255, 0.45);
+
+                    &:hover {
+                        color: rgba(255, 255, 255, 0.85);
+                    }
+                }
+
+                // the edit button of a filter; the delete one keeps its danger color
+                button.ant-btn-text:not(.ant-btn-dangerous) {
                     color: rgba(255, 255, 255, 0.65);
                 }
             }
@@ -503,7 +840,7 @@
         box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02), 0 2px 4px 0 rgba(0, 0, 0, 0.02);
         overflow: hidden;
 
-        &:hover {
+        &:hover, &.selected {
             .drag-handler, .item-actions {
                 opacity: 1;
                 visibility: visible;
@@ -583,7 +920,7 @@
 
     // Preview style
     .gridster-preview {
-        background: rgba(24, 144, 255, 0.1) !important;
+        background: color-mix(in srgb, var(--ant-primary-color) 10%, transparent) !important;
         border: 2px dashed var(--ant-primary-color-hover) !important;
     }
 
@@ -592,4 +929,138 @@
         background: var(--erupt-fill-tertiary, rgba(0, 0, 0, 0.02)) !important;
     }
 
+}
+
+// the editor's context menu, dark like the rest of the editor chrome. ng-zorro wraps an item's content in a
+// span of its own (.ant-menu-title-content), which only ::ng-deep reaches
+.cube-stage-menu {
+    min-width: 216px;
+    padding: 4px;
+    border: 1px solid @chrome-edge;
+    border-radius: 8px;
+    background: @chrome;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.3);
+
+    li[nz-menu-item] {
+        margin: 0;
+        padding: 0 8px;
+        height: 30px;
+        line-height: 30px;
+        border-radius: 5px;
+        font-size: 13px;
+        color: @chrome-ink;
+        transition: background 0.12s;
+
+        ::ng-deep .ant-menu-title-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+        }
+
+        [nz-icon] {
+            width: 14px;
+            font-size: 14px;
+            color: @chrome-muted;
+        }
+
+        kbd {
+            margin-left: auto;
+            padding-left: 20px;
+            font: 11px ui-monospace, Menlo, monospace;
+            letter-spacing: 0.05em;
+            color: @chrome-muted;
+            background: none;
+            border: none;
+        }
+
+        &:hover {
+            background: @chrome-hover;
+
+            [nz-icon] {
+                color: @chrome-ink;
+            }
+        }
+
+        &.ant-dropdown-menu-item-disabled {
+            color: @chrome-faint;
+            background: none;
+
+            [nz-icon], kbd {
+                color: @chrome-faint;
+            }
+        }
+
+        &.ant-dropdown-menu-item-danger:not(.ant-dropdown-menu-item-disabled) {
+            color: #ff7875;
+
+            [nz-icon] {
+                color: #ff7875;
+            }
+
+            &:hover {
+                color: #fff;
+                background: #a8071a;
+
+                [nz-icon], kbd {
+                    color: #fff;
+                }
+            }
+        }
+    }
+
+    li[nz-menu-divider] {
+        margin: 4px 2px;
+        height: 1px;
+        background: @chrome-edge;
+    }
+}
+
+// the shortcut sheet
+.cube-shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 4px 28px;
+
+    h4 {
+        margin: 8px 0 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--erupt-text-secondary, #8c8c8c);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .shortcut-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 5px 0;
+        border-bottom: 1px dashed var(--erupt-fill-secondary, #f0f0f0);
+    }
+
+    .shortcut-keys {
+        display: inline-flex;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    kbd {
+        min-width: 22px;
+        padding: 1px 6px;
+        border: 1px solid var(--erupt-border, #d9d9d9);
+        border-bottom-width: 2px;
+        border-radius: 4px;
+        font: 11px/18px ui-monospace, Menlo, monospace;
+        text-align: center;
+        background: var(--erupt-fill-quaternary, #fafafa);
+    }
+
+    .shortcut-tip {
+        grid-column: 1 / -1;
+        margin: 12px 0 0;
+        font-size: 12px;
+        color: var(--erupt-text-secondary, #8c8c8c);
+    }
 }

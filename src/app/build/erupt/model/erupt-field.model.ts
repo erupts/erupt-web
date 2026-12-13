@@ -107,8 +107,14 @@ export interface Edit {
     dynamic: { dependField: string, condition: string, noMatch: FormCtrl, match: FormCtrl };
     onchange: string;
     readOnly: Readonly;
+    // the forms the user's field permissions leave the field out of
+    hideIn?: { add: boolean, edit: boolean };
+    // the forms the user's field permissions require the field in; model: its own notNull, kept while a form overrides it
+    requireIn?: { add: boolean, edit: boolean, model?: boolean };
     // whether this field may be edited directly in the table, when the model allows it
     cellEdit?: boolean;
+    // columns of the form the field spans (1 to 3; absent from an older node: 1)
+    colSpan?: number;
     placeHolder: string;
     search: Search;
     tabType?: TabType;
@@ -139,6 +145,12 @@ export interface Edit {
     $valueDiff?: KeyValueDiffer<any, any>;
     $valueSubject?: Subject<any>
     $value?: any;
+    // the type the field is declared with, kept once an onchange handler gave it another control:
+    // what the field stores is still what that type stores (see DataHandlerService.retype)
+    $baseType?: EditType;
+    // a server refusal about this field, shown under it while the value is still the refused one
+    $error?: string;
+    $errorValue?: any;
 
     $viewValue?: any;
     $tempValue?: any;
@@ -171,6 +183,8 @@ interface Search {
     operator?: QueryExpression;
     // Lock the operator: the operator selector is hidden so users cannot change it
     lockOperator?: boolean;
+    // Fill the add form with this field's equals condition from the search bar
+    fillAdd?: boolean;
 }
 
 interface CodeEditType {

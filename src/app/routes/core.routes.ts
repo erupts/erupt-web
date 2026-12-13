@@ -23,6 +23,10 @@ export const coreRouter: Routes = [
         loadChildren: () => import( "../build/cube/cube.module").then(m => m.CubeModule)
     },
     {
+        path: "iam",
+        loadChildren: () => import( "../build/iam/iam.module").then(m => m.IamModule)
+    },
+    {
         path: "designer",
         loadChildren: () => import( "../build/designer/designer.module").then(m => m.DesignerModule)
     },

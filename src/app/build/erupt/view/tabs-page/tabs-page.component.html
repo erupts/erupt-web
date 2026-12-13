@@ -1,0 +1,39 @@
+<!-- one tab granted: its page alone, as a menu of its own would show it -->
+@if (tabs.length > 1) {
+    <nz-tabs class="erupt-tabs-page__head" [nzSelectedIndex]="active" (nzSelectedIndexChange)="pick($event)"
+               nzSize="small" [nzAnimated]="false">
+        @for (tab of tabs; track tab.menu.id) {
+            <nz-tab [nzTitle]="title"></nz-tab>
+            <ng-template #title>
+                @if (tab.menu.icon) {
+                    <i class="erupt-tabs-page__icon" [class]="tab.menu.icon"></i>
+                }
+                {{ tab.menu.name }}
+            </ng-template>
+        }
+    </nz-tabs>
+}
+@if (!tabs.length) {
+    <nz-empty class="erupt-tabs-page__empty"></nz-empty>
+}
+@for (tab of tabs; track tab.menu.id; let i = $index) {
+    @if (drawn.has(i)) {
+        <div class="erupt-tabs-page__body" [hidden]="i !== active">
+            @switch (tab.type) {
+                @case (types.tree) {
+                    <erupt-tree [name]="tab.name"></erupt-tree>
+                }
+                @case (types.form) {
+                    <erupt-form-view [name]="tab.name"></erupt-form-view>
+                }
+                @case (types.link) {
+                    <erupt-iframe [url]="tab.menu.value" height="calc(100vh - 160px)"></erupt-iframe>
+                }
+                @default {
+                    <erupt-table [eruptName]="tab.name" [sheet]="tab.type === types.sheet" [embedded]="true"
+                                 [visCode]="tab.vis"></erupt-table>
+                }
+            }
+        </div>
+    }
+}

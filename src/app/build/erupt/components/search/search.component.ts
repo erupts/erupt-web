@@ -1,4 +1,4 @@
-import {Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnInit, Output, QueryList, ViewChildren} from '@angular/core';
+import {HostListener, Component, DoCheck, EventEmitter, Input, KeyValueDiffers, OnDestroy, OnInit, Output, QueryList, TemplateRef, ViewChildren} from '@angular/core';
 import {EruptModel} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
 import {colRules} from "@shared/model/util.model";
@@ -14,7 +14,7 @@ import {I18NService} from "@core";
     templateUrl: './search.component.html',
     styleUrls: ['./search.component.less']
 })
-export class SearchComponent implements OnInit, DoCheck {
+export class SearchComponent implements OnInit, OnDestroy, DoCheck {
 
     @Input() searchEruptModel: EruptModel;
 
@@ -26,7 +26,8 @@ export class SearchComponent implements OnInit, DoCheck {
 
     editType = EditType;
 
-    col = colRules[4];
+    // three conditions a row, four once the page is wide (xxl): a quarter of a common screen is too narrow for a range
+    col = {...colRules[4], xl: 8};
 
 @Input() collapsed: boolean = true;
 
@@ -34,19 +35,68 @@ export class SearchComponent implements OnInit, DoCheck {
 
     @Output() operatorChange = new EventEmitter<void>();
 
-    readonly VISIBLE_COUNT = 4;
+    // @Layout(autoQuery): a changed pick-type condition queries the table on its own
+    @Input() autoQuery: boolean = false;
+
+    // the host's own buttons (a reset), on the right of the footer line
+    @Input() actions?: TemplateRef<void>;
+
+    @Output() autoSearch = new EventEmitter<void>();
+
+    // Pick-type conditions as last seen, so only a real change triggers autoSearch
+    private picked: string;
+
+    private pending: any;
+
+    private static readonly AUTO_QUERY_DELAY = 300;
+
+    private static readonly PICK_TYPES = [EditType.CHOICE, EditType.BOOLEAN, EditType.DATE, EditType.REFERENCE_TABLE];
+
+    // one row of conditions stays in view when collapsed, as many as the grid puts on a row
+    get VISIBLE_COUNT(): number {
+        return window.innerWidth >= 1600 ? 4 : 3;
+    }
+
+    // the row's size follows the window; nothing else tells the view to look again
+    @HostListener('window:resize')
+    onResize(): void {
+    }
 
     constructor(private differs: KeyValueDiffers, private i18n: I18NService) {
     }
 
+    // the conditions the form can draw: a @Search field of a kind it has no input for takes no place in it
     get searchFields() {
         return this.searchEruptModel.eruptFieldModels.filter(
             f => f.eruptFieldJson.edit && f.eruptFieldJson.edit.search.value
+                && SearchComponent.DRAWN_TYPES.includes(this.getDisplayType(f))
         );
     }
 
+    private static readonly DRAWN_TYPES = [EditType.INPUT, EditType.NUMBER, EditType.CHOICE, EditType.TAGS, EditType.DATE,
+        EditType.REFERENCE_TABLE, EditType.BOOLEAN, EditType.AUTO_COMPLETE];
+
     get showToggle(): boolean {
         return this.searchFields.length > this.VISIBLE_COUNT;
+    }
+
+    // a condition takes part in the query: a null test always, otherwise once it holds a value
+    hasValue(field: EruptFieldModel): boolean {
+        if (this.isNullOp(field)) return true;
+        const edit = field.eruptFieldJson.edit;
+        const filled = (v: any) => Array.isArray(v) ? v.length > 0 : v != null && v !== '';
+        return filled(edit.$value) || filled(edit.$l_val) || filled(edit.$r_val);
+    }
+
+    // set conditions folded away, so a collapsed panel does not hide what narrows the table
+    get hiddenActiveCount(): number {
+        return this.collapsed ? this.searchFields.slice(this.VISIBLE_COUNT).filter(f => this.hasValue(f)).length : 0;
+    }
+
+    // few conditions leave room on their row: the buttons close it instead of opening a footer line
+    get inlineActions(): boolean {
+        return !!this.actions && this.searchFields.length < this.VISIBLE_COUNT
+            && !this.searchFields.some(f => f.eruptFieldJson.edit.type === EditType.TAGS);
     }
 
     isVisible(field: any): boolean {
@@ -60,6 +110,35 @@ export class SearchComponent implements OnInit, DoCheck {
                 eruptFieldModel.eruptFieldJson.edit.$valueSubject.next(eruptFieldModel.eruptFieldJson.edit.$value);
             }
         }
+        if (this.autoQuery) {
+            const picked = this.pickedValues();
+            if (this.picked !== undefined && picked !== this.picked) {
+                // debounced: picking several options or both ends of a range is one query, and it
+                // runs out of this check pass since the query changes the table's bindings
+                clearTimeout(this.pending);
+                this.pending = setTimeout(() => this.autoSearch.emit(), SearchComponent.AUTO_QUERY_DELAY);
+            }
+            this.picked = picked;
+        }
+    }
+
+    // Accept the current conditions as already queried, e.g. after the table cleared them and queried itself
+    sync(): void {
+        clearTimeout(this.pending);
+        this.picked = this.pickedValues();
+    }
+
+    ngOnDestroy(): void {
+        clearTimeout(this.pending);
+    }
+
+    private pickedValues(): string {
+        return JSON.stringify(this.searchFields
+            .filter(f => SearchComponent.PICK_TYPES.includes(this.getDisplayType(f)))
+            .map(f => {
+                const edit = f.eruptFieldJson.edit;
+                return [edit.$value, edit.$l_val, edit.$r_val];
+            }));
     }
 
     ngOnInit(): void {
@@ -103,6 +182,8 @@ export class SearchComponent implements OnInit, DoCheck {
             case EditType.HTML_EDITOR:
             case EditType.CODE_EDITOR:
             case EditType.AUTO_COMPLETE:
+            case EditType.COLOR:
+            case EditType.ICON:
                 return [
                     {abbr: '=',  label: `= ${this.t('query.op.eq')}`,        value: QueryExpression.EQ},
                     {abbr: '≠',  label: `≠ ${this.t('query.op.neq')}`,       value: QueryExpression.NEQ},
@@ -166,7 +247,8 @@ export class SearchComponent implements OnInit, DoCheck {
 
     getDisplayType(field: EruptFieldModel): EditType {
         const type = field.eruptFieldJson.edit.type;
-        if (type === EditType.TEXTAREA || type === EditType.HTML_EDITOR || type === EditType.CODE_EDITOR || type === EditType.PASSWORD) {
+        if (type === EditType.TEXTAREA || type === EditType.HTML_EDITOR || type === EditType.CODE_EDITOR || type === EditType.PASSWORD
+            || type === EditType.COLOR || type === EditType.ICON) {
             return EditType.INPUT;
         }
         if (type === EditType.REFERENCE_TREE) {

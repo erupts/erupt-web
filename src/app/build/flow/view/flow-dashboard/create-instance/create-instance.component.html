@@ -1,6 +1,6 @@
-<nz-spin [nzSpinning]="loading" style="width: 100%;min-height: 300px">
+<nz-spin [nzSpinning]="loading" class="launch-body">
     @if (eruptBuild) {
-        <div style="padding: 16px;height:calc(100vh - 108px);overflow: auto">
+        <div class="launch-form">
             @if (selfSelectNodes.length > 0) {
                 <nz-alert nzType="info" [nzMessage]="'flow.instance.select_approver_tip' | translate" nzShowIcon style="margin-bottom: 16px"></nz-alert>
                 @for (node of selfSelectNodes; track node.key) {
@@ -21,11 +21,14 @@
             <erupt-flow-form [eruptBuild]="eruptBuild" [formAccesses]="startNode?.formAccesses">
             </erupt-flow-form>
         </div>
-        <div style="text-align: right;position: sticky;bottom: 0;padding: 10px 16px;border-top:1px solid rgba(0,0,0,.06);z-index:999">
-            <button nz-button nzType="default" [disabled]="submitting" (click)="onCancel()">{{ 'global.cancel' | translate }}</button>
-            <button nz-button nzType="default" [disabled]="submitting" (click)="onViewFlow()" style="margin-left: 8px;">{{ 'flow.action.view_flow' | translate }}</button>
-            <button nz-button nzType="primary" [nzLoading]="submitting" (click)="onSubmit()" style="margin-left: 8px;">{{ 'flow.action.launch' | translate }}</button>
-        </div>
     }
 </nz-spin>
+@if (eruptBuild) {
+    <!-- the drawer's own footer class: its padding and rule come from ng-zorro, as on every other drawer -->
+    <div class="ant-drawer-footer launch-foot">
+        <button nz-button nzType="default" [disabled]="submitting" (click)="onCancel()">{{ 'global.cancel' | translate }}</button>
+        <button nz-button nzType="default" [disabled]="submitting" (click)="onViewFlow()">{{ 'flow.action.view_flow' | translate }}</button>
+        <button nz-button nzType="primary" [nzLoading]="submitting" (click)="onSubmit()">{{ 'flow.action.launch' | translate }}</button>
+    </div>
+}
 

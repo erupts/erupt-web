@@ -1,4 +1,6 @@
-import {Component, ElementRef, HostListener, Inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild, inject} from "@angular/core";
+import {ChangeDetectorRef, Component, ElementRef, HostListener, Inject, Input, OnDestroy, OnInit, TemplateRef, ViewChild, inject} from "@angular/core";
+import {ReuseTabMatchMode, ReuseTabService} from "@delon/abc/reuse-tab";
+import {loadTints, SheetTint, tintClasses} from "../../vis/sheet/sheet-tint";
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {ScopeStore} from "@shared/service/scope.service";
 import {ActivatedRoute, Router} from "@angular/router";
@@ -9,11 +11,16 @@ import {Alert, Drill, DrillInput, EruptModel, FieldVisibility, Page, Power, Row,
 import {MenuService, SettingsService} from "@delon/theme";
 import {EditTypeComponent} from "../../components/edit-type/edit-type.component";
 import {EditComponent} from "../edit/edit.component";
+import {stripPk, TYPE_ICONS, typeIconName} from "../../util/sub-row.util";
+import {NzIconService} from "ng-zorro-antd/icon";
+import {safeColor} from "../../util/choice-color";
+import {SearchComponent} from "../../components/search/search.component";
+import {TableViewsComponent} from "./table-views.component";
 import {FormAction, FormModalService, FormNavigator} from "../../service/form-modal.service";
 import {RecordCommentComponent} from "../../components/record-comment/record-comment.component";
 import {RecordRevisionComponent} from "../../components/record-revision/record-revision.component";
 import {EruptBuildModel} from "../../model/erupt-build.model";
-import {cloneDeep} from "lodash";
+import {deepClone} from "@shared/util/erupt.util";
 import {
     EditType,
     FormSize,
@@ -26,35 +33,71 @@ import {
     SelectMode,
     SortType,
     TableSize,
-    ViewType
+    ViewType,
+    EruptTagEnum
 } from "../../model/erupt.enum";
-import {DataHandlerService} from "../../service/data-handler.service";
+import {DataHandlerService, parseTags} from "../../service/data-handler.service";
 import {ExcelImportComponent} from "../../components/excel-import/excel-import.component";
 import {BatchEditComponent} from "../../components/batch-edit/batch-edit.component";
 import {Status} from "../../model/erupt-api.model";
 import {EruptFieldModel, View, VL} from "../../model/erupt-field.model";
 import {Observable, Subscription} from "rxjs";
 import {UiBuildService} from "../../service/ui-build.service";
-import {EruptColumnConfig, LocalSettingsService} from "../../service/local-settings.service";
+import {LocalSettingsService} from "../../service/local-settings.service";
 import {I18NService} from "@core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {ModalButtonOptions, NzModalRef, NzModalService} from "ng-zorro-antd/modal";
 import {TreeSelectComponent} from "../../components/tree-select/tree-select.component";
-import {STChange, STColumn, STColumnButton, STComponent, STDragOptions, STPage, STWidthMode} from "@delon/abc/st";
+import {
+    STCellEditor,
+    STChange,
+    STColumn,
+    STColumnButton,
+    STColumnChoice,
+    STColumnStore,
+    STComponent,
+    STDragOptions,
+    STPage,
+    STWidthMode,
+    ST_FILL,
+    ST_FIT,
+    titleTextWidth
+} from "@shared/component/st";
 import {PageDescMode} from "@shared/component/page-desc/page-desc.component";
 import {CodeEditorComponent} from "../../components/code-editor/code-editor.component";
 import {NzDrawerRef, NzDrawerService} from "ng-zorro-antd/drawer";
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
 import {AiChatComponent} from "../../../ai/view/ai-chat/ai-chat.component";
-import {QueryCondition, TableStyle} from "../../model/erupt.vo";
+import {AI_ICON} from "@shared/util/ai-icon";
+import {QueryCondition, QueryExpression, TableStyle} from "../../model/erupt.vo";
 import {colRules} from "@shared/model/util.model";
 import {EruptIframeComponent} from "@shared/component/iframe.component";
 import {WindowModel} from "@shared/model/window.model";
 import {PrintTypeComponent} from "../../components/print-type/print-type";
 import {EruptAppData} from "@shared/model/erupt-app.model";
+import {FlowModelComponent} from "../../components/flow-model/flow-model.component";
+import {OperationService} from "../../service/operation.service";
+import {SheetComponent} from "../../vis/sheet/sheet.component";
+import {CardComponent} from "../../vis/card/card.component";
+import {GanttComponent} from "../../vis/gantt/gantt.component";
+import {TableGroupComponent} from "../../vis/table-group/table-group.component";
+import {layoutVis} from "./table-layout";
+import {TableView, TableViewConfig} from "../../model/table-view.model";
 import {eruptToPrintVars, PrintTemplate, PrintVar} from "@shared/component/print-template/print-template";
 import {printHtml, printPageCss} from "@shared/util/print.util";
+import {StatusService} from "@shared/service/status.service";
 
+
+// menu code of the erupt-atlas graph page (EruptAtlasAutoConfiguration)
+const ATLAS_MENU = "erupt-atlas";
+// the permissions the server checks (@EruptMenuAuth, by menu value): erupt-iam's extended fields, which
+// add fields to an extensible model, and the designer, which changes a model built in it. Checked on all
+// the menus held, as the extended fields are a tab of a tabs menu, never in the sidebar
+const EXTEND_AUTH = "IamExtend";
+const DESIGNER_AUTH = "DesignerEntity";
+
+// edit types of a sub table, which a list never reads
+const SUB_TABLE_TYPES: EditType[] = [EditType.TAB_TABLE_ADD, EditType.TAB_TABLE_REFER, EditType.TAB_TREE, EditType.MULTI_FORM];
 
 @Component({
     standalone: false,
@@ -66,9 +109,26 @@ export class TableComponent implements OnInit, OnDestroy {
 
     private clipboard = inject(ClipboardService);
 
+    private operation = inject(OperationService);
+
+    private cdr = inject(ChangeDetectorRef);
+
+    private host = inject(ElementRef);
+
+    private iconSrv = inject(NzIconService);
+
+    private statusService = inject(StatusService);
+
     // How many icon actions the operation column is sized for when cells wrap (@Layout
     // tableTruncate = false); the rest flow onto further lines.
     private static readonly ONE_LINE_OPERATORS = 5;
+
+    // The least the operation column is ever given: a row with a single icon would otherwise leave a
+    // sliver at the table's edge, too narrow to read as a column or to hit comfortably.
+    private static readonly OPERATOR_MIN_WIDTH = 80;
+
+    // The gear of the column settings after the operation column's title: its 6px gap and 14px icon
+    private static readonly COL_CTRL_WIDTH = 20;
 
     // @Layout(tableTruncate = false): cells wrap instead of being cut off with an ellipsis.
     // Rows then vary in height, which rules out the fixed-height virtual scroller.
@@ -86,6 +146,7 @@ export class TableComponent implements OnInit, OnDestroy {
         private msg: NzMessageService,
         @Inject(NzModalService)
         private modal: NzModalService,
+        private reuseTab: ReuseTabService,
 
         public dataService: DataService,
         private dataHandler: DataHandlerService,
@@ -97,7 +158,7 @@ export class TableComponent implements OnInit, OnDestroy {
         private formModal: FormModalService,
         private el: ElementRef,
         private menuSrv: MenuService,
-        private router: Router,
+        protected router: Router,
         private route: ActivatedRoute
     ) {
         this.hideCondition = !!this.settingSrv.layout['searchCollapsed'];
@@ -105,6 +166,20 @@ export class TableComponent implements OnInit, OnDestroy {
 
     @ViewChild("st", {static: false})
     st: STComponent;
+
+    @ViewChild(TableViewsComponent) tableViews: TableViewsComponent;
+
+    @ViewChild(SearchComponent)
+    searchComponent: SearchComponent;
+
+    // the views that hold a selection of their own
+    @ViewChild(SheetComponent) sheetView: SheetComponent;
+
+    @ViewChild(CardComponent) cardView: CardComponent;
+
+    @ViewChild(GanttComponent) ganttView: GanttComponent;
+
+    @ViewChild(TableGroupComponent) groupView: TableGroupComponent;
 
     private scopeFixed(eb: EruptBuildModel, field: string): boolean {
         if (eb.scope.bind.indexOf(field) === -1) return false;
@@ -133,7 +208,12 @@ export class TableComponent implements OnInit, OnDestroy {
 
     operationMode = OperationMode;
 
-    showColCtrl: boolean = false;
+    // the gear of the column settings, and the head of the last column that carries it
+    @ViewChild("colCtrlBtn", {static: true})
+    colCtrlBtn: TemplateRef<any>;
+
+    @ViewChild("colCtrlHead", {static: true})
+    colCtrlHead: TemplateRef<any>;
 
     deleting: boolean = false;
 
@@ -141,30 +221,26 @@ export class TableComponent implements OnInit, OnDestroy {
 
     clientHeight: number = document.body.clientHeight;
 
-    // false for one tick to rebuild the table; see onWindowResize
-    stAlive = true;
-
-    // The scroll box depends on the viewport, so it must follow window resizes (mobile <-> desktop).
-    // Crossing the breakpoint swaps scroll.x, and nz-table keeps the auto column widths it measured
-    // in the other layout (they feed its own colgroup, so a fixed layout measures them back), which
-    // leaves the table wider than it started: a fresh table measures again
+    // the scroll box depends on the viewport, so it must follow window resizes (mobile <-> desktop)
     @HostListener("window:resize")
     onWindowResize() {
-        const wide = this.clientWidth > 768;
         this.clientWidth = document.body.clientWidth;
         this.clientHeight = document.body.clientHeight;
-        if (wide !== this.clientWidth > 768) {
-            this.stAlive = false;
-            setTimeout(() => this.stAlive = true);
-        }
     }
 
+    // On a page of its own the table takes the room the page leaves it. In a dialog (a reference,
+    // a drill) and on a phone nothing bounds the page, so the height follows the window there
     get tableScrollY(): string {
         if (this.clientWidth > 768) {
+            if (!this._drill && !this._reference) return ST_FILL;
             return (this.clientHeight > 814 ? 525 + (this.clientHeight - 814) : 525) + 'px';
         }
         return Math.max(200, this.clientHeight - 290) + 'px';
     }
+
+    // the rows (the first is the header) and the column widths of the page drawn before its model comes
+    readonly skeletonRows = new Array(30);
+    readonly skeletonCols = [2, 3, 2, 2.5, 2, 1.5];
 
     hideCondition: boolean = false;
 
@@ -222,7 +298,7 @@ export class TableComponent implements OnInit, OnDestroy {
 
     vis: Vis[];
 
-    // current search, forwarded to a CUBE view as chart filters
+    // current search, forwarded to a CUBE view as chart filters and to a MATRIX view as what its cells are pinned to
     cubeConditions: QueryCondition[] = [];
 
     // server-side totals of the @View(statistic) columns, one chip per column; empty = none
@@ -238,13 +314,120 @@ export class TableComponent implements OnInit, OnDestroy {
 
     refreshTimeInterval: any;
 
+    // when the rows shown were read, and a clock that moves the "minutes ago" of the bottom bar on
+    loadedAt: number = null;
+    private clock: number = Date.now();
+    private clockTimer = setInterval(() => this.clock = Date.now(), 20000);
+
     autoRefreshSeconds: number = 0;
 
-    existMultiRowFoldButtons: boolean = false;
+    // the model's operations beside the rows: those that need none on the toolbar, those on checked rows on the selection bar
+    toolbarOps: RowOperation[] = [];
+
+    selectionOps: RowOperation[] = [];
 
     tableWidth: string;
 
     showSortPopover: boolean = false;
+
+    // The coloring rules of the user for this model, and what they make of a row and of a cell of
+    // the table. Made anew when the rules change: the table takes a new function as a new answer.
+    private tintState: { name: string, tints: SheetTint[], row: (record: any) => string, cell: (record: any, col: STColumn) => string };
+
+    get tint() {
+        const name = this.eruptBuildModel?.eruptModel?.eruptName;
+        if (this.tintState?.name !== name) {
+            this.setTints(name ? loadTints(name) : []);
+        }
+        return this.tintState;
+    }
+
+    setTints(tints: SheetTint[]) {
+        this.tintState = {
+            name: this.eruptBuildModel?.eruptModel?.eruptName, tints,
+            row: record => tintClasses(tints, record),
+            // a column that shows no field (the checkbox, the operations) has no cell to color
+            cell: (record, col) => col.index ? tintClasses(tints, record, this.colIndexStr(col)) : ""
+        };
+    }
+
+    private static readonly BATCH_VIS = <Vis>{type: VisType.SHEET};
+
+    // The records on screen are being edited in place: the page lays them out as a sheet whatever
+    // view is chosen, under the search, order and page it had, until the user goes back.
+    batch: boolean = false;
+
+    // the rows checked when the sheet was opened, which it then shows alone; until other records are asked for
+    private batchKeys: Set<any> = null;
+
+    private batchRows: { from: any[], rows: any[] };
+
+    // the view on screen
+    get view(): Vis {
+        return this.batch ? TableComponent.BATCH_VIS : this.customVis ?? this.vis?.[this.selectedVisIndex];
+    }
+
+    // the layout the active saved view carries, shown in place of the model's views
+    customVis: Vis | null = null;
+
+    // offered where records may be edited and the page is not a sheet already, nor a matrix, whose cells are the editing
+    get batchable(): boolean {
+        return !this.sheet && !this._reference && !!this.eruptBuildModel.power.edit && this.view?.type !== VisType.SHEET && !this.matrix;
+    }
+
+    // a matrix adds and edits its records in its cells: the toolbar offers neither beside it
+    // @Layout(autoQuery), unless eruptSiteConfig.autoQuery turns it off for the whole site
+    get autoQuery(): boolean {
+        return WindowModel.autoQuery && !!this.eruptBuildModel.eruptModel.eruptJson.layout?.autoQuery;
+    }
+
+    get matrix(): boolean {
+        return this.view?.type === VisType.MATRIX;
+    }
+
+    // what the sheet lays out: the page, or the rows of it the sheet was opened for
+    get sheetData(): any[] {
+        const data = this.dataPage.data;
+        if (!this.batchKeys || !data) {
+            return data;
+        }
+        if (this.batchRows?.from !== data) {
+            const pk = this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol;
+            this.batchRows = {from: data, rows: data.filter(row => this.batchKeys.has(row[pk]))};
+        }
+        return this.batchRows.rows;
+    }
+
+    enterBatch() {
+        const pk = this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol;
+        // a view that holds every record at once has no page to keep: the sheet starts at the first
+        const paged = !this.fullLoadVis();
+        this.batchKeys = paged && this.selectedRows.length ? new Set(this.selectedRows.map(row => row[pk])) : null;
+        this.clearSelection();
+        this.batch = true;
+        if (!paged) {
+            this.dataPage.data = [];
+            this.query(1);
+        }
+    }
+
+    async leaveBatch() {
+        if (!await this.mayDrop(true)) {
+            return;
+        }
+        this.clearSelection();
+        this.batch = false;
+        this.batchKeys = null;
+        // the view that comes back reads its own records: what was saved, and all of them where it holds all
+        this.dataPage.data = [];
+        this.query(this.fullLoadVis() ? 1 : undefined);
+    }
+
+    // the views that lay the records out as rows and cells: the table (plain or grouped) and the sheet
+    get tintable(): boolean {
+        const vis = this.view;
+        return !vis || vis.type === VisType.TABLE || vis.type === VisType.SHEET;
+    }
 
     searchFieldsCollapsed: boolean = true;
 
@@ -262,6 +445,9 @@ export class TableComponent implements OnInit, OnDestroy {
 
     aiContext: string = '';
 
+    // the menu the context is about, shown in the chat
+    aiContextName: string = '';
+
     aiResizing: boolean = false;
 
     private _aiResizeCleanup: (() => void) | null = null;
@@ -277,6 +463,10 @@ export class TableComponent implements OnInit, OnDestroy {
     selectedSorts: { field: View, direction: SortType }[] = [];
 
     tempSelectedField: View = null;
+
+    // opened from a sheet menu: the page lays the records out as an editable sheet (VisType.SHEET)
+    // and nothing else. Set before eruptName, whose setter builds the page.
+    @Input() sheet: boolean = false;
 
     @Input() set drill(drill: DrillInput) {
         this._drill = drill;
@@ -343,10 +533,17 @@ export class TableComponent implements OnInit, OnDestroy {
         // reuse-tab reattaches a cached table instead of recreating it, so a deep link arriving on an
         // already open tab shows up here as a query-param change rather than through init()
         this.deepLink$ = this.route.queryParamMap.subscribe(q => {
+            if (this.embedded) return;
             const id = q.get("id");
             if (id !== this.deepLinkId) {
                 this.deepLinkId = id;
                 this.openDeepLink();
+            }
+            // a link naming another view, opened while this table's tab is already there
+            const index = this.visIndexOf(q.get(TableComponent.VIS_PARAM));
+            if (index !== null && index !== this.selectedVisIndex) {
+                this.selectedVisIndex = index;
+                this.visChange(index);
             }
         });
     }
@@ -364,6 +561,7 @@ export class TableComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {
         this.deepLink$?.unsubscribe();
         this.refreshTimeInterval && clearInterval(this.refreshTimeInterval);
+        clearInterval(this.clockTimer);
         document.removeEventListener('fullscreenchange', this.fullscreenChange);
         this.el.nativeElement.removeEventListener('mousedown', this.dragHandleFilter, true);
         this._resizeCleanup?.();
@@ -398,6 +596,8 @@ export class TableComponent implements OnInit, OnDestroy {
         this.treeCollapsed = !this.treeCollapsed;
         this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {treeCollapsed: this.treeCollapsed});
     }
+
+    readonly AI_ICON = AI_ICON;
 
     get isAiEnabled(): boolean {
         return EruptAppData.get().properties["erupt-ai"]
@@ -451,7 +651,7 @@ export class TableComponent implements OnInit, OnDestroy {
         }
         this.aiDrawerRef = this.drawerService.create<AiChatComponent>({
             nzContent: AiChatComponent,
-            nzContentParams: {collapseSidebar: true, embedded: true, context: this.aiContext},
+            nzContentParams: {collapseSidebar: true, embedded: true, context: this.aiContext, contextName: this.aiContextName},
             nzTitle: this.i18n.fanyi('ai.chat.title'),
             nzWidth: '100%',
             nzBodyStyle: {padding: '0', height: '100%'}
@@ -500,17 +700,27 @@ export class TableComponent implements OnInit, OnDestroy {
         this.eruptBuildModel = null;
         this.searchErupt = null;
         this.hasSearchFields = false;
-        this.existMultiRowFoldButtons = false;
+        this.toolbarOps = [];
+        this.selectionOps = [];
         this.sortFields = [];
         this.selectedSorts = [];
         this.tempSelectedField = null;
         this.showSortPopover = false;
+        this.savedViews = [];
+        this.activeView = null;
+        this.customVis = null;
+        this.viewColumns = null;
+        this.viewModified = false;
+        this.viewsReady = false;
         this.header = req.header;
         this.dataPage.url = req.url;
         observable.subscribe(eb => {
-                this.vis = eb.eruptModel.eruptJson.vis || [];
+                // a sheet menu shows the model as a sheet alone, in place of the views it declares
+                this.vis = this.sheet ? [<Vis>{type: VisType.SHEET}] : eb.eruptModel.eruptJson.vis || [];
                 if (this.vis.length) {
-                    this.hideCondition = true;
+                    // views lay the records out without the search open, but for a matrix, whose
+                    // cells stand for one record each only once the search pins the other fields
+                    this.hideCondition = !this.vis.some(it => it.type === VisType.MATRIX);
                     this.visOptions = this.vis.map((i, index) => ({
                         label: i.title,
                         value: index,
@@ -521,14 +731,14 @@ export class TableComponent implements OnInit, OnDestroy {
                             icon: 'table'
                         })
                     }
-                }
-                eb.eruptModel.eruptJson.rowOperation.forEach((item) => {
-                    if (item.mode != OperationMode.SINGLE) {
-                        if (item.fold) {
-                            this.existMultiRowFoldButtons = true;
-                        }
+                    if (this.sheet) {
+                        // the sheet is the page: no view to switch to
+                        this.visOptions = [];
                     }
-                })
+                }
+                const ops = eb.eruptModel.eruptJson.rowOperation || [];
+                this.toolbarOps = ops.filter(op => op.mode === OperationMode.BUTTON);
+                this.selectionOps = ops.filter(op => op.mode === OperationMode.MULTI || op.mode === OperationMode.MULTI_ONLY);
 
                 for (let eruptFieldModel of eb.eruptModel.eruptFieldModels) {
                     for (let view of eruptFieldModel.eruptFieldJson.views) {
@@ -581,6 +791,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (this.linkTree && savedSettings.treeCollapsed !== undefined) this.treeCollapsed = savedSettings.treeCollapsed;
                 if (savedSettings.aiPanelOpen && window.innerWidth > 768) this.showAiPanel = true;
                 if (savedSettings.aiPanelWidth) this.aiPanelWidth = savedSettings.aiPanelWidth;
+                this.sized = savedSettings.tableSize;
                 this.dataHandler.initErupt(eb);
                 if (eb.scope) {
                     // a column the scope pins to one value would repeat it on every row
@@ -592,10 +803,14 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (eb.eruptModel.eruptJson.power.export) {
                     this.dataService.tableFormats(formats => this.tableFormats = formats);
                 }
-                const _menuPath = this.menuSrv.getPathByUrl(this.router.url.split('?')[0]);
-                const _menuName = _menuPath.length ? _menuPath[_menuPath.length - 1].text : null;
                 const _m = eb.eruptModel;
-                const _displayName = _menuName || _m.eruptName;
+                // The menu is found by the model it opens, not by router.url: the table is built while
+                // the navigation is still under way, when the URL is the page the user came from
+                let _menuName: string = null;
+                this.menuSrv.visit(this.menuSrv.menus, i => {
+                    if (!_menuName && i.link && i.link.split('?')[0].split('/').pop() === _m.eruptName) _menuName = i.text;
+                });
+                const _displayName = _menuName || _m.eruptJson.name || _m.eruptName;
                 const _lines: string[] = [
                     `The user is currently viewing the data management module "${_displayName}".`,
                     `Technical model name: ${_m.eruptName}.`
@@ -603,8 +818,12 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (_m.eruptJson.desc) _lines.push(`Module description: ${_m.eruptJson.desc}`);
                 _lines.push(`Always refer to this module as "${_displayName}" in your responses, never use the technical model name directly.`);
                 this.aiContext = _lines.join('\n');
+                this.aiContextName = _displayName;
+                // first: a model declaring @EruptFlow is known to be one before the row operations are built
+                this.operatorSlots = 0;
+                this.flow.load(this.eruptBuildModel);
                 this.buildTableConfig();
-                this.searchErupt = <EruptModel>cloneDeep(this.eruptBuildModel.eruptModel);
+                this.searchErupt = <EruptModel>deepClone(this.eruptBuildModel.eruptModel);
                 for (let fieldModel of this.searchErupt.eruptFieldModels) {
                     let edit = fieldModel.eruptFieldJson.edit;
                     // the header scope decides a bound field, so it is not searched here too
@@ -635,34 +854,125 @@ export class TableComponent implements OnInit, OnDestroy {
                 if (savedSettings.pageSize && this.dataPage.showPagination) {
                     this.dataPage.ps = savedSettings.pageSize;
                 }
-                if (savedSettings.visIndex !== undefined && savedSettings.visIndex < this.vis.length) {
+                // a link that carries a search opens on it, with the search bar open to show why
+                // the list is narrowed
+                if (this.routed() && this.dataHandler.applySearchState(this.searchErupt, this.urlSearchState())) {
+                    this.hideCondition = false;
+                }
+                this.urlTreeNode = this.routed() ? this.route.snapshot.queryParamMap.get(TableComponent.NODE_PARAM) : null;
+                // the view the URL names comes before the one this browser remembers
+                const urlVis = this.visIndexOf(this.embedded ? this.visCode : this.route.snapshot.queryParamMap.get(TableComponent.VIS_PARAM));
+                if (urlVis !== null) {
+                    this.selectedVisIndex = urlVis;
+                } else if (savedSettings.visIndex !== undefined && savedSettings.visIndex < this.vis.length) {
                     this.selectedVisIndex = savedSettings.visIndex;
                 }
                 this.searchFieldsCollapsed = savedSettings.searchFieldsCollapsed ?? true;
                 if (dt) {
                     this.showTable = !dt.dependNode;
                     if (dt.dependNode) {
+                        this.loadViews(eb.eruptModel.eruptName, () => null);
                         return;
                     }
                 }
-                this.query(1);
-                this.openDeepLink();
+                this.loadViews(eb.eruptModel.eruptName, () => {
+                    this.query(1);
+                    this.openDeepLink();
+                });
             }
         );
     }
 
+    // `?vis=` names the view on screen, so a view can be linked to and survives a reload
+    private static readonly VIS_PARAM = "vis";
+
+    // `?q=` holds the search form (DataHandlerService.searchState) as JSON
+    private static readonly SEARCH_PARAM = "q";
+
+    // `?node=` holds the node picked in the link tree
+    private static readonly NODE_PARAM = "node";
+
+    // the `?node=` this page was opened with, handed to the tree to pick once it has loaded
+    urlTreeNode: string | null = null;
+
+    // The table a route shows owns the URL; one in a drill or a reference dialog sits on another page's
+    private routed(): boolean {
+        return !this._drill && !this._reference && !this.embedded;
+    }
+
+    // a table placed in a page of its own (a tab of a tabs menu): the URL is that page's, not the table's
+    @Input() embedded: boolean = false;
+
+    // the view an embedded table opens on, by its code (the `?vis=` of its menu value)
+    @Input() visCode: string;
+
+    private urlSearchState(): { [field: string]: any } | null {
+        try {
+            return JSON.parse(this.route.snapshot.queryParamMap.get(TableComponent.SEARCH_PARAM));
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Writes what narrows the list (search, tree node) to the URL, so the page can be linked to and
+    // reloaded as it is. Deferred: the first query runs while the navigation that built this table is
+    // still under way, and navigating again right then would cancel it
+    private syncUrl() {
+        if (!this.routed()) return;
+        const state = this.dataHandler.searchState(this.searchErupt);
+        const node = this.eruptBuildModel.eruptModel.eruptJson.linkTree?.value;
+        setTimeout(() => this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: {
+                [TableComponent.SEARCH_PARAM]: state ? JSON.stringify(state) : null,
+                [TableComponent.NODE_PARAM]: node?.length ? node[0] : null,
+                [TableComponent.VIEW_PARAM]: this.activeView ? String(this.activeView.id) : null
+            },
+            queryParamsHandling: "merge",
+            replaceUrl: true
+        }));
+    }
+
+    // what `?vis=` holds for the plain table, which has no @Vis code of its own
+    private static readonly VIS_RAW_TABLE = "_table";
+
+    // The view a `?vis=` value names: its index, undefined for the plain table, null when the value
+    // names none (or the table is not the routed one, whose URL belongs to another page)
+    private visIndexOf(code: string | null): number | undefined | null {
+        if (!code || this._drill || this._reference || !this.vis?.length) return null;
+        if (code === TableComponent.VIS_RAW_TABLE) {
+            return this.eruptBuildModel?.eruptModel.eruptJson.visRawTable ? undefined : null;
+        }
+        const index = this.vis.findIndex(v => v.code === code);
+        return index === -1 ? null : index;
+    }
+
     visChange(e: number) {
-        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {visIndex: e});
+        // a tab that names its view opens on it every time: what is picked there is not the model's last view
+        if (!(this.embedded && this.visCode)) {
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {visIndex: e});
+        }
+        if (this.routed()) {
+            this.router.navigate([], {
+                relativeTo: this.route,
+                queryParams: {[TableComponent.VIS_PARAM]: this.vis[e]?.code ?? TableComponent.VIS_RAW_TABLE},
+                queryParamsHandling: "merge",
+                replaceUrl: true
+            });
+        }
+        // The rows on screen belong to the view being left. A board or a calendar holds up to a
+        // thousand of them, and the next view would lay them all out before its own page arrives
+        this.dataPage.data = [];
         this.st?.resetColumns();
         this.query(1);
     }
 
     // Views that lay every row out at once (board columns, calendar cells, map markers) fetch
     // one big page and hide the pager; cube charts query the cube instead of the rows.
-    private static readonly FULL_LOAD_VIS = [VisType.BOARD, VisType.CALENDAR, VisType.MAP, VisType.CUBE];
+    private static readonly FULL_LOAD_VIS = [VisType.BOARD, VisType.CALENDAR, VisType.MAP, VisType.MATRIX, VisType.CUBE];
 
     fullLoadVis(): boolean {
-        const vis = this.vis[this.selectedVisIndex];
+        const vis = this.view;
         // a grouped table splits rows by field, which only makes sense over the whole result
         return TableComponent.FULL_LOAD_VIS.includes(vis?.type) || (vis?.type === VisType.TABLE && !!vis.tableView?.groupField);
     }
@@ -677,7 +987,8 @@ export class TableComponent implements OnInit, OnDestroy {
             condition: this.dataHandler.buildSearchConditions(this.searchErupt),
             pageIndex: this.dataPage.pi,
             pageSize: this.fullLoadVis() ? 1000 : this.dataPage.ps,
-            vis: this.vis[this.selectedVisIndex]?.code,
+            // a saved view's own layout is no @Vis: the model's view filters stay out of it
+            vis: this.customVis ? undefined : this.vis[this.selectedVisIndex]?.code,
             sort: null
         };
         const linkTree = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
@@ -693,19 +1004,46 @@ export class TableComponent implements OnInit, OnDestroy {
         return body;
     }
 
+    // set by ask(): the next query is the user's own
+    private asked = false;
+
+    // a @Search(notNull) condition holds no value yet
+    private get unmetSearch(): boolean {
+        const filled = (v: any) => Array.isArray(v) ? v.length > 0 : v != null && v !== '';
+        return !!this.searchErupt?.eruptFieldModels.some(f => {
+            const edit = f.eruptFieldJson.edit;
+            // a null test carries no value and is a condition all the same
+            return edit?.search?.value && edit.search.notNull
+                && edit.$operator !== QueryExpression.NULL && edit.$operator !== QueryExpression.NOT_NULL
+                && !(filled(edit.$value) || filled(edit.$l_val) || filled(edit.$r_val));
+        });
+    }
+
     // Resolves with the loaded rows so callers (record browsing) can wait for the page.
     query(page?: number, size?: number, sort?: Record<string, SortType>): Promise<any[]> {
         if (!this.eruptBuildModel.power.query) {
             return Promise.resolve([]);
         }
-        if (!this.vis.length && this.eruptBuildModel.eruptModel.eruptJson.visRawTable === false) {
+        if (!this.vis.length && !this.customVis && this.eruptBuildModel.eruptModel.eruptJson.visRawTable === false) {
+            return Promise.resolve([]);
+        }
+        // a required condition still empty: only a query the user asked for goes out and is told so,
+        // entering the page or a refresh just shows no rows
+        const asked = this.asked;
+        this.asked = false;
+        if (!asked && this.unmetSearch) {
+            this.dataPage.data = [];
+            this.dataPage.total = 0;
             return Promise.resolve([]);
         }
         this.dataPage.pi = page || this.dataPage.pi;
         this.dataPage.ps = size || this.dataPage.ps;
         this.dataPage.sort = sort || this.dataPage.sort;
         this.selectedRows = [];
+        this.flow.refresh();
         this.dataPage.querying = true;
+        this.syncUrl();
+        this.refreshViewModified();
         this.setVisTplData(null)
         // a fresh array each query so the cube view re-runs its charts on the new search
         this.cubeConditions = this.dataHandler.buildSearchConditions(this.searchErupt);
@@ -713,14 +1051,17 @@ export class TableComponent implements OnInit, OnDestroy {
             this.dataService.queryEruptTableData(this.eruptBuildModel.eruptModel.eruptName, this.dataPage.url,
                 this.buildQueryBody(), this.header).subscribe(page => {
                 this.dataPage.querying = false;
+                this.loadedAt = this.clock = Date.now();
                 this.dataPage.data = page.list || [];
                 this.dataPage.total = page.total;
                 this.alert = page.alert;
                 this.extraContent = page.extraContent;
-                if (this.vis[this.selectedVisIndex]?.type == VisType.TPL) {
+                if (this.view?.type == VisType.TPL) {
                     this.setVisTplData(this.dataPage.data);
                 }
+                this.fitOperatorColumn();
                 this.loadCommentCounts();
+                this.loadFlowMarks();
                 resolve(this.dataPage.data);
             }, () => {
                 this.dataPage.querying = false;
@@ -793,11 +1134,10 @@ export class TableComponent implements OnInit, OnDestroy {
         let viewCols = this.uiBuildService.viewToAlainTableConfig(this.eruptBuildModel, true,
             this.cellEditPower() ? this.cellEditTpl : undefined);
         for (let viewCol of viewCols) {
-            viewCol.iif = () => {
-                return viewCol['show'] && this.visFieldVisible(this.colIndexStr(viewCol));
-            };
+            // (whether a column shows at all is its user's to say, and st's to keep: see columnStore)
+            viewCol.iif = () => this.visFieldVisible(this.colIndexStr(viewCol));
         }
-        _columns.push(...viewCols);
+        _columns.push(...viewCols, ...this.subTableColumns());
         const tableOperators: STColumnButton[] = [];
         const collapseAction = this.eruptBuildModel.eruptModel.eruptJson.layout?.collapseActionButton;
         const collapsedStd: STColumnButton[] = [];
@@ -882,6 +1222,8 @@ export class TableComponent implements OnInit, OnDestroy {
                 nzFooter: null,
                 nzContent: TableComponent
             });
+            // a sheet drills into a sheet: the rows under a record are typed in the same way
+            ref.getContentComponent().sheet = this.sheet;
             ref.getContentComponent().drill = {
                 code: drill.code,
                 val: id,
@@ -955,10 +1297,13 @@ export class TableComponent implements OnInit, OnDestroy {
             }
         }
         if (this.eruptBuildModel.eruptModel.eruptJson.power.delete) {
-            const _delClick = (record) => {
+            const _delClick = async (record) => {
+                const flow = await this.flow.header("DELETE");
+                if (!flow) return;
                 this.dataService.deleteEruptData(this.eruptBuildModel.eruptModel.eruptName,
-                    record[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol])
+                    record[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol], flow)
                     .subscribe(result => {
+                        if (this.submittedForApproval(result)) return;
                         if (result.status === Status.SUCCESS) {
                             if (this.dataPage.data.length <= 1) {
                                 this.query(this.dataPage.pi == 1 ? 1 : this.dataPage.pi - 1);
@@ -1020,33 +1365,15 @@ export class TableComponent implements OnInit, OnDestroy {
                 });
             }
         }
-        if (this.eruptBuildModel.eruptModel.tags?.["EruptFlow"]) {
+        if (this.flow.active) {
             tableOperators.push({
-                icon: "node-index",
+                // a row whose edit or deletion awaits approval shows it on the flow button
+                icon: (record: any) => this.flow.mark(record[this.pkCol])?.pending ? {type: "clock-circle"} : {type: "node-index"},
+                className: (record: any) => this.flow.mark(record[this.pkCol])?.pending ? "erupt-flow-pending-btn" : null,
                 tooltip: this.i18n.fanyi("VIEW_FLOW"),
-                click: (record: any, modal: any) => {
-                    openResizableDrawer(this.drawerService, {
-                        nzClosable: false,
-                        nzKeyboard: true,
-                        nzMaskClosable: true,
-                        // @ts-ignore
-                        nzPlacement: "right",
-                        nzWidth: "60%",
-                        nzBodyStyle: {
-                            padding: 0
-                        },
-                        nzFooter: null,
-                        nzContent: EruptIframeComponent,
-                        nzContentParams: {
-                            url: location.origin + "/#/fill/flow/approval-detail/" + record["__flow_id__"],
-                            height: "100%",
-                            width: '100%'
-                        }
-                    }, "flow-approval")
-                },
-                iif: (item) => {
-                    return item["__flow_id__"];
-                }
+                // one approval opens directly; several list the row's history to pick from
+                click: (record: any) => this.flow.openMark(record[this.pkCol]),
+                iif: (item) => !!this.flow.mark(item[this.pkCol])
             });
         }
         if (collapsedStd.length > 0) isFoldButtons = true;
@@ -1076,31 +1403,82 @@ export class TableComponent implements OnInit, OnDestroy {
                 children: children
             });
         }
+        this.rowButtons = tableOperators;
         if (tableOperators.length > 0) {
-            // 35px per icon button, 60px for the "more" dropdown
-            const foldWidth = isFoldButtons ? 60 : 0;
-            const btnCount = tableOperators.length + (this.eruptBuildModel.eruptModel.tags?.size || 0);
-            // when cells wrap the column only has to fit one line of icons, the rest flow down;
-            // truncating tables keep the full row width or they would lose actions to the ellipsis
-            const autoWidth = (wrapCells
-                ? Math.min(btnCount - (isFoldButtons ? 1 : 0), TableComponent.ONE_LINE_OPERATORS)
-                : btnCount) * 35 + 18 + foldWidth;
+            this.operators = {buttons: tableOperators, fold: isFoldButtons, wrap: wrapCells};
             _columns.push({
                 title: this.i18n.fanyi("table.operation"),
                 fixed: "right",
-                width: eruptJson.layout.tableOperatorWidth || autoWidth,
-                className: wrapCells ? ["text-center", "erupt-op-col"] : "text-center",
+                width: eruptJson.layout.tableOperatorWidth || this.operatorWidth(),
+                className: wrapCells ? ["text-center", "erupt-ops", "erupt-op-col"] : ["text-center", "erupt-ops"],
                 buttons: tableOperators,
                 resizable: false
             });
         }
-        this.restoreColumnSettings(this.eruptBuildModel.eruptModel.eruptName, _columns);
-        this.columns = _columns;
-        if (eruptJson.layout.tableWidth) {
-            this.tableWidth = eruptJson.layout.tableWidth;
-        } else {
-            this.tableWidth = UiBuildService.calcTableWidth(_columns);
+        // the column settings open from the head of the last column, which is the operation column where there is one
+        const last = _columns[_columns.length - 1];
+        if (last) {
+            const title = typeof last.title === "string" ? {text: last.title} : {...(last.title || {})};
+            last.title = {...title, render: this.colCtrlHead};
         }
+        this.columns = _columns;
+        // a width set on the model stays as it is; otherwise the table is as wide as its columns ask for
+        this.tableWidth = eruptJson.layout.tableWidth || ST_FIT;
+    }
+
+    // ---------- operation column width ----------
+
+    // the row buttons of the operation column, kept to size it by the rows on screen
+    private operators?: { buttons: STColumnButton[], fold: boolean, wrap: boolean };
+
+    // the buttons of the operation column, for a view that draws its own rows (the sheet) to offer
+    // exactly what the table does: view, edit, delete, row operations, drills, comments, flow
+    rowButtons: STColumnButton[] = [];
+
+    // The most buttons a row has shown since the table opened. A button hidden by its condition on every row
+    // (a custom operation's ifExpr, a row power, a flow mark) takes no room; the column only ever grows while
+    // the table stays open, so paging back and forth does not make it jump.
+    private operatorSlots = 0;
+
+    private operatorWidth(): number {
+        const {buttons, fold, wrap} = this.operators;
+        // the "more" dropdown is counted apart
+        const plain = buttons.filter(b => !b.children);
+        const shown = (b: STColumnButton, row: any): boolean => {
+            // a disabled button still takes its place
+            if (!b.iif || b.iifBehavior === "disabled") return true;
+            try {
+                return !!b.iif(row, b, null);
+            } catch (e) {
+                return true;
+            }
+        };
+        const rows = this.dataPage.data || [];
+        // Until rows have been seen (loading, or nothing found) every button is counted, the room the
+        // rows will most likely ask for; it is not kept, so the first rows size the column for good
+        const widest = rows.length ? Math.max(...rows.map(row => plain.filter(b => shown(b, row)).length))
+            : this.operatorSlots || plain.length;
+        rows.length && (this.operatorSlots = Math.max(this.operatorSlots, widest));
+        const seen = rows.length ? this.operatorSlots : widest;
+        // 27px per icon button (the icon and the room to the next), 60px more for the "more" dropdown, which holds a slot of its own unless cells wrap;
+        // when cells wrap the column only has to fit one line of icons, the rest flow down, while truncating
+        // tables keep the full row width or they would lose actions to the ellipsis
+        const slots = wrap ? Math.min(seen, TableComponent.ONE_LINE_OPERATORS)
+            : seen + (fold ? 1 : 0) + (this.eruptBuildModel.eruptModel.tags?.size || 0);
+        // never narrower than its floor, nor than its title in the language shown with the gear after it
+        return Math.max(Math.max(slots, 1) * 27 + 19 + (fold ? 60 : 0), TableComponent.OPERATOR_MIN_WIDTH,
+            titleTextWidth(this.i18n.fanyi("table.operation")) + 26 + TableComponent.COL_CTRL_WIDTH);
+    }
+
+    // Resize the operation column to the rows now on screen; a width set on the model stays as it is
+    private fitOperatorColumn() {
+        const layout = this.eruptBuildModel.eruptModel.eruptJson.layout;
+        const column = this.operators && this.columns?.find(col => col.buttons === this.operators.buttons);
+        if (!column || layout.tableOperatorWidth) return;
+        const width = this.operatorWidth();
+        if (width === column.width) return;
+        column.width = width;
+        this.st?.remeasure();
     }
 
     // ---------- record form panel (view / edit) ----------
@@ -1129,7 +1507,32 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // Read-only detail panel; `into` reloads an open panel (record browsing, leaving edit mode).
-    openView(record: any, into?: NzModalRef<EditComponent>) {
+    // A sub table the list has no column for: the list does not read it, so each row holding
+    // anything there only gets a mark of the field, which opens the record on the field's tab
+    private subTableColumns(): STColumn[] {
+        this.iconSrv.addIcon(...Object.values(TYPE_ICONS));
+        return this.eruptBuildModel.eruptModel.eruptFieldModels.filter(field => {
+            const edit = field.eruptFieldJson.edit;
+            return edit?.title && edit.show && !field.eruptFieldJson.views?.length && SUB_TABLE_TYPES.includes(edit.type);
+        }).map(field => ({
+            title: {text: field.eruptFieldJson.edit.title},
+            index: field.fieldName,
+            width: Math.max(80, UiBuildService.measureTitle(field.eruptFieldJson.edit.title) + 26),
+            className: "text-center",
+            buttons: [{
+                // a button's text is sanitized (an inline svg would be stripped): draw the mark with nz-icon
+                icon: typeIconName(field.eruptFieldJson.edit.type),
+                // the server flags a row with nothing there (false); a source that cannot tell leaves the flag out
+                iif: (record: any) => record[field.fieldName] !== false,
+                click: (record: any) => this.editAllowed?.(record)
+                    ? this.openEdit(record, undefined, field.fieldName)
+                    : this.openView(record, undefined, field.fieldName)
+            }],
+            iif: () => this.visFieldVisible(field.fieldName)
+        }));
+    }
+
+    openView(record: any, into?: NzModalRef<EditComponent>, tab?: string) {
         this.formModal.open({
             owner: this,
             into,
@@ -1139,7 +1542,8 @@ export class TableComponent implements OnInit, OnDestroy {
                 readonly: true,
                 eruptBuildModel: this.eruptBuildModel,
                 behavior: Scene.EDIT,
-                id: record[this.pkCol]
+                id: record[this.pkCol],
+                tab
             },
             navigator: this.recordNavigator(record, (r, ref) => this.openView(r, ref)),
             toggleEdit: this.editAllowed?.(record) ? ref => this.openEdit(record, ref) : undefined,
@@ -1163,18 +1567,11 @@ export class TableComponent implements OnInit, OnDestroy {
         });
     }
 
-    openEdit(record: any, into?: NzModalRef<EditComponent>) {
+    openEdit(record: any, into?: NzModalRef<EditComponent>, tab?: string) {
         const pk = record[this.pkCol];
         const doSave = async (ref: NzModalRef<EditComponent>): Promise<boolean> => {
             if (!ref.getContentComponent().beforeSaveValidate()) return false;
-            let obj = this.dataHandler.eruptValueToObject(this.eruptBuildModel);
-            let res = await this.dataService.updateEruptData(this.eruptBuildModel.eruptModel.eruptName, obj).toPromise();
-            if (res.status === Status.SUCCESS) {
-                this.msg.success(this.i18n.fanyi("global.update.success"));
-                this.query();
-                return true;
-            }
-            return false;
+            return this.updateRecord(this.dataHandler.eruptValueToObject(this.eruptBuildModel));
         };
         this.formModal.open({
             owner: this,
@@ -1184,7 +1581,8 @@ export class TableComponent implements OnInit, OnDestroy {
             params: {
                 eruptBuildModel: this.eruptBuildModel,
                 id: pk,
-                behavior: Scene.EDIT
+                behavior: Scene.EDIT,
+                tab
             },
             navigator: this.recordNavigator(record, (r, ref) => this.openEdit(r, ref)),
             toggleEdit: this.viewAllowed?.(record) ? ref => this.openView(record, ref) : undefined,
@@ -1316,12 +1714,39 @@ export class TableComponent implements OnInit, OnDestroy {
             ].join("\n");
             openResizableDrawer(this.drawerService, {
                 nzContent: AiChatComponent,
-                nzContentParams: {collapseSidebar: true, embedded: true, context},
+                nzContentParams: {collapseSidebar: true, embedded: true, context, contextName: this.aiContextName},
                 nzTitle: this.i18n.fanyi("form.ai_assistant"),
                 nzWidth: window.innerWidth <= 768 ? "100%" : 480,
                 nzBodyStyle: {padding: "0", height: "100%"}
             }, "form-ai");
         };
+    }
+
+    // ── Flows of the model ─────────────────────────────────────────────────────
+    @ViewChild("flow", {static: true})
+    flow: FlowModelComponent;
+
+    // the flow button joins the row operations
+    onFlowReady() {
+        this.buildTableConfig();
+        this.loadFlowMarks();
+    }
+
+    // which rows of the current page approvals concern; buttons are computed when st optimizes the rows,
+    // so that is re-run once the marks are in (as the comment counts do)
+    private loadFlowMarks() {
+        this.flow.loadMarks(this.dataPage.data.map(r => r[this.pkCol]), () => {
+            // a row with an approval shows the flow button, which may ask for room
+            this.fitOperatorColumn();
+            this.st?.reload();
+        });
+    }
+
+    // A delete an approval flow took over answers INFO: its dialog told the user, the rows stay and show it pending
+    private submittedForApproval(res: { status: Status }): boolean {
+        if (!this.flow.submitted(res)) return false;
+        this.query(this.dataPage.pi);
+        return true;
     }
 
     // Delete action of the panel, when the model and the row allow it; `reopen` keeps the
@@ -1337,7 +1762,13 @@ export class TableComponent implements OnInit, OnDestroy {
         const pk = record[this.pkCol];
         const i = this.dataPage.data.findIndex(r => r[this.pkCol] === pk);
         const neighbour = i < 0 ? undefined : (this.dataPage.data[i + 1] ?? this.dataPage.data[i - 1]);
-        const res = await this.dataService.deleteEruptData(this.eruptBuildModel.eruptModel.eruptName, pk).toPromise();
+        const flow = await this.flow.header("DELETE");
+        if (!flow) return;
+        const res = await this.dataService.deleteEruptData(this.eruptBuildModel.eruptModel.eruptName, pk, flow).toPromise();
+        if (this.submittedForApproval(res)) {
+            ref.close();
+            return;
+        }
         if (res.status !== Status.SUCCESS) return;
         this.msg.success(this.i18n.fanyi("global.delete.success"));
         // last row of a later page: fall back to the previous page
@@ -1392,87 +1823,11 @@ export class TableComponent implements OnInit, OnDestroy {
                 ids.push(e[eruptModel.eruptJson.primaryKeyCol]);
             });
         }
-        if (ro.type === OperationType.TPL) {
-            let url = this.dataService.getEruptOperationTpl(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids);
-            this.uiBuildService.openTpl(data, ro.title, url, ro.tpl)
-        } else if (ro.type === OperationType.ERUPT) {
-            let operationErupt: EruptModel = null;
-            if (this.eruptBuildModel.operationErupts) {
-                operationErupt = this.eruptBuildModel.operationErupts[ro.code];
-            }
-            if (operationErupt) {
-                this.dataHandler.initErupt({eruptModel: operationErupt});
-                this.dataHandler.emptyEruptValue({
-                    eruptModel: operationErupt
-                });
-                let modal: NzModalRef = this.modal.create({
-                    nzDraggable: true,
-                    nzKeyboard: false,
-                    nzTitle: ro.title,
-                    nzMaskClosable: false,
-                    nzCancelText: this.i18n.fanyi("global.close"),
-                    nzWrapClassName: "modal-lg",
-                    nzOnOk: async () => {
-                        modal.componentInstance.nzCancelDisabled = true;
-                        let eruptValue = this.dataHandler.eruptValueToObject({eruptModel: operationErupt});
-                        let res = await this.dataService.execOperatorFun(eruptModel.eruptName, ro.code, ids, eruptValue).toPromise().then(res => res);
-                        modal.componentInstance.nzCancelDisabled = false;
-                        this.selectedRows = [];
-                        if (res.status === Status.SUCCESS) {
-                            this.query();
-                            if (res.data) {
-                                this.execExpr(res.data);
-                            }
-                            return true;
-                        } else {
-                            return false;
-                        }
-                    },
-                    nzContent: EditTypeComponent
-                });
-                modal.getContentComponent().mode = Scene.ADD;
-                modal.getContentComponent().eruptBuildModel = {eruptModel: operationErupt};
-                modal.getContentComponent().parentEruptName = this.eruptBuildModel.eruptModel.eruptName;
-                this.dataService.operatorFormValue(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids).subscribe(data => {
-                    if (data) {
-                        this.dataHandler.objectToEruptValue(data, {
-                            eruptModel: operationErupt
-                        });
-                    }
-                });
-            } else {
-                // backward compatibility for older versions without callHint configuration
-                if (null == ro.callHint) {
-                    ro.callHint = this.i18n.fanyi("table.hint.operation");
-                }
-                if (ro.callHint) {
-                    this.modal.confirm({
-                        nzTitle: ro.title,
-                        nzContent: ro.callHint,
-                        nzCancelText: this.i18n.fanyi("global.close"),
-                        nzOnOk: async () => {
-                            this.selectedRows = [];
-                            let res = await this.dataService.execOperatorFun(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids, null)
-                                .toPromise().then();
-                            this.query();
-                            if (res.data) {
-                                this.execExpr(res.data);
-                            }
-                        }
-                    });
-                } else {
-                    this.selectedRows = [];
-                    let msgLoading = this.msg.loading(ro.title);
-                    this.dataService.execOperatorFun(this.eruptBuildModel.eruptModel.eruptName, ro.code, ids, null).subscribe(res => {
-                        this.msg.remove(msgLoading.messageId);
-                        if (res.data) {
-                            this.execExpr(res.data);
-                        }
-                    });
-
-                }
-            }
-        }
+        this.operation.run(this.eruptBuildModel, ro, ids, {
+            row: data,
+            started: () => this.selectedRows = [],
+            done: () => this.query()
+        });
     }
 
     // Opens the detail panel of a record (set while building the view column); undefined when the
@@ -1512,6 +1867,7 @@ export class TableComponent implements OnInit, OnDestroy {
             params: {
                 eruptBuildModel: this.eruptBuildModel,
                 behavior: Scene.ADD,
+                fillData: this.dataHandler.searchFillValues(this.searchErupt),
                 header: this._drill ? DataService.drillToHeader(this._drill) : {}
             },
             onOk: async ref => {
@@ -1521,21 +1877,7 @@ export class TableComponent implements OnInit, OnDestroy {
                         this.adding = false;
                     }, 500);
                     if (ref.getContentComponent().beforeSaveValidate()) {
-                        let header = {};
-                        if (this.linkTree) {
-                            let lt = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
-                            if (lt.dependNode && lt.value) {
-                                header["link"] = this.eruptBuildModel.eruptModel.eruptJson.linkTree.value;
-                            }
-                        }
-                        if (this._drill) {
-                            Object.assign(header, DataService.drillToHeader(this._drill));
-                        }
-                        await this.dataService.addEruptData(this.eruptBuildModel.eruptModel.eruptName,
-                            this.dataHandler.eruptValueToObject(this.eruptBuildModel), header).toPromise().then(res => res);
-                        this.msg.success(this.i18n.fanyi("global.add.success"));
-                        this.query();
-                        return true;
+                        return this.addRecord(this.dataHandler.eruptValueToObject(this.eruptBuildModel));
                     }
                 }
                 return false;
@@ -1543,13 +1885,186 @@ export class TableComponent implements OnInit, OnDestroy {
         });
     }
 
+    /**
+     * Creates a record from its values, the one way every entry point does (the add dialog, a
+     * draft row of the sheet view): under the selected tree node and the drill it was opened
+     * from, and through an approval flow when one serves adding. An arrow, so a view can be
+     * handed it as it is; resolves to whether the record went through.
+     */
+    addRecord = async (data: any, quiet = false): Promise<boolean> => {
+        let header = {};
+        if (this.linkTree) {
+            let lt = this.eruptBuildModel.eruptModel.eruptJson.linkTree;
+            if (lt.dependNode && lt.value) {
+                header["link"] = this.eruptBuildModel.eruptModel.eruptJson.linkTree.value;
+            }
+        }
+        if (this._drill) {
+            Object.assign(header, DataService.drillToHeader(this._drill));
+        }
+        const flow = await this.flow.header("ADD");
+        if (!flow) return false;
+        Object.assign(header, flow);
+        const res = await this.dataService.addEruptData(this.eruptBuildModel.eruptModel.eruptName, data, header).toPromise();
+        if (res?.status === Status.ERROR) return false;
+        // INFO: taken over by an approval flow, whose dialog already told the user
+        // quiet: one of a run of records, whose caller tells and reads the rows once at its end
+        if (quiet) return true;
+        if (res?.status !== Status.INFO) this.msg.success(this.i18n.fanyi("global.add.success"));
+        this.query();
+        return true;
+    };
+
+    // Saves a record from its values, the one way every entry point does (the edit dialog, a row
+    // of the sheet view): through an approval flow when one serves editing. An arrow, so a view
+    // can be handed it as it is; resolves to whether the change went through.
+    updateRecord = async (data: any): Promise<boolean> => {
+        const flow = await this.flow.header("EDIT");
+        if (!flow) return false;
+        const res = await this.dataService.updateEruptData(this.eruptBuildModel.eruptModel.eruptName, data, flow).toPromise();
+        // INFO: taken over by an approval flow, whose dialog already told the user
+        if (res.status === Status.INFO) {
+            this.query();
+            return true;
+        }
+        if (res.status === Status.SUCCESS) {
+            this.msg.success(this.i18n.fanyi("global.update.success"));
+            this.query();
+            return true;
+        }
+        return false;
+    };
+
     pageIndexChange(index) {
-        this.query(index, this.dataPage.ps);
+        this.turnPage(index, this.dataPage.ps, () => {
+            this.batchKeys = null;
+            this.query(index, this.dataPage.ps);
+        });
     }
 
     pageSizeChange(size) {
-        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {pageSize: size});
-        this.query(1, size);
+        this.turnPage(1, size, () => {
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {pageSize: size});
+            this.batchKeys = null;
+            this.query(1, size);
+        });
+    }
+
+    // rows of the sheet view holding changes not saved yet
+    get unsaved(): number {
+        return this.sheetView?.unsaved.length || 0;
+    }
+
+    // How fresh the rows are: refreshed on its own every so often, or read so long ago
+    get freshness(): string {
+        if (this.autoRefreshSeconds) {
+            const every = this.refreshEvery(this.autoRefreshSeconds);
+            return this.i18n.fanyi("table.fresh.auto").replace("{}", every);
+        }
+        const minutes = Math.floor((this.clock - this.loadedAt) / 60000);
+        if (minutes < 1) {
+            return this.i18n.fanyi("table.fresh.now");
+        }
+        return minutes < 60 ? this.i18n.fanyi("table.fresh.minutes").replace("{}", minutes + "")
+            : this.i18n.fanyi("table.fresh.at").replace("{}", new Date(this.loadedAt).toTimeString().slice(0, 5));
+    }
+
+    pagerShown(): boolean {
+        return this.dataPage.showPagination && this.dataPage?.total > 0 && !this.fullLoadVis()
+            && (this.vis.length > 0 || this.eruptBuildModel.eruptModel.eruptJson.visRawTable !== false);
+    }
+
+    // unchecks the rows in whichever view holds the selection; each view then reports its empty selection
+    clearSelection() {
+        this.st?.clearCheck();
+        this.st?.clearRadio();
+        this.sheetView?.grid.clearSelection();
+        this.cardView?.clearSelection();
+        this.ganttView?.clearSelection();
+        this.groupView?.clearSelection();
+        this.handleVisSelectionChange([]);
+    }
+
+    // Another page takes the records of this one off the screen, and with them what the sheet
+    // view has not saved (a draft stays): the user is asked first.
+    private async turnPage(pi: number, ps: number, go: () => void) {
+        // a new page size may report a new page index too: one question for both
+        if (this.turning) {
+            return;
+        }
+        this.turning = true;
+        const leave = await this.mayDrop();
+        this.turning = false;
+        if (leave) {
+            return go();
+        }
+        // the pager already shows where it was sent: hand it that, then the page still in force
+        const {pi: stayPi, ps: stayPs} = this.dataPage;
+        this.dataPage.pi = pi;
+        this.dataPage.ps = ps;
+        setTimeout(() => {
+            this.dataPage.pi = stayPi;
+            this.dataPage.ps = stayPs;
+        });
+    }
+
+    private turning: boolean = false;
+
+    private dropping: Promise<boolean>;
+
+    /**
+     * Something is about to take what the sheet view has not saved off the screen: the user is
+     * asked first, once however many things ask at a time. A draft belongs to no page of the
+     * list, so reading the list anew leaves it where it is; it goes only with the sheet itself
+     * (`drafts`). Resolves to whether to go on.
+     */
+    mayDrop(drafts: boolean = false): Promise<boolean> {
+        if (!this.sheetView?.unsaved.some(row => drafts || row.pk != null)) {
+            return Promise.resolve(true);
+        }
+        return this.dropping ??= new Promise<boolean>(resolve => this.modal.confirm({
+            nzTitle: this.i18n.fanyi("form.unsaved.confirm"),
+            nzOkText: this.i18n.fanyi("form.unsaved.discard"),
+            nzOkDanger: true,
+            nzOnOk: () => resolve(true),
+            nzOnCancel: () => resolve(false)
+        })).finally(() => this.dropping = null);
+    }
+
+    // the list is read anew because the user asked for other records (a search, an order)
+    async ask(page?: number, sort?: Record<string, SortType>, quiet = false) {
+        if (await this.mayDrop()) {
+            this.batchKeys = null;
+            this.asked = !quiet;
+            this.query(page, undefined, sort);
+        }
+    }
+
+    // The view picker has moved already. Staying means handing it the view it shows, then the
+    // one still in force, or it would not move back.
+    async pickVis(index: number) {
+        if (await this.mayDrop(true)) {
+            this.selectedVisIndex = index;
+            this.visChange(index);
+            return;
+        }
+        const stay = this.selectedVisIndex;
+        this.selectedVisIndex = index;
+        setTimeout(() => this.selectedVisIndex = stay);
+    }
+
+    // Leaving the page. With page tabs on (any mode but URL) the page is kept alive and still
+    // there on return, so nothing is asked.
+    canLeave(): boolean | Promise<boolean> {
+        return this.reuseTab.mode !== ReuseTabMatchMode.URL || this.mayDrop(true);
+    }
+
+    // closing or reloading the browser tab: the browser asks, in its own words
+    @HostListener("window:beforeunload", ["$event"])
+    beforeUnload(event: BeforeUnloadEvent) {
+        if (this.unsaved > 0) {
+            event.preventDefault();
+        }
     }
 
     onSearchFieldsCollapsedChange(collapsed: boolean) {
@@ -1570,6 +2085,15 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // on by default: every row runs the cell edit pipeline, so a table that may be edited
     // offers it unless @Power(batchEdit = false) withdraws it
+    // the downloads the import/export menu lists: one per format where the server offers several
+    exportFormats(): { format?: string, name?: string }[] {
+        return this.tableFormats.length > 1 ? this.tableFormats : [{}];
+    }
+
+    hasFold(ops: RowOperation[]): boolean {
+        return ops.some(op => op.fold);
+    }
+
     batchEditPower(): boolean {
         const power = this.eruptBuildModel.eruptModel.eruptJson.power;
         return power.edit && power.batchEdit;
@@ -1587,7 +2111,7 @@ export class TableComponent implements OnInit, OnDestroy {
             nzDraggable: true,
             nzKeyboard: true,
             nzMaskClosable: false,
-            nzTitle: this.i18n.fanyi("table.batch_edit"),
+            nzTitle: this.i18n.fanyi("table.batch_set"),
             nzOkText: this.i18n.fanyi("global.ok"),
             nzCancelText: this.i18n.fanyi("global.cancel"),
             nzContent: BatchEditComponent,
@@ -1635,9 +2159,16 @@ export class TableComponent implements OnInit, OnDestroy {
                     nzOnOk: async () => {
                         this.deleting = true;
                         try {
-                            let res = await this.dataService.deleteEruptDataList(this.eruptBuildModel.eruptModel.eruptName, ids).toPromise().then(res => res);
+                            const flow = await this.flow.header("DELETE");
+                            if (!flow) {
+                                this.deleting = false;
+                                return;
+                            }
+                            let res = await this.dataService.deleteEruptDataList(this.eruptBuildModel.eruptModel.eruptName, ids, flow).toPromise().then(res => res);
                             this.deleting = false;
-                            if (res.status == Status.SUCCESS) {
+                            if (this.submittedForApproval(res)) {
+                                this.selectedRows = [];
+                            } else if (res.status == Status.SUCCESS) {
                                 if (this.selectedRows.length == this.dataPage.data.length) {
                                     this.query(this.dataPage.pi == 1 ? 1 : this.dataPage.pi - 1);
                                 } else {
@@ -1657,10 +2188,12 @@ export class TableComponent implements OnInit, OnDestroy {
         }
     }
 
-    clearCondition() {
-        this.dataHandler.emptyEruptValue({eruptModel: this.searchErupt}, true);
-        this.dataHandler.resetSearchOperators(this.searchErupt);
-        this.selectedSorts = [];
+    async clearCondition() {
+        if (!await this.mayDrop()) {
+            return;
+        }
+        // under a view the conditions go back to the view's own, else they are cleared
+        this.layConditions(this.activeView?.config ?? {});
         this.query(1);
     }
 
@@ -1697,13 +2230,6 @@ export class TableComponent implements OnInit, OnDestroy {
                 return;
             }
             this.query(1, this.dataPage.ps, (event.sort.map as Record<string, SortType>));
-        }
-        if (event.type === "resize" && event.resize?.index) {
-            const eruptName = this.eruptBuildModel.eruptModel.eruptName;
-            const saved = this.eruptLocalSettings.getColumns(eruptName);
-            const key = event.resize.index as string;
-            saved[key] = {...(saved[key] || {}), width: event.resize.width};
-            this.eruptLocalSettings.setColumns(eruptName, saved);
         }
     }
 
@@ -1786,62 +2312,26 @@ export class TableComponent implements OnInit, OnDestroy {
         model.getContentComponent().drillInput = this._drill;
     }
 
-    //provides callable functions for custom expressions
+    // runs the script an operation answered with
     execExpr(expr: string) {
-        let ev = {
-            // copies text with the http fallback and tells the user; success: the message, or none
-            copy: (text: string, success?: string) => this.clipboard.copy(text, success),
-            codeModal: (lang: string, code: any) => {
-                let ref = this.modal.create({
-                    nzDraggable: true,
-                    nzKeyboard: true,
-                    nzMaskClosable: true,
-                    nzCancelText: this.i18n.fanyi("global.close"),
-                    nzWrapClassName: "modal-lg",
-                    nzContent: CodeEditorComponent,
-                    nzFooter: null,
-                    nzBodyStyle: {padding: '0'}
-                });
-                ref.getContentComponent().height = 500;
-                ref.getContentComponent().readonly = true;
-                ref.getContentComponent().language = lang;
-                // @ts-ignore
-                ref.getContentComponent().edit = {$value: code}
-            },
-            // the same editor in a drawer: a long file gets the full height and the table stays in place
-            codeDrawer: (lang: string, code: any, title?: string) => {
-                openResizableDrawer(this.drawerService, {
-                    nzContent: CodeEditorComponent,
-                    nzContentParams: {
-                        readonly: true,
-                        language: lang,
-                        download: title,
-                        // the editor sizes itself in pixels, the drawer body is the viewport minus its header
-                        height: window.innerHeight - 55,
-                        edit: {$value: code}
-                    },
-                    nzTitle: title || this.i18n.fanyi("global.code"),
-                    nzWidth: window.innerWidth <= 768 ? "100%" : 820,
-                    nzBodyStyle: {padding: "0", height: "100%"}
-                }, "code-drawer");
-            },
-            // bytes the request was already authorised for, saved without asking for them again
-            downloadFile: (name: string, base64: string, type?: string) => {
-                const bytes = Uint8Array.from(atob(base64), c => c.charCodeAt(0));
-                const link = document.createElement('a');
-                link.href = URL.createObjectURL(new Blob([bytes], {type: type || 'application/octet-stream'}));
-                link.download = name;
-                link.click();
-                URL.revokeObjectURL(link.href);
-            }
-        }
-        try {
-            new Function(...Object.keys(ev), expr)(...Object.values(ev));
-        } catch (e) {
-            this.msg.error(e);
-        }
+        this.operation.execExpr(expr);
     }
 
+
+    // the conditions on screen are worth keeping: they changed the active view, or narrow a table no view holds
+    get saveViewShown(): boolean {
+        if (!this.viewsReady) return false;
+        return this.activeView ? this.viewModified : this.hasActiveConditions;
+    }
+
+    // a view the user may change is saved over, any other starts a new one
+    get saveOverView(): boolean {
+        return !!this.activeView?.editable && this.viewModified;
+    }
+
+    saveView() {
+        this.saveOverView ? this.tableViews.saveOver() : this.tableViews.saveAs();
+    }
 
     get hasActiveConditions(): boolean {
         if (!this.searchErupt) return false;
@@ -1865,8 +2355,7 @@ export class TableComponent implements OnInit, OnDestroy {
     // a cell editor is always a single full-width control
     cellEditCol = colRules[1];
 
-    // the cell currently open for editing; the row is held too, because the editor lives in a
-    // shared overlay template rather than inside the cell it belongs to
+    // the cell open for editing, which the table (st) tells of: it owns the editor, this the value
     editingCell: { id: any, field: string, row: any } = null;
 
     // single-field build model driving the editor; a clone, so the row form's own
@@ -1878,19 +2367,16 @@ export class TableComponent implements OnInit, OnDestroy {
     // heading of the floating editor, so a panel outside the column still names its field
     cellEditTitle: string = "";
 
-    // viewport position of the floating editor, measured from the cell it belongs to
-    cellEditPos: { top: number, left: number } = {top: 0, left: 0};
-
-    // ant placement of the floating editor, so its arrow keeps pointing at the cell
-    cellEditPlacement: string = "bottomLeft";
-
-    // hidden until measured, so the panel never flashes at a stale position
-    cellEditPlaced: boolean = false;
-
-    @ViewChild("cellPop", {static: false})
-    cellPop: ElementRef<HTMLElement>;
-
-    private cellEditAnchor: DOMRect = null;
+    // what st asks of this table while a cell is edited
+    readonly cellEditor: STCellEditor = {
+        allow: record => this.cellEditAllowed(record),
+        open: edit => this.beginCellEdit(edit.record, edit.column),
+        commit: (_, done) => this.commitCellEdit(done),
+        close: () => {
+            this.editingCell = null;
+            this.cellEditModel = null;
+        }
+    };
 
     private cellFieldModel(fieldName: string): EruptFieldModel {
         return this.eruptBuildModel.eruptModel.eruptFieldModels.find(f => f.fieldName === fieldName);
@@ -1902,12 +2388,6 @@ export class TableComponent implements OnInit, OnDestroy {
         return col[UiBuildService.FIELD_NAME_KEY] || this.colIndexStr(col);
     }
 
-    cellEditing(item: any, col: STColumn): boolean {
-        return !!this.editingCell
-            && this.editingCell.field === this.colIndexStr(col)
-            && this.editingCell.id === item[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol];
-    }
-
     // a row may withdraw edit permission on its own via __power__, as the row edit button does
     cellEditAllowed(item: any): boolean {
         if (item[TableStyle.power]) {
@@ -1916,21 +2396,22 @@ export class TableComponent implements OnInit, OnDestroy {
         return true;
     }
 
-    beginCellEdit(item: any, col: STColumn, event?: Event): void {
-        if (this.cellSaving || !this.cellEditAllowed(item)) {
-            return;
+    // readies the editor of a cell; false when no panel is to open (a reference goes to its picker)
+    private beginCellEdit(item: any, col: STColumn): boolean {
+        if (this.cellSaving) {
+            return false;
         }
         const fieldName = this.colFieldName(col);
         const field = this.cellFieldModel(fieldName);
         if (!field) {
-            return;
+            return false;
         }
         if (UiBuildService.isReferenceEdit(field.eruptFieldJson.edit.type)) {
             this.pickReferenceCell(item, field);
-            return;
+            return false;
         }
         // the editor is the very same component the row form uses, fed a one-field model
-        const clone: EruptFieldModel = cloneDeep(field);
+        const clone: EruptFieldModel = deepClone(field);
         this.cellEditModel = {
             eruptModel: {
                 ...this.eruptBuildModel.eruptModel,
@@ -1939,80 +2420,24 @@ export class TableComponent implements OnInit, OnDestroy {
         } as EruptBuildModel;
         this.dataHandler.objectToEruptValue({[fieldName]: item[fieldName]}, this.cellEditModel);
         this.cellEditTitle = clone.eruptFieldJson.edit.title;
-        // the cell, never the edit icon inside it, is what the panel lines up with
-        const target = event?.currentTarget as HTMLElement;
-        const anchor = target?.closest(".erupt-cell") as HTMLElement || target;
-        this.cellEditAnchor = anchor?.getBoundingClientRect() || null;
-        this.cellEditPlaced = false;
-        // measure from the top-left corner, so a clamped position from a previous open
-        // cannot squeeze the panel's shrink-to-fit width
-        this.cellEditPos = {top: 0, left: 0};
         this.editingCell = {
             id: item[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol],
             field: fieldName,
             row: item
         };
-        // place it once it exists, so its real size drives the flipping and clamping
-        setTimeout(() => this.placeCellEditor());
+        return true;
     }
 
-    cancelCellEdit(): void {
-        if (this.cellSaving) {
-            return;
-        }
-        this.editingCell = null;
-        this.cellEditModel = null;
-    }
-
-    // anchor under the cell, flipping to its other edge when the panel would overflow
-    private placeCellEditor(): void {
-        const rect = this.cellEditAnchor;
-        const panel = this.cellPop?.nativeElement;
-        if (!rect || !panel) {
-            this.cellEditPos = {top: 80, left: 80};
-            this.cellEditPlaced = true;
-            return;
-        }
-        const margin = 8;
-        const width = panel.offsetWidth;
-        const height = panel.offsetHeight;
-        // align on the cell's left edge, or its right edge when the panel would run off screen
-        let left = rect.left;
-        let align = "Left";
-        if (left + width > window.innerWidth - margin) {
-            left = rect.right - width;
-            align = "Right";
-        }
-        // the ant placement class supplies the arrow gap, so the top sits flush on the cell
-        let top = rect.bottom;
-        let side = "bottom";
-        if (top + height > window.innerHeight - margin) {
-            top = rect.top - height;
-            side = "top";
-        }
-        this.cellEditPlacement = side + align;
-        this.cellEditPos = {
-            top: Math.max(margin, Math.min(top, window.innerHeight - height - margin)),
-            left: Math.max(margin, Math.min(left, window.innerWidth - width - margin))
-        };
-        this.cellEditPlaced = true;
-    }
-
-    commitCellEdit(): void {
-        if (!this.editingCell || this.cellSaving) {
-            return;
-        }
+    // saves the open cell, then tells st whether its editor may close
+    private commitCellEdit(done: (saved?: boolean) => void): void {
         const {id, field, row: item} = this.editingCell;
         // reuse the form's own value conversion, so dates, choices and prefixes behave identically
         const value = this.dataHandler.eruptValueToObject(this.cellEditModel)[field] ?? null;
         if (value === item[field] || (this.blankCell(value) && this.blankCell(item[field]))) {
-            this.cancelCellEdit();
+            done();
             return;
         }
-        this.saveCell(id, field, value, () => {
-            this.editingCell = null;
-            this.cellEditModel = null;
-        });
+        this.saveCell(id, field, value, done);
     }
 
     /**
@@ -2025,11 +2450,9 @@ export class TableComponent implements OnInit, OnDestroy {
         if (this.cellSaving) {
             return;
         }
-        // a panel left open on another cell would sit behind the modal
-        this.cancelCellEdit();
         const id = item[this.eruptBuildModel.eruptModel.eruptJson.primaryKeyCol];
         // the picker writes its selection onto the field it is handed, so it gets a blank clone
-        const clone: EruptFieldModel = cloneDeep(field);
+        const clone: EruptFieldModel = deepClone(field);
         clone.eruptFieldJson.edit.$value = null;
         clone.eruptFieldJson.edit.$tempValue = null;
         if (clone.eruptFieldJson.edit.type === EditType.REFERENCE_TREE) {
@@ -2105,7 +2528,7 @@ export class TableComponent implements OnInit, OnDestroy {
         };
     }
 
-    private saveCell(id: any, field: string, value: any, onSuccess?: () => void): void {
+    private saveCell(id: any, field: string, value: any, done?: (saved: boolean) => void): void {
         this.cellSaving = true;
         this.dataService.updateEruptCell(this.eruptBuildModel.eruptModel.eruptName, id, field, value)
             .subscribe({
@@ -2113,14 +2536,17 @@ export class TableComponent implements OnInit, OnDestroy {
                     this.cellSaving = false;
                     if (res.status === Status.SUCCESS) {
                         this.msg.success(this.i18n.fanyi("global.update.success"));
-                        onSuccess?.();
+                        done?.(true);
                         // the server may have derived other columns of the row, so re-read the page
                         this.query();
+                    } else {
+                        // a rejected edit keeps the editor open so the value can be corrected
+                        done?.(false);
                     }
-                    // a rejected edit keeps the editor open so the value can be corrected
                 },
                 error: () => {
                     this.cellSaving = false;
+                    done?.(false);
                 }
             });
     }
@@ -2200,22 +2626,14 @@ export class TableComponent implements OnInit, OnDestroy {
         return "html";
     }
 
-    // tags are stored joined by a separator, or as a JSON array when the separator is "[]"
+    // tags are stored joined by a separator, as a JSON array string when the separator is "[]", or as an array
     cellTags(item: any, col: STColumn): string[] {
         const fieldName = this.colIndexStr(col);
         const value = item[fieldName];
         if (this.blankCell(value)) {
             return [];
         }
-        const sep = this.cellFieldModel(fieldName)?.eruptFieldJson.edit?.tagsType?.joinSeparator;
-        if (sep === "[]") {
-            try {
-                return JSON.parse(value);
-            } catch (e) {
-                return [value];
-            }
-        }
-        return String(value).split(sep);
+        return parseTags(value, this.cellFieldModel(fieldName)?.eruptFieldJson.edit?.tagsType?.joinSeparator);
     }
 
     // percentage a PROGRESS column would fill, using the slider bounds when the field has them
@@ -2258,7 +2676,8 @@ export class TableComponent implements OnInit, OnDestroy {
         if (edit?.type !== EditType.CHOICE) {
             return null;
         }
-        return this.cellChoice(fieldName, item[fieldName])?.color || null;
+        const vl = this.cellChoice(fieldName, item[fieldName]);
+        return safeColor(vl?.color);
     }
 
     // options may be declared inline or produced by a fetch handler, and choiceMap holds both
@@ -2270,28 +2689,13 @@ export class TableComponent implements OnInit, OnDestroy {
         return value === null || value === undefined || value === "";
     }
 
-    // grouped header view of `columns`, memoized on the array reference so the st input only
-    // changes when the column list itself is rebuilt; child entries are the same objects as
-    // in `columns`, so show / width / fixed edits made in place are picked up by resetColumns()
-    private stColumnsSrc: STColumn[];
-
-    private stColumnsCache: STColumn[];
-
-    get stColumns(): STColumn[] {
-        if (this.stColumnsSrc !== this.columns) {
-            this.stColumnsSrc = this.columns;
-            this.stColumnsCache = UiBuildService.groupColumns(this.columns);
-        }
-        return this.stColumnsCache;
-    }
-
     private colIndexStr(col: STColumn): string {
         return (Array.isArray(col.index) ? col.index[0] : col.index) as string;
     }
 
     // column index uses "_" instead of "." for nested paths, so normalize vis fields the same way
     private visFieldVisible(colIndex: string): boolean {
-        const vis = this.vis[this.selectedVisIndex];
+        const vis = this.view;
         if (!vis || vis.type !== VisType.TABLE || !vis.fields || !vis.fields.length) {
             return true;
         }
@@ -2299,71 +2703,206 @@ export class TableComponent implements OnInit, OnDestroy {
         return vis.fieldVisibility === FieldVisibility.INCLUDE ? hit : !hit;
     }
 
-    saveColumnSettings() {
-        const eruptName = this.eruptBuildModel.eruptModel.eruptName;
-        const columns: Record<string, EruptColumnConfig> = {};
-        const columnOrder: string[] = [];
-        this.columns.forEach(col => {
-            if (!col.index) return;
-            const idx = this.colIndexStr(col);
-            columns[idx] = {show: col['show'], width: col.width, fixed: col.fixed as 'left' | 'right' | undefined};
-            if (col.title) columnOrder.push(idx);
-        });
-        this.eruptLocalSettings.patch(eruptName, {columns, columnOrder});
-        this.st?.resetColumns();
-    }
+    // ---------- column settings ----------
 
-    private restoreColumnSettings(eruptName: string, columns: STColumn[]) {
-        const saved = this.eruptLocalSettings.get(eruptName);
-        const savedCols = saved.columns || {};
-        columns.forEach(col => {
-            if (!col.index) return;
-            const cfg = savedCols[this.colIndexStr(col)];
-            if (!cfg) return;
-            if (cfg.show !== undefined) col['show'] = cfg.show;
-            if (cfg.width !== undefined) col.width = cfg.width;
-            col.fixed = cfg.fixed;
-        });
-        if (saved.columnOrder?.length) {
-            const orderMap = new Map(saved.columnOrder.map((idx, i) => [idx, i]));
-            const viewCols = columns.filter(col => col.title && col.index);
-            viewCols.sort((a, b) => {
-                const ai = orderMap.get(this.colIndexStr(a)) ?? Infinity;
-                const bi = orderMap.get(this.colIndexStr(b)) ?? Infinity;
-                return ai - bi;
-            });
-            let vi = 0;
-            for (let i = 0; i < columns.length; i++) {
-                if (columns[i].title && columns[i].index) columns[i] = viewCols[vi++];
+    // What the user makes of the columns (which show, how wide, pinned where, in which order) is
+    // st's to apply; it is kept here, with the other settings of the model, in the browser
+    // While a saved view is on, the columns are the view's: changes to them stay with the page until the
+    // view is saved, and the columns this browser keeps for the model come back once it is left
+    readonly columnStore: STColumnStore = {
+        load: () => {
+            if (this.viewColumns) return {columns: this.viewColumns.columns, order: this.viewColumns.order};
+            const saved = this.eruptLocalSettings.get(this.eruptBuildModel.eruptModel.eruptName);
+            return {columns: saved.columns, order: saved.columnOrder};
+        },
+        save: state => {
+            if (this.activeView) {
+                this.viewColumns = {columns: state.columns, order: state.order};
+                this.refreshViewModified();
+                return;
             }
+            this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName,
+                {columns: state.columns, columnOrder: state.order});
         }
+    };
+
+    // ---------- saved views
+
+    // `?view=` holds the saved view on screen
+    private static readonly VIEW_PARAM = "view";
+
+    savedViews: TableView[] = [];
+
+    activeView: TableView | null = null;
+
+    viewModified: boolean = false;
+
+    // the views can be saved here: the routed table of an application that has erupt-upms
+    viewsReady: boolean = false;
+
+    private viewColumns: { columns?: any, order?: string[] } | null = null;
+
+    // the code a saved view's layout goes by, which its writes send back (EruptTableViewService.VIS_PREFIX)
+    private static readonly LAYOUT_PREFIX = "view.";
+
+    // a model of an erupt-cloud node writes through its node, which knows its declared views alone
+    get layoutable(): boolean {
+        return this.routed() && this.eruptBuildModel?.eruptModel.eruptName.indexOf(".") === -1;
     }
 
-    get columnListForCtrl(): STColumn[] {
-        return this.columns.filter(col => col.title && col.index);
+    // the table as it is now, as a view would keep it
+    readonly viewSnapshot = (): TableViewConfig => {
+        const saved = this.viewColumns ?? (() => {
+            const local = this.eruptLocalSettings.get(this.eruptBuildModel.eruptModel.eruptName);
+            return {columns: local.columns, order: local.columnOrder};
+        })();
+        return {
+            vis: this.vis.length ? (this.vis[this.selectedVisIndex]?.code ?? TableComponent.VIS_RAW_TABLE) : undefined,
+            sort: this.dataPage.sort ? Object.entries(this.dataPage.sort).map(([field, direction]) =>
+                ({field, direction: direction as SortType})) : [],
+            search: this.dataHandler.searchState(this.searchErupt),
+            columns: saved.columns ?? {},
+            columnOrder: saved.order ?? [],
+            // the layout is set in the view's dialog alone: the table carries the active view's
+            layout: this.activeView?.config?.layout ?? null
+        };
+    };
+
+    private refreshViewModified() {
+        this.viewModified = !!this.activeView
+            && TableComponent.viewKey(this.viewSnapshot()) !== TableComponent.viewKey(this.activeView.config);
     }
 
-    onColumnDrop(event: CdkDragDrop<STColumn[]>) {
+    // what tells two views apart: absent parts read as empty ones
+    private static viewKey(config: TableViewConfig): string {
+        return JSON.stringify({
+            vis: config?.vis ?? null, sort: config?.sort ?? [],
+            search: config?.search ?? null, columns: config?.columns ?? {}, order: config?.columnOrder ?? [],
+            layout: config?.layout ?? null
+        });
+    }
+
+    // The saved views of the model, and the one to open on: the URL's, else the one last used here.
+    // The first query waits for the list only when there is a view to open on.
+    private loadViews(eruptName: string, then: () => void) {
+        if (!this.routed() || this.sheet) {
+            then();
+            return;
+        }
+        const wanted = this.route.snapshot.queryParamMap.get(TableComponent.VIEW_PARAM)
+            ?? this.eruptLocalSettings.get(eruptName).viewId;
+        let started = false;
+        const start = () => {
+            if (started) return;
+            started = true;
+            then();
+        };
+        if (wanted == null) start();
+        this.dataService.tableViews(eruptName).subscribe({
+            next: res => {
+                if (eruptName !== this.eruptBuildModel?.eruptModel.eruptName) return;
+                this.viewsReady = !!res?.success;
+                this.savedViews = res?.data || [];
+                const view = wanted == null ? null : this.savedViews.find(v => String(v.id) === String(wanted));
+                if (view && !started) {
+                    this.layView(view);
+                    // a link carrying a search opens on it, over the view
+                    if (this.dataHandler.applySearchState(this.searchErupt, this.urlSearchState())) this.hideCondition = false;
+                }
+                start();
+                this.refreshViewModified();
+            },
+            error: () => start()
+        });
+    }
+
+    async pickView(view: TableView | null) {
+        if (!await this.mayDrop()) return;
+        this.layView(view);
+        this.query(1);
+    }
+
+    // Lays a view over the table, or with null takes the table back to how the model declares it
+    private layView(view: TableView | null) {
+        const config: TableViewConfig = view?.config ?? {};
+        this.activeView = view;
+        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {viewId: view ? String(view.id) : undefined});
+        if (this.layConditions(config)) this.hideCondition = false;
+        const vis = config.vis ? this.visIndexOf(config.vis) : null;
+        if (vis !== null && vis !== this.selectedVisIndex) {
+            this.selectedVisIndex = vis;
+            this.dataPage.data = [];
+        }
+        const customVis = view && config.layout && this.layoutable
+            ? layoutVis(config.layout, TableComponent.LAYOUT_PREFIX + view.id, view.name, this.eruptBuildModel.eruptModel) : null;
+        if (JSON.stringify(customVis) !== JSON.stringify(this.customVis)) {
+            this.customVis = customVis;
+            this.dataPage.data = [];
+        }
+        this.viewColumns = view ? {columns: config.columns ?? {}, order: config.columnOrder ?? []} : null;
+        // the tables read the column settings again
+        this.columns = [...(this.columns || [])];
+        this.viewModified = false;
+    }
+
+    // The search and the sort of a view (or, with an empty config, none); true when a search was laid
+    private layConditions(config: TableViewConfig): boolean {
+        // the sort: the view's, of the fields that can still be sorted by
+        const sorts = (config.sort ?? []).filter(s => this.sortFields.some(f => f.column === s.field));
+        this.dataPage.sort = sorts.length ? Object.fromEntries(sorts.map(s => [s.field, s.direction])) : null;
+        this.selectedSorts = sorts.map(s => ({field: this.sortFields.find(f => f.column === s.field), direction: s.direction}));
+        this.dataHandler.emptyEruptValue({eruptModel: this.searchErupt}, true);
+        this.dataHandler.resetSearchOperators(this.searchErupt);
+        const searched = this.dataHandler.applySearchState(this.searchErupt, config.search);
+        this.searchComponent?.sync();
+        return searched;
+    }
+
+    viewsChange(views: TableView[]) {
+        this.savedViews = views;
+    }
+
+    // the table the settings act on: the plain one, the first of a grouped view, or the sheet's
+    // (which keeps its own settings: its columns are the fields edited, not the ones shown)
+    private get columnSt(): STComponent | undefined {
+        return this.st ?? this.groupView?.st ?? this.sheetView?.grid.st;
+    }
+
+    // the tables of a grouped view each read the settings for themselves: they are handed the columns again
+    private columnsChanged() {
+        if (!this.st) this.columns = [...this.columns];
+    }
+
+    get columnListForCtrl(): STColumnChoice[] {
+        return this.columnSt?.columnChoices ?? [];
+    }
+
+    showColumn(col: STColumnChoice, show: boolean) {
+        this.columnSt?.showColumn(col.key, show);
+        this.columnsChanged();
+    }
+
+    onColumnDrop(event: CdkDragDrop<STColumnChoice[]>) {
+        const list = this.columnListForCtrl;
         if (event.previousIndex === event.currentIndex) return;
-        const viewCols = this.columns.filter(col => col.title && col.index);
-        moveItemInArray(viewCols, event.previousIndex, event.currentIndex);
-        let vi = 0;
-        this.columns = this.columns.map(col => (col.title && col.index) ? viewCols[vi++] : col);
-        this.saveColumnSettings();
+        this.columnSt?.moveColumn(list[event.previousIndex].key, list[event.currentIndex].key);
+        this.columnsChanged();
     }
 
-    cycleColumnPin(col: STColumn) {
-        if (!col.fixed) col.fixed = 'left';
-        else if (col.fixed === 'left') col.fixed = 'right';
-        else col.fixed = undefined;
-        this.columns = [...this.columns];
-        this.saveColumnSettings();
+    cycleColumnPin(col: STColumnChoice) {
+        this.columnSt?.pinColumn(col.key);
+        this.columnsChanged();
     }
 
-    getColumnPinTooltip(col: STColumn): string {
+    getColumnPinTooltip(col: STColumnChoice): string {
         if (!col.fixed) return this.i18n.fanyi('table.column.pin.left');
         if (col.fixed === 'left') return this.i18n.fanyi('table.column.pin.right');
         return this.i18n.fanyi('table.column.unpin');
+    }
+
+    // an auto-refresh interval as it reads: 30s, 5min
+    refreshEvery(seconds: number): string {
+        return seconds < 60 ? seconds + "s" : seconds / 60 + "min";
     }
 
     setAutoRefresh(seconds: number) {
@@ -2383,7 +2922,8 @@ export class TableComponent implements OnInit, OnDestroy {
         const id = selectedRow[pkCol];
         const eruptName = this.eruptBuildModel.eruptModel.eruptName;
         this.dataService.queryEruptDataById(eruptName, id).subscribe(data => {
-            delete data[pkCol];
+            // the copy is a new record all the way down: its one-to-many rows and one-to-one record too
+            stripPk(data, this.eruptBuildModel);
             let fullLine = false;
             const layout = this.eruptBuildModel.eruptModel.eruptJson.layout;
             if (layout && layout.formSize == FormSize.FULL_LINE) fullLine = true;
@@ -2409,12 +2949,15 @@ export class TableComponent implements OnInit, OnDestroy {
                                 if (lt.dependNode && lt.value) header["link"] = lt.value;
                             }
                             if (this._drill) Object.assign(header, DataService.drillToHeader(this._drill));
-                            await this.dataService.addEruptData(
+                            const flow = await this.flow.header("ADD");
+                            if (!flow) return false;
+                            Object.assign(header, flow);
+                            const res = await this.dataService.addEruptData(
                                 eruptName,
                                 this.dataHandler.eruptValueToObject(this.eruptBuildModel),
                                 header
-                            ).toPromise().then(res => res);
-                            this.msg.success(this.i18n.fanyi("global.add.success"));
+                            ).toPromise();
+                            if (res?.status !== Status.INFO) this.msg.success(this.i18n.fanyi("global.add.success"));
                             this.query();
                             return true;
                         }
@@ -2426,16 +2969,8 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     resetColumnWidths() {
-        const eruptName = this.eruptBuildModel.eruptModel.eruptName;
-        const saved = this.eruptLocalSettings.get(eruptName);
-        if (saved.columns) {
-            const cleaned: Record<string, EruptColumnConfig> = {};
-            Object.entries(saved.columns).forEach(([k, v]) => {
-                cleaned[k] = {show: v.show, fixed: v.fixed};
-            });
-            this.eruptLocalSettings.patch(eruptName, {columns: cleaned});
-        }
-        this.buildTableConfig();
+        this.columnSt?.resetColumnWidths();
+        this.columnsChanged();
     }
 
 
@@ -2453,6 +2988,23 @@ export class TableComponent implements OnInit, OnDestroy {
         }
     };
 
+    // The sheet (a view of its own, or batch edit) drags its rows. It may hold some of the page (the
+    // rows picked for a batch edit), and drafts below them: a move is told by the records it lands between.
+    private sheetDragOptions: STDragOptions = {
+        handle: true,
+        dropped: (e: CdkDragDrop<any>) => {
+            const shown = this.sheetData || [];
+            const from = shown[e.previousIndex], to = shown[e.currentIndex];
+            if (from && to) {
+                this.applyDragSort(this.dataPage.data.indexOf(from), this.dataPage.data.indexOf(to));
+            }
+        }
+    };
+
+    get sheetDrag(): STDragOptions {
+        return this.view?.type === VisType.SHEET && this.dragSortAllowed() ? this.sheetDragOptions : null;
+    }
+
     // drag is disallowed when user sorted by a column other than the drag sort field
     dragSortAllowed(): boolean {
         if (!this.dragSortField || this._reference) return false;
@@ -2463,7 +3015,9 @@ export class TableComponent implements OnInit, OnDestroy {
     private dragHandleFilter = (e: MouseEvent) => {
         if (!this.dragSortAllowed()) return;
         let target = e.target as HTMLElement;
-        let tr = target.closest("tbody tr.cdk-drag");
+        // (only the rows of the table: the sheet of a batch edit has a grip of its own, and its
+        // cells hold controls that must have their mousedown)
+        let tr = target.closest(".erupt-drag-sort tbody tr.cdk-drag");
         if (!tr || !this.el.nativeElement.contains(tr)) return;
         let td = target.closest("td") as HTMLTableCellElement;
         if (td && td.cellIndex === 0 && !target.closest("label,input,.ant-checkbox-wrapper")) {
@@ -2520,6 +3074,8 @@ export class TableComponent implements OnInit, OnDestroy {
         if (Object.keys(sortData).length) {
             this.dataService.dragSortEruptData(this.eruptBuildModel.eruptModel.eruptName, sortData).subscribe(res => {
                 if (res.status == Status.SUCCESS) {
+                    // the rows of a batch edit hold the order too: saving one must not take it back
+                    this.sheetView?.takeStored(field, sortData);
                     this.msg.success(this.i18n.fanyi("global.update.success"));
                 } else {
                     this.query();
@@ -2564,7 +3120,10 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // apply sort
-    applySort() {
+    async applySort() {
+        if (!await this.mayDrop()) {
+            return;
+        }
         if (this.selectedSorts.length === 0) {
             this.dataPage.sort = null;
         } else {
@@ -2656,7 +3215,7 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     private openBuiltinPrintModal(data: any) {
-        const printBuildModel = cloneDeep(this.eruptBuildModel);
+        const printBuildModel = deepClone(this.eruptBuildModel);
         this.dataHandler.objectToEruptValue(data, printBuildModel);
         const modal = this.modal.create({
             nzTitle: this.i18n.fanyi("print.preview"),
@@ -2689,6 +3248,24 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     // ── Config: template list CRUD ──
+    // the model's node in erupt-atlas, for whoever has the graph in their menu; a drill or a picker
+    // is a lookup inside another page, not the model's own page
+    get atlasRoute(): string | null {
+        const link = this._drill || this._reference ? null : this.menuSrv.getItem(ATLAS_MENU)?.link;
+        return link ? `${link}?erupt=${encodeURIComponent(this.eruptBuildModel.eruptModel.eruptName)}` : null;
+    }
+
+    // the designer on this model, for whoever may design it: a model built in the designer opens its
+    // design, a code model that allows added fields (@EruptExtensible) the design of those fields
+    get designRoute(): string | null {
+        const model = this.eruptBuildModel.eruptModel;
+        if (this._drill || this._reference) return null;
+        const name = encodeURIComponent(model.eruptName);
+        if (model.tags?.[EruptTagEnum.DESIGNED]) return this.statusService.hasMenuValue(DESIGNER_AUTH) ? "/designer/" + name : null;
+        if (model.tags?.[EruptTagEnum.EXTENSIBLE]) return this.statusService.hasMenuValue(EXTEND_AUTH) ? "/designer/extend/" + name : null;
+        return null;
+    }
+
     managePrintConfig() {
         const eruptName = this.eruptBuildModel.eruptModel.eruptName;
         this.printConfigLoading = true;
@@ -2775,5 +3352,35 @@ export class TableComponent implements OnInit, OnDestroy {
     }
 
     protected readonly TableSize = TableSize;
+
+    // the row heights on offer in the toolbar, worded as the settings panel words them;
+    // `height` is what the table's look (st-look.less) gives a row of that density
+    protected readonly tableSizes = [
+        {value: TableSize.SMALL, label: "global.density.small", height: 37},
+        {value: TableSize.MIDDLE, label: "global.density.middle", height: 56},
+        {value: TableSize.DEFAULT, label: "global.density.large", height: 96}
+    ];
+
+    // the height of a row is the table's and the sheet's: a card, a board or a matrix does not follow it
+    get dense(): boolean {
+        return !this.view || this.view.type === VisType.TABLE || this.view.type === VisType.SHEET;
+    }
+
+    // the height picked on this model; unset: what the settings panel says
+    private sized: TableSize;
+
+    get tableSize(): TableSize {
+        return this.sized ?? this.settingSrv.layout["tableSize"] ?? TableSize.SMALL;
+    }
+
+    // the toolbar's pick stays with the model, the settings panel's is every model's default
+    resize(size: TableSize): void {
+        this.eruptLocalSettings.patch(this.eruptBuildModel.eruptModel.eruptName, {tableSize: this.sized = size});
+    }
+
+    // what the virtual scroller starts from before it has measured a row, and what the sheet gives a row
+    get rowHeight(): number {
+        return this.tableSizes.find(it => it.value === this.tableSize)?.height ?? this.tableSizes[0].height;
+    }
 }
 

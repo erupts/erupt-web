@@ -31,7 +31,8 @@
 
     // Resize handle: the form body is nz-resizable, but the grip must span the whole panel
     // edge, so the body stays static and the handle positions against .ant-modal-content.
-    &--side {
+    &--side,
+    &--center {
         .ant-modal-body {
             position: static;
         }
@@ -39,6 +40,43 @@
         .erupt-form-body {
             position: static !important;
         }
+    }
+
+    // The centered dialog hangs from a fixed top (a twelfth of the window or so, 24px to 80px),
+    // so what a form gains or loses in height moves only its bottom edge. A form too long for
+    // that takes the room above back, down to the 24px it keeps clear at the bottom as well.
+    &--center {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 24px 0;
+
+        &::before {
+            content: "";
+            flex: 0 1 calc(clamp(24px, 8vh, 80px) - 24px);
+        }
+
+        .ant-modal {
+            flex: none;
+        }
+    }
+
+    // the centered dialog is widened by either side
+    &--center {
+        .nz-resizable-handle {
+            z-index: 2;
+        }
+
+        .nz-resizable-handle-left {
+            left: -5px;
+        }
+
+        .nz-resizable-handle-right {
+            right: -5px;
+        }
+    }
+
+    &--side {
 
         .nz-resizable-handle-left {
             left: -5px;

@@ -39,7 +39,8 @@ export function resolveHeaderColor(): string | null {
         return "primary";
     }
     // the console bar is the canvas; a colored bar would break the one-color brief
-    if (currentSkin() === Skin.TERMINAL) {
+    // (the neon bar is part of its deep-space chrome the same way)
+    if (currentSkin() === Skin.TERMINAL || currentSkin() === Skin.NEON) {
         return null;
     }
     return localStorage.getItem("header-color") || WindowModel.theme?.headerColor || defaultHeaderColor();
@@ -56,7 +57,8 @@ export enum Skin {
     BRUTALIST = "brutalist",
     LIQUID_GLASS = "liquid-glass",
     WORKSPACE = "workspace",
-    MATERIAL = "material",
+    POLARIS = "polaris",
+    NEON = "neon",
     CLASSIC = "classic",
     TERMINAL = "terminal"
 }
@@ -66,7 +68,8 @@ const SKIN_CLASS: Record<Exclude<Skin, Skin.DEFAULT>, string> = {
     [Skin.BRUTALIST]: "brutalist-theme",
     [Skin.LIQUID_GLASS]: "liquid-glass",
     [Skin.WORKSPACE]: "workspace",
-    [Skin.MATERIAL]: "material",
+    [Skin.POLARIS]: "polaris",
+    [Skin.NEON]: "neon",
     [Skin.CLASSIC]: "classic",
     [Skin.TERMINAL]: "terminal"
 };
@@ -86,11 +89,19 @@ export const SKINS: SkinOption[] = [
     {value: Skin.DEFAULT, label: "setting.skin-default"},
     {value: Skin.CLASSIC, label: "setting.skin-classic", shellOnly: true},
     {value: Skin.WORKSPACE, label: "setting.skin-workspace"},
-    {value: Skin.MATERIAL, label: "setting.skin-material"},
+    {value: Skin.POLARIS, label: "setting.skin-polaris"},
+    {value: Skin.NEON, label: "setting.skin-neon"},
     {value: Skin.LIQUID_GLASS, label: "setting.skin-liquid-glass"},
     {value: Skin.BRUTALIST, label: "setting.skin-brutalist"},
     {value: Skin.TERMINAL, label: "setting.skin-terminal"}
 ];
+
+// Skins that only exist in the dark: index.html keeps the page dark while one is on
+// (the saved light / dark choice is left alone and returns with another skin), and
+// the pickers hide their light / dark control.
+export function skinForcesDark(skin: Skin = currentSkin()): boolean {
+    return skin === Skin.NEON || skin === Skin.TERMINAL;
+}
 
 // The skin whose class index.html (or a previous applySkin) put on <html>
 export function currentSkin(): Skin {
@@ -108,6 +119,19 @@ export function applySkin(skin: Skin): void {
         root.classList.toggle(SKIN_CLASS[s], skin === s);
         localStorage.setItem(SKIN_CLASS[s], String(skin === s));
     });
+}
+
+// The localStorage keys a saved skin choice lives under (one per non-default skin)
+export function skinStorageKeys(): string[] {
+    return Object.values(SKIN_CLASS);
+}
+
+// A site default skin arriving after boot (site settings): applied only while the user has no saved
+// choice, and not recorded as one, so a later change of the default still reaches them
+export function applyDefaultSkin(skin: string): void {
+    if (skinStorageKeys().some(k => localStorage.getItem(k) !== null)) return;
+    const root = document.documentElement;
+    (Object.keys(SKIN_CLASS) as Exclude<Skin, Skin.DEFAULT>[]).forEach(s => root.classList.toggle(SKIN_CLASS[s], skin === s));
 }
 
 // `resolvedThemeColor` short-circuits reading --ant-primary-color off <html>.
@@ -363,6 +387,12 @@ export const TERMINAL_PRESET_COLORS: string[] = [
     "#e6e6e6"  // P4 white
 ];
 
+// The polaris skin's accents are ink by default, so its own color leads the
+// row; the normal mid-tones follow for sites that want a brand accent back.
+export const POLARIS_DEFAULT_COLOR = "#303030";
+
+export const POLARIS_PRESET_COLORS: string[] = [POLARIS_DEFAULT_COLOR, ...THEME_PRESET_COLORS];
+
 export const DEFAULT_THEME_COLOR = "#1677ff";
 
 // The brutalist skin's own default accent: raft's signal yellow
@@ -371,9 +401,25 @@ export const BRUTALIST_DEFAULT_COLOR = "#ffd440";
 // The terminal skin's own default phosphor: P1 green
 export const TERMINAL_DEFAULT_COLOR = "#39ff14";
 
+// The neon skin's accents: saturated hues that glow on deep navy and still
+// carry white text on a primary button. Electric violet leads.
+export const NEON_DEFAULT_COLOR = "#7c5cff";
+
+export const NEON_PRESET_COLORS: string[] = [
+    NEON_DEFAULT_COLOR,
+    "#2f7bff", // electric blue
+    "#0fb5c8", // cyan
+    "#10b39a", // teal
+    "#e0457b", // hot pink
+    "#d9822b", // amber
+    "#a64dff", // purple
+    "#5b6cff"  // indigo
+];
+
 // Skins whose brief needs a palette of its own. The brutalist pastels belong
-// UNDER ink borders, the terminal phosphors ON black; the normal mid-tones
-// belong UNDER white text. None survives in another skin, so each of these
+// UNDER ink borders, the terminal phosphors ON black, the polaris ink IS the
+// accent; the normal mid-tones belong UNDER white text. None survives in
+// another skin (ink as the default skin's brand would read as disabled), so each of these
 // keeps its own storage slot for the theme color, and switching skins swaps
 // which slot is live. Every other skin shares the normal slot.
 interface SkinPalette {
@@ -384,7 +430,9 @@ interface SkinPalette {
 
 const SKIN_PALETTES: Partial<Record<Skin, SkinPalette>> = {
     [Skin.BRUTALIST]: {storageKey: "theme-color-brutalist", defaultColor: BRUTALIST_DEFAULT_COLOR, presets: BRUTALIST_PRESET_COLORS},
-    [Skin.TERMINAL]: {storageKey: "theme-color-terminal", defaultColor: TERMINAL_DEFAULT_COLOR, presets: TERMINAL_PRESET_COLORS}
+    [Skin.TERMINAL]: {storageKey: "theme-color-terminal", defaultColor: TERMINAL_DEFAULT_COLOR, presets: TERMINAL_PRESET_COLORS},
+    [Skin.POLARIS]: {storageKey: "theme-color-polaris", defaultColor: POLARIS_DEFAULT_COLOR, presets: POLARIS_PRESET_COLORS},
+    [Skin.NEON]: {storageKey: "theme-color-neon", defaultColor: NEON_DEFAULT_COLOR, presets: NEON_PRESET_COLORS}
 };
 
 // The preset swatches a picker offers while `skin` is on
@@ -395,7 +443,7 @@ export function skinPresetColors(skin: Skin = currentSkin()): string[] {
 // Skins whose top bar is part of their own language: no header color picker
 // there, and a saved choice is ignored (kept for the other skins).
 export function headerColorLocked(skin: Skin = currentSkin()): boolean {
-    return skin === Skin.BRUTALIST || skin === Skin.TERMINAL;
+    return skin === Skin.BRUTALIST || skin === Skin.TERMINAL || skin === Skin.NEON;
 }
 
 export function themeColorStorageKey(): string {
@@ -452,4 +500,72 @@ export function switchSkin(nzConfigService: NzConfigService, skin: Skin): string
     const color = pushThemeColor(nzConfigService, resolveThemeColor());
     applyHeaderColor(resolveHeaderColor(), toHexColor(color));
     return color;
+}
+
+// ── Page filter ──────────────────────────────────────────────────────────────
+// One filter list on the root element (a filter there covers the viewport without re-anchoring fixed
+// elements): the site's forced filter (site settings: grayscale, high contrast), the user's invert and
+// grayscale switches, and the user's color vision assist, kept in localStorage like light/dark.
+const SITE_FILTERS: Record<string, string> = {grayscale: "grayscale(1)", contrast: "contrast(1.25)"};
+
+// Color vision assists: the part of a color the viewer cannot tell apart is moved into the channels
+// they can (daltonization), as one color matrix per type; grays are left as they are
+const COLOR_ASSISTS: Record<string, string> = {
+    protan: "1 0 0 0 0 -0.2549 1.2549 0 0 0 0.3031 -0.5451 1.242 0 0 0 0 0 1 0",
+    deutan: "1 0 0 0 0 -0.4375 1.4375 0 0 0 0.2625 -0.5625 1.3 0 0 0 0 0 1 0",
+    tritan: "1.05 -0.3825 0.3325 0 0 0 1.2345 -0.2345 0 0 0 0 1 0 0 0 0 0 1 0"
+};
+
+const COLOR_ASSIST_KEY = "color-assist";
+
+let siteFilter: string | undefined;
+
+// The user's saved color vision assist: "protan" | "deutan" | "tritan", or "" for none
+export function colorAssist(): string {
+    let saved: string | null = null;
+    try {
+        saved = localStorage.getItem(COLOR_ASSIST_KEY);
+    } catch (e) {
+    }
+    return saved && COLOR_ASSISTS[saved] ? saved : "";
+}
+
+export function setColorAssist(value: string): void {
+    try {
+        COLOR_ASSISTS[value] ? localStorage.setItem(COLOR_ASSIST_KEY, value) : localStorage.removeItem(COLOR_ASSIST_KEY);
+    } catch (e) {
+    }
+    applyPageFilter();
+}
+
+// Re-applies both layers; pass the site filter when it is (re)delivered, omit it to keep the last one
+export function applyPageFilter(site?: string | null): void {
+    if (site !== undefined) siteFilter = site || undefined;
+    const assist = colorAssist();
+    document.getElementById("erupt-page-filter")?.remove();
+    const parts: string[] = [];
+    if (siteFilter && SITE_FILTERS[siteFilter]) parts.push(SITE_FILTERS[siteFilter]);
+    // the user's own invert / grayscale switches (classes on <html>, see theme.less) join the same
+    // filter list: an inline filter would otherwise silently override the class rules
+    const root = document.documentElement.classList;
+    if (root.contains("color-gray") && siteFilter !== "grayscale") parts.push(SITE_FILTERS["grayscale"]);
+    if (root.contains("color-weak")) parts.push("invert(80%)");
+    if (assist) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("id", "erupt-page-filter");
+        svg.setAttribute("aria-hidden", "true");
+        svg.setAttribute("style", "position:absolute;width:0;height:0");
+        const filter = document.createElementNS(ns, "filter");
+        filter.setAttribute("id", "erupt-page-filter-matrix");
+        filter.setAttribute("color-interpolation-filters", "sRGB");
+        const matrix = document.createElementNS(ns, "feColorMatrix");
+        matrix.setAttribute("type", "matrix");
+        matrix.setAttribute("values", COLOR_ASSISTS[assist]);
+        filter.appendChild(matrix);
+        svg.appendChild(filter);
+        document.body.appendChild(svg);
+        parts.push("url(#erupt-page-filter-matrix)");
+    }
+    document.documentElement.style.filter = parts.join(" ");
 }

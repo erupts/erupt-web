@@ -1,3 +1,7 @@
+@if (grid) {
+  <erupt-tab-grid [eruptBuildModel]="eruptBuildModel" [tabErupt]="tabErupt"
+                  [eruptParentName]="eruptParentName" [trail]="trail"></erupt-tab-grid>
+} @else {
 <div>
   @if (!onlyRead) {
     <div class="tab-bar">
@@ -14,7 +18,7 @@
     </div>
   }
   <nz-spin [nzSpinning]="loading">
-    @if (!loading && stAlive) {
+    @if (!loading) {
       <st #st resizable (change)="stChange($event)"
         [scroll]="{x: (clientWidth > 768 ? tableWidth : '460px')}"
         [size]="'small'" [columns]="column" [ps]="20"
@@ -24,3 +28,4 @@
     }
   </nz-spin>
 </div>
+}

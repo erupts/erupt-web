@@ -1,0 +1,40 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+// the page under the tab names takes the rest of the height; the page inside scrolls itself, as on its own route
+.erupt-tabs-page__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// the tab names in a bar of their own above the page, set in as the page's toolbar is
+.erupt-tabs-page__head {
+    flex: none;
+    padding: 0 16px;
+    background: var(--erupt-bg-container, #fff);
+    border-bottom: 1px solid var(--ant-border-color-split);
+
+    ::ng-deep .ant-tabs-nav {
+        margin-bottom: 0;
+
+        &::before {
+            border-bottom: 0;
+        }
+    }
+}
+
+.erupt-tabs-page__icon {
+    margin-right: 6px;
+}
+
+.erupt-tabs-page__empty {
+    margin-top: 80px;
+}

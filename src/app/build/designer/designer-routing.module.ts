@@ -4,6 +4,8 @@ import {DesignerComponent} from "./designer.component";
 
 const routes: Routes = [
     {path: "", component: DesignerComponent},
+    // extend mode: fields added to a code model
+    {path: "extend/:erupt", component: DesignerComponent, data: {extend: true}},
     {path: ":className", component: DesignerComponent}
 ];
 

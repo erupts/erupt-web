@@ -10,6 +10,7 @@ import {FormSize} from "../../../erupt/model/erupt.enum";
 import {DataHandlerService} from "../../../erupt/service/data-handler.service";
 import {I18NService} from "@core";
 import {FlowTurn} from "@flow/model/flow-instance.model";
+import {propFacts} from "@flow/util/node-summary";
 
 @Component({
     standalone: false,
@@ -45,6 +46,16 @@ export class FlexNodeComponent extends ANode implements OnInit {
 
     }
 
+    // what kind of custom node this is, by the name the node list offers it under
+    get kind(): string {
+        return this.flowDataService?.flexNodes.find(flex => flex.code === this.modelValue?.flex)?.name;
+    }
+
+    // the values it is configured with
+    get facts(): string[] {
+        return propFacts(this.modelValue?.prop);
+    }
+
     override onInsertNode(type: NodeType) {
         this.insertNode.emit({
             branch: this.branch,
@@ -55,6 +66,10 @@ export class FlexNodeComponent extends ANode implements OnInit {
 
     override onInsertFlexNode(flex: FlexNodeModel) {
         insertFlexNodeFun(this.branch, this.index, flex);
+    }
+
+    override icon(): string {
+        return "api";
     }
 
     override color(): string {

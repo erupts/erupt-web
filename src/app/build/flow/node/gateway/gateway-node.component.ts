@@ -10,6 +10,7 @@ import {FlowTurn} from "@flow/model/flow-instance.model";
 import {UpmsData} from "../../../erupt/model/upms.model";
 import {UpmsDataService} from "@flow/service/upms-data.service";
 import {I18NService} from "@core";
+import {conditionGroups} from "@flow/util/node-summary";
 
 export enum GatewayType {
     EXCLUSIVE = 'EXCLUSIVE',
@@ -116,6 +117,15 @@ export class GatewayNodeComponent extends ANode implements OnInit {
         } else {
             return NodeType.GATEWAY_INCLUSIVE;
         }
+    }
+
+    override icon(): string {
+        if (this.gatewayType === GatewayType.EXCLUSIVE) {
+            return "share-alt";
+        } else if (this.gatewayType === GatewayType.PARALLEL) {
+            return "apartment";
+        }
+        return "node-index";
     }
 
     override color(): string {
@@ -234,16 +244,6 @@ export class GatewayNodeComponent extends ANode implements OnInit {
         }
     }
 
-    getHeaderIcon(): string {
-        if (this.gatewayType === GatewayType.EXCLUSIVE) {
-            return "share";
-        } else if (this.gatewayType === GatewayType.PARALLEL) {
-            return "apartment";
-        } else {
-            return "fork"; // Inclusive node uses the fork icon
-        }
-    }
-
     getDescription(): string {
         if (this.gatewayType === GatewayType.EXCLUSIVE) {
             return I18NService.instance?.fanyi('flow.gateway.priority_prefix') + ' ' + (this.index + 1);
@@ -255,6 +255,15 @@ export class GatewayNodeComponent extends ANode implements OnInit {
     }
 
     getContent(): string {
+        // what the branch requires, its groups being alternatives; the generic line only while it requires nothing
+        const groups = conditionGroups(this.gatewayNode?.conditions, this.eruptBuild?.eruptModel, this.upmsData ?? new UpmsData(),
+            key => this.i18n.fanyi(key));
+        if (groups.length) {
+            return groups.join(" " + this.i18n.fanyi('smart_search.or') + " ");
+        }
+        if (this.isDefault) {
+            return this.i18n.fanyi('flow.gateway.else_hint');
+        }
         if (this.gatewayType === GatewayType.EXCLUSIVE) {
             return I18NService.instance?.fanyi('flow.gateway.exclusive_branch');
         } else if (this.gatewayType === GatewayType.PARALLEL) {

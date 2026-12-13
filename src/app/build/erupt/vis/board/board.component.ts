@@ -6,7 +6,7 @@ import {EditType} from "../../model/erupt.enum";
 import {ReferenceTableType, ReferenceTreeType, VL} from "../../model/erupt-field.model";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
-import {STColumn} from "@delon/abc/st";
+import {STColumn} from "@shared/component/st";
 import {I18NService} from "@core";
 
 /**
@@ -139,6 +139,14 @@ export class BoardComponent implements OnInit, OnChanges {
         if (choiceItems.length) {
             return {
                 defs: choiceItems.map(vl => ({key: vl.value, label: vl.label, color: vl.color, byLabel: true})),
+                rowValue: row => row[field],
+                catchUnset: true
+            };
+        }
+        // a switch has two columns, both shown even when empty so a card can be dropped into either
+        if (edit?.type === EditType.BOOLEAN) {
+            return {
+                defs: [{key: true, label: edit.boolType?.trueText ?? 'true'}, {key: false, label: edit.boolType?.falseText ?? 'false'}],
                 rowValue: row => row[field],
                 catchUnset: true
             };

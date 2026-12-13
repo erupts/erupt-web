@@ -4,14 +4,14 @@ import {BiDataService} from "../service/data.service";
 import {ActivatedRoute} from "@angular/router";
 import {HandlerService} from "../service/handler.service";
 import {SettingsService} from "@delon/theme";
-import {STColumn, STComponent, STPage} from "@delon/abc/st";
+import {STColumn, STComponent, STPage} from "@shared/component/st";
 import {NzMessageService} from "ng-zorro-antd/message";
 
 @Component({
     standalone: false,
     selector: 'erupt-drill',
     templateUrl: './drill.component.html',
-    styles: []
+    styleUrls: ['./drill.component.less']
 })
 export class DrillComponent implements OnInit {
 

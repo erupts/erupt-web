@@ -227,6 +227,10 @@ export class CkeditorComponent implements AfterViewInit, OnChanges, OnDestroy {
 
     private destroyed = false;
 
+    // set while the form's value is pushed into the editor: CKEditor normalises it (<b> -> <strong>)
+    // and fires change:data in the same tick, which must not be echoed back into the binding
+    private applying = false;
+
     constructor(private lazy: LazyService, private ref: ElementRef,
                 @Inject(DA_SERVICE_TOKEN) private tokenService: ITokenService) {
     }
@@ -236,7 +240,12 @@ export class CkeditorComponent implements AfterViewInit, OnChanges, OnDestroy {
             const newVal = changes['value'].currentValue ?? '';
             // avoid re-triggering when the change came from the editor itself
             if (newVal !== this.instance.getData()) {
-                this.instance.setData(newVal);
+                this.applying = true;
+                try {
+                    this.instance.setData(newVal);
+                } finally {
+                    this.applying = false;
+                }
             }
         }
         // Read-only can flip after the editor exists (edit -> view of the same form),
@@ -295,6 +304,7 @@ export class CkeditorComponent implements AfterViewInit, OnChanges, OnDestroy {
                         editor.setData(this.value);
                     }
                     editor.model.document.on("change:data", () => {
+                        if (this.applying) return;
                         this.valueChange.emit(editor.getData());
                     });
                     this.onReady.emit(editor);

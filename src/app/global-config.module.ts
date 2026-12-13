@@ -1,5 +1,4 @@
 import {ModuleWithProviders, NgModule, Optional, SkipSelf} from '@angular/core';
-import {DelonACLModule} from '@delon/acl';
 import {AlainThemeModule} from '@delon/theme';
 import {ALAIN_CONFIG, AlainConfig} from '@delon/util/config';
 import {ReuseTabModule, ReuseTabService, ReuseTabStrategy} from '@delon/abc/reuse-tab';
@@ -23,7 +22,6 @@ import {NZ_CONFIG, NzConfig} from 'ng-zorro-antd/core/config';
 
 
 const alainConfig: AlainConfig = {
-    st: {modal: {size: 'lg'}},
     pageHeader: {homeI18n: 'home'},
     auth: {
         login_url: '/passport/login',
@@ -33,12 +31,14 @@ const alainConfig: AlainConfig = {
             /erupt-api\/login/,
             /erupt-api\/tenant\/login/,
             // sign-on happens before there is a token: the provider list, and the ticket exchange
-            /erupt-api\/sso\//
+            /erupt-api\/sso\//,
+            // a passkey sign-in (erupt-iam), likewise before there is a token
+            /erupt-api\/iam\/passkey\/sign-in/
         ]
     }
 };
 
-const alainModules: any[] = [AlainThemeModule.forRoot(), DelonACLModule, ReuseTabModule];
+const alainModules: any[] = [AlainThemeModule.forRoot(), ReuseTabModule];
 const alainProvides: any[] = [{provide: ALAIN_CONFIG, useValue: alainConfig}];
 
 // Explicitly provide ReuseTabService

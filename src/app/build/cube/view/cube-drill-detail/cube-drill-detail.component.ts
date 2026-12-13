@@ -1,6 +1,6 @@
 import {Component, Input, OnInit, ViewChild} from '@angular/core';
 import {CubeApiService} from "../../service/cube-api.service";
-import {STColumn, STComponent} from "@delon/abc/st";
+import {STColumn, STComponent} from "@shared/component/st";
 import {CubeMeta, CubeMetaDimension, FieldType} from "../../model/cube.model";
 import {Dashboard} from "../../model/dashboard.model";
 import {CubeFilter} from "../../model/cube-query.model";
@@ -50,6 +50,8 @@ export class CubeDrillDetailComponent implements OnInit {
 
     loadDrillData(): void {
         this.loading = true;
+        // the columns are the dimensions asked for: drawn before the rows come
+        this.buildDrillColumns();
         const dimensions = this.effectiveDimensions.map(d => d.code);
         this.cubeApiService.query({
             cube: this.cube || this.dashboard.cuber,

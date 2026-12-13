@@ -1,6 +1,16 @@
 import {NgModule} from "@angular/core";
 import {CommonModule} from "@angular/common";
 import {SharedModule} from "@shared/shared.module";
+import {NzDatePickerModule} from "ng-zorro-antd/date-picker";
+import {NzTreeModule} from "ng-zorro-antd/tree";
+import {NzTimePickerModule} from "ng-zorro-antd/time-picker";
+import {NzColorPickerModule} from "ng-zorro-antd/color-picker";
+import {NzTransferModule} from "ng-zorro-antd/transfer";
+import {NzSliderModule} from "ng-zorro-antd/slider";
+import {NzAutocompleteModule} from "ng-zorro-antd/auto-complete";
+import {NzCarouselModule} from "ng-zorro-antd/carousel";
+import {NzMentionModule} from "ng-zorro-antd/mention";
+import {NzCollapseModule} from "ng-zorro-antd/collapse";
 import {NzAffixModule} from "ng-zorro-antd/affix";
 import {HttpClientModule} from "@angular/common/http";
 import {DragDropModule} from "@angular/cdk/drag-drop";
@@ -13,6 +23,13 @@ import {PrintTypeComponent} from "./components/print-type/print-type";
 import {PrintConfigBarComponent} from "./components/print-type/print-config-bar";
 import {ViewTypeComponent} from "./components/view-type/view-type.component";
 import {TabTableComponent} from "./components/tab-table/tab-table.component";
+import {TabGridComponent} from "./components/tab-grid/tab-grid.component";
+import {RowGridComponent} from "./components/row-grid/row-grid.component";
+import {MarksDirective, RowFormDirective, SeenDirective, FreshDirective} from "./components/row-grid/seen.directive";
+import {SheetComponent} from "./vis/sheet/sheet.component";
+import {SheetOpsComponent} from "./vis/sheet/sheet-ops.component";
+import {SheetTintsComponent} from "./vis/sheet/sheet-tints.component";
+import {TableViewsComponent} from "./view/table/table-views.component";
 import {MultiFormComponent} from "./components/multi-form/multi-form.component";
 import {TreeSelectComponent} from "./components/tree-select/tree-select.component";
 import {ExcelImportComponent} from "./components/excel-import/excel-import.component";
@@ -21,7 +38,9 @@ import {ReferenceTableComponent} from "./components/reference-table/reference-ta
 import {MapEditComponent} from "./components/map-edit/map-edit.component";
 import {EruptRoutingModule} from "./erupt-routing.module";
 import {TreeComponent} from "./view/tree/tree.component";
+import {FlowModelComponent} from "./components/flow-model/flow-model.component";
 import {TableViewComponent} from "./view/table-view/table-view.component";
+import {TabsPageComponent} from "./view/tabs-page/tabs-page.component";
 import {EditComponent} from "./view/edit/edit.component";
 import {FormModalService} from "./service/form-modal.service";
 import {RecordCommentComponent} from "./components/record-comment/record-comment.component";
@@ -40,18 +59,19 @@ import {DateComponent} from './components/date/date.component';
 import {MarkdownComponent} from './components/markdown/markdown.component';
 import {AiAssistComponent} from './components/ai-assist/ai-assist.component';
 import {UiBuildService} from "./service/ui-build.service";
+import {OperationService} from "./service/operation.service";
 import {ChoiceComponent} from "./components/choice/choice.component";
 import {TagsComponent} from "./components/tags/tags.component";
 import {KeyValueComponent} from "./components/key-value/key-value.component";
 import {TextareaComponent} from "./components/textarea/textarea.component";
 import {CardComponent} from './vis/card/card.component';
 import {BoardComponent} from './vis/board/board.component';
-import {TagSelectModule} from "@delon/abc/tag-select";
 import {NzCodeEditorModule} from "ng-zorro-antd/code-editor";
 import {SearchComponent} from './components/search/search.component';
 import {AutoCompleteComponent} from './components/auto-complete/auto-complete.component';
 import {ReferenceComponent} from './components/reference/reference.component';
 import {NzPipesModule} from "ng-zorro-antd/pipes";
+import {NzHighlightPipe} from "ng-zorro-antd/core/highlight";
 import {NzImageModule} from "ng-zorro-antd/image";
 import {SearchSeComponent} from "./components/search-se/search-se.component";
 import {NzQRCodeModule} from "ng-zorro-antd/qr-code";
@@ -64,6 +84,7 @@ import {SmartSearchComponent} from './components/smart-search/smart-search.compo
 import {NzSegmentedModule} from "ng-zorro-antd/segmented";
 import {CalendarComponent} from "./vis/calendar/calendar.component";
 import {TimelineComponent} from "./vis/timeline/timeline.component";
+import {MatrixComponent} from "./vis/matrix/matrix.component";
 import {MapComponent} from "./vis/map/map.component";
 import {TableGroupComponent} from "./vis/table-group/table-group.component";
 import {CubeReportModule} from "../cube/cube-report.module";
@@ -72,7 +93,6 @@ import {NzTimelineModule} from "ng-zorro-antd/timeline";
 import {NzButtonModule} from "ng-zorro-antd/button";
 import {NzSpaceModule} from "ng-zorro-antd/space";
 import {NzTooltipDirective} from "ng-zorro-antd/tooltip";
-import {SVComponent, SVContainerComponent} from "@delon/abc/sv";
 import {AiChatComponent} from "../ai/view/ai-chat/ai-chat.component";
 import {NzMenuItemComponent} from "ng-zorro-antd/menu";
 import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdown";
@@ -82,12 +102,22 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         NzResizableModule,
         CommonModule,
         SharedModule,
+        NzDatePickerModule,
+        NzTreeModule,
+        NzTimePickerModule,
+        NzColorPickerModule,
+        NzTransferModule,
+        NzSliderModule,
+        NzAutocompleteModule,
+        NzCarouselModule,
+        NzMentionModule,
+        NzCollapseModule,
         HttpClientModule,
         EruptRoutingModule,
         DragDropModule,
-        TagSelectModule,
         NzCodeEditorModule,
         NzPipesModule,
+        NzHighlightPipe,
         NzImageModule,
         NzQRCodeModule,
         NzRateModule,
@@ -99,8 +129,6 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         NzButtonModule,
         NzSpaceModule,
         NzTooltipDirective,
-        SVComponent,
-        SVContainerComponent,
         NzAffixModule,
         AiChatComponent,
         NzMenuItemComponent,
@@ -111,6 +139,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
     providers: [
         DataHandlerService,
         UiBuildService,
+        OperationService,
         FormModalService
     ],
     exports: [
@@ -131,6 +160,16 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         PrintConfigBarComponent,
         TreeSelectComponent,
         TabTableComponent,
+        TabGridComponent,
+        RowGridComponent,
+        SeenDirective,
+        RowFormDirective,
+        MarksDirective,
+        FreshDirective,
+        SheetComponent,
+        SheetOpsComponent,
+        SheetTintsComponent,
+        TableViewsComponent,
         MultiFormComponent,
         MapEditComponent,
         ExcelImportComponent,
@@ -139,7 +178,9 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         ViewTypeComponent,
         EditComponent,
         TreeComponent,
+        FlowModelComponent,
         TableViewComponent,
+        TabsPageComponent,
         TableComponent,
         LayoutTreeComponent,
         CodeEditorComponent,
@@ -179,6 +220,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         SmartSearchComponent,
         CalendarComponent,
         TimelineComponent,
+        MatrixComponent,
         MapComponent,
         TableGroupComponent,
         FormViewComponent

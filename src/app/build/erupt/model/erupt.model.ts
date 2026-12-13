@@ -44,6 +44,7 @@ export interface Vis {
     tableView: TableView;
     timelineView: TimelineView;
     mapView: MapView;
+    matrixView: MatrixView;
     cubeView: CubeView;
 }
 
@@ -55,6 +56,10 @@ export enum VisType {
     CALENDAR = "CALENDAR",
     TIMELINE = "TIMELINE",
     MAP = "MAP",
+    // records typed into and saved cell by cell
+    SHEET = "SHEET",
+    // records pivoted into a grid by two fields, a cell edited where they cross
+    MATRIX = "MATRIX",
     CUBE = "CUBE",
     TPL = "TPL"
 }
@@ -62,6 +67,13 @@ export enum VisType {
 export enum FieldVisibility {
     INCLUDE = "INCLUDE",
     EXCLUDE = "EXCLUDE"
+}
+
+export interface MatrixView {
+    rowField: string;
+    columnField: string;
+    // the field a cell shows and edits; empty: a cell is ticked while its record exists
+    valueField: string;
 }
 
 export interface BoardView {
@@ -208,6 +220,8 @@ interface Layout {
     // false lets an overflowing cell wrap instead of being cut off with an ellipsis
     tableTruncate: boolean;
     collapseActionButton: boolean;
+    // query as soon as a pick-type search condition changes
+    autoQuery: boolean;
 }
 
 

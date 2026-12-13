@@ -5,6 +5,8 @@
  */
 import {HttpEvent} from "@angular/common/http";
 import {MenuTypeEnum} from "../model/erupt-menu";
+import {Router} from "@angular/router";
+import {SiteLink} from "../model/erupt-app.model";
 
 export function generateMenuPath(type: string, value: string) {
     let menuValue = value || '';
@@ -21,6 +23,8 @@ function joinPath(type: string, value: string): string {
     switch (type) {
         case MenuTypeEnum.table:
             return "/build/table/" + menuValue;
+        case MenuTypeEnum.sheet:
+            return "/build/sheet/" + menuValue;
         case MenuTypeEnum.tree:
             return "/build/tree/" + menuValue;
         case MenuTypeEnum.form:
@@ -91,4 +95,45 @@ export function spliceArr(arr: any[], length: number): any[][] {
         res.push(chunk);
     }
     return res;
+}
+
+// A site-settings link set to open inside the app is shown as a framed page, like a link menu;
+// the href stays, so a modified click (new tab) still works. The other modes are plain anchors.
+export function openSiteLink(link: SiteLink, event: MouseEvent, router: Router): void {
+    if (link.openWay !== "frame" || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    router.navigateByUrl(generateMenuPath(MenuTypeEnum.link, link.url));
+}
+
+// target / rel of a site-settings link: only a link that opens a new window gets them
+export function siteLinkTarget(link: SiteLink): string | null {
+    return link.openWay === "self" || link.openWay === "frame" ? null : "_blank";
+}
+
+/**
+ * A deep copy as lodash's cloneDeep makes it: arrays, plain and class objects (prototype kept), Date,
+ * Map, Set and RegExp are copied, a shared or circular reference stays one copy, while functions and
+ * DOM nodes are kept as they are. structuredClone is no substitute: it throws on a function and drops prototypes.
+ */
+export function deepClone<T>(value: T, seen = new WeakMap<object, any>()): T {
+    if (value === null || typeof value !== 'object' || value instanceof Node) return value;
+    if (seen.has(value)) return seen.get(value);
+    if (value instanceof Date) return new Date(value.getTime()) as T;
+    if (value instanceof RegExp) return new RegExp(value.source, value.flags) as T;
+    if (value instanceof Map) {
+        const copy = new Map();
+        seen.set(value, copy);
+        value.forEach((v, k) => copy.set(deepClone(k, seen), deepClone(v, seen)));
+        return copy as T;
+    }
+    if (value instanceof Set) {
+        const copy = new Set();
+        seen.set(value, copy);
+        value.forEach(v => copy.add(deepClone(v, seen)));
+        return copy as T;
+    }
+    const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
+    seen.set(value, copy);
+    for (const key of Object.keys(value)) copy[key] = deepClone(value[key], seen);
+    return copy;
 }

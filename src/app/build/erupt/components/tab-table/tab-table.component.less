@@ -1,5 +1,12 @@
+@import "../../view/table/st-look.less";
+
 :host {
     ::ng-deep {
+        // a sub-table is a table like the page's own
+        st {
+            .erupt-st-look();
+        }
+
         .tab-bar {
             display: flex;
             align-items: center;

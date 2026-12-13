@@ -5,6 +5,8 @@ export class ApprovalQuery {
     approvalView: ApprovalView;
     flowId?: number;
     flowInstanceNo?: string;
+    /** free text: the number, the form data, who started it */
+    keyword?: string;
     page: number = 0;
     size: number = 15;
 }

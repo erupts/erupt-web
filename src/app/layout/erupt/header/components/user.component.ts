@@ -5,9 +5,13 @@ import {I18NService} from "@core";
 import {UserTool, WindowModel} from "@shared/model/window.model";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {MfaComponent} from "../../../../routes/mfa/mfa.component";
+import {PasskeyComponent} from "../../../../routes/passkey/passkey.component";
+import {PasskeyService} from "@shared/service/passkey.service";
 import {ResetPwdComponent} from "../../../../routes/reset-pwd/reset-pwd.component";
 import {ProfileComponent} from "../../../../routes/profile/profile.component";
-import {EruptAppData} from "@shared/model/erupt-app.model";
+import {EruptAppData, SiteLink} from "@shared/model/erupt-app.model";
+import {Router} from "@angular/router";
+import {openSiteLink, siteLinkTarget} from "@shared/util/erupt.util";
 import {UtilsService} from "@shared/service/utils.service";
 import {SessionService} from "@shared/service/session.service";
 
@@ -39,6 +43,15 @@ import {SessionService} from "@shared/service/session.service";
                 </div>
               }
             }
+            @for (link of siteLinks; track link.url) {
+              <a nz-menu-item [href]="link.url" [attr.target]="siteLinkTarget(link)"
+                 [attr.rel]="siteLinkTarget(link) ? 'noopener noreferrer' : null" (click)="openSiteLink(link, $event)">
+                @if (link.icon) {
+                  <i class="fa {{link.icon}} mr-sm"></i>
+                }
+                {{ link.name }}
+              </a>
+            }
             @if (profileEnable) {
               <div nz-menu-item (click)="profile()">
                 <i nz-icon nzType="user" nzTheme="outline" class="mr-sm"></i>{{ 'global.profile'|translate }}
@@ -55,6 +68,11 @@ import {SessionService} from "@shared/service/session.service";
                 @if (mfaUnprotected) {
                   <nz-badge nzStatus="error" class="ml-sm"></nz-badge>
                 }
+              </div>
+            }
+            @if (passkeyEnable) {
+              <div nz-menu-item (click)="passkey()">
+                <i class="fa fa-key mr-sm" aria-hidden="true"></i>{{ 'global.passkey'|translate }}
               </div>
             }
             <div nz-menu-divider></div>
@@ -74,6 +92,9 @@ export class HeaderUserComponent {
 
     resetPassword = EruptAppData.get().resetPwd;
 
+    //erupt-iam: passkeys of one's own, where the browser can use them
+    passkeyEnable = PasskeyService.available();
+
     //self-service profile lives on the platform user; a tenant session has no such record here
     profileEnable = false;
 
@@ -90,6 +111,15 @@ export class HeaderUserComponent {
 
     userTools: UserTool[] = WindowModel.userTools;
 
+    // site settings links placed in this menu: plain links, never HTML
+    siteLinks = WindowModel.linksAt("user");
+
+    siteLinkTarget = siteLinkTarget;
+
+    openSiteLink(link: SiteLink, event: MouseEvent): void {
+        openSiteLink(link, event, this.router);
+    }
+
     //unlocking re-checks the password against the platform user, which a tenant session has none of
     lockEnable = false;
 
@@ -101,6 +131,7 @@ export class HeaderUserComponent {
         private modal: NzModalService,
         private utilsService: UtilsService,
         public session: SessionService,
+        private router: Router,
     ) {
         this.profileEnable = !this.utilsService.isTenantToken();
         this.lockEnable = !this.utilsService.isTenantToken();
@@ -128,6 +159,17 @@ export class HeaderUserComponent {
             nzWidth: 460
         }).afterClose.subscribe(() => {
             this.dataService.mfaStatus().subscribe(status => this.mfaBound = status.bound);
+        });
+    }
+
+    passkey() {
+        this.modal.create({
+            nzDraggable: true,
+            nzTitle: this.i18n.fanyi("global.passkey"),
+            nzMaskClosable: false,
+            nzContent: PasskeyComponent,
+            nzFooter: null,
+            nzWidth: 460
         });
     }
 

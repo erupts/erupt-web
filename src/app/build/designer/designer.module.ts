@@ -33,6 +33,8 @@ import {
     UploadOutline
 } from "@ant-design/icons-angular/icons";
 import {SharedModule} from "@shared/shared.module";
+import {NzDatePickerModule} from "ng-zorro-antd/date-picker";
+import {NzSliderModule} from "ng-zorro-antd/slider";
 import {EruptModule} from "../erupt/erupt.module";
 import {DesignerRoutingModule} from "./designer-routing.module";
 import {DesignerComponent} from "./designer.component";
@@ -48,6 +50,8 @@ import {DesignerService} from "./service/designer.service";
     imports: [
         CommonModule,
         SharedModule,
+        NzDatePickerModule,
+        NzSliderModule,
         EruptModule,
         NzRateModule,
         NzBadgeModule,

@@ -1,0 +1,80 @@
+:host {
+    display: block;
+
+    .pk-required {
+        margin-bottom: 12px;
+    }
+
+    .pk-intro {
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.5));
+        margin-bottom: 16px;
+    }
+
+    .pk-loading {
+        display: flex;
+        justify-content: center;
+        padding: 24px 0;
+    }
+
+    // the passkeys read as a bordered list, a row each
+    .pk-list {
+        border: 1px solid var(--ant-border-color-split);
+        border-radius: 4px;
+        margin-bottom: 16px;
+    }
+
+    .pk-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+
+        & + .pk-item {
+            border-top: 1px solid var(--ant-border-color-split);
+        }
+    }
+
+    .pk-icon {
+        font-size: 16px;
+        color: var(--ant-primary-color);
+    }
+
+    .pk-body {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pk-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pk-meta {
+        font-size: 12px;
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+    }
+
+    .pk-remove {
+        flex-shrink: 0;
+        color: var(--ant-error-color, #ff4d4f);
+    }
+
+    .pk-empty {
+        padding: 20px 0;
+        text-align: center;
+        font-size: 13px;
+        color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.45));
+    }
+
+    .pk-add {
+        display: flex;
+        gap: 8px;
+
+        input {
+            flex: 1;
+        }
+    }
+}

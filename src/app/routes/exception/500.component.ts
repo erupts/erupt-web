@@ -1,18 +1,13 @@
 import {Component, Inject} from '@angular/core';
 import {Router} from "@angular/router";
 import {NzModalService} from "ng-zorro-antd/modal";
+import {ExceptionComponent} from "./exception.component";
 
 @Component({
-    standalone: false,
+    imports: [ExceptionComponent],
     selector: 'exception-500',
     template: `
-        <exception [type]="500" style="min-height: 700px; height: 80%;">
-            <div> {{ message }}</div>
-            <!--            <button nz-button nzType="primary" style="margin-top: 16px">-->
-            <!--                <i nz-icon nzType="reload"></i>-->
-            <!--                Reload-->
-            <!--            </button>-->
-        </exception>
+        <erupt-exception status="500" [message]="message"/>
     `
 })
 export class Exception500Component {

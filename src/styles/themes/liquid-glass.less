@@ -138,9 +138,8 @@ html.liquid-glass .alain-default__aside {
 }
 
 /* the stock 1px right rule would cut across the floating panel */
-html.liquid-glass .alain-default__aside::after,
-html.liquid-glass .erupt-side::after {
-    display: none;
+html.liquid-glass {
+    --erupt-aside-edge: none;
 }
 
 html.liquid-glass .alain-default__aside-wrap {
@@ -328,7 +327,6 @@ html.liquid-glass {
         backdrop-filter: var(--lg-fold-blur);
         -webkit-backdrop-filter: var(--lg-fold-blur);
         border-top: 1px solid var(--lg-divider);
-        border-right: 0;
     }
 
     /* Short scrim above the bar so a row scrolling in fades out rather than
@@ -391,6 +389,25 @@ html.liquid-glass {
     .ant-dropdown-menu-item:hover,
     .ant-dropdown-menu-submenu-title:hover {
         background-color: var(--lg-hover);
+    }
+
+    /* The submenu a collapsed rail pops out: delon paints it with the aside
+     * background, which this skin clears for the sidebar panel — on its own over
+     * the page it needs a pane of glass of its own, dense enough to read on. */
+    .sidebar-nav__floating {
+        overflow: hidden;
+        border: 1px solid var(--lg-hairline);
+        border-radius: var(--lg-radius);
+        background-image: var(--lg-sheen);
+        background-color: var(--lg-fold-tint);
+        backdrop-filter: var(--lg-blur);
+        -webkit-backdrop-filter: var(--lg-blur);
+        box-shadow: var(--lg-shadow), var(--lg-specular);
+
+        .sidebar-nav__item-link {
+            margin: 1px 4px;
+            border-radius: var(--lg-radius-sm);
+        }
     }
 }
 

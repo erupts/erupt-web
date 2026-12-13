@@ -1,0 +1,40 @@
+<!-- the look and the keys of the sheet view: the rows differ only in where they are saved (with the parent record) -->
+<erupt-row-grid #grid [rows]="pagedRows" [offset]="pageOffset" [fields]="fields"
+                [parentEruptName]="anchorEruptName" [operation]="operation" [operationWidth]="96"
+                [widthKey]="widthKey" [rowClass]="openMark"
+                [selectable]="true" (selection)="selected = $event"
+                [rangeEdit]="true" [addRows]="addRows" [dropRows]="dropRows"
+                (rowEdit)="editRow($event)" (enterLast)="enterLast($event)">
+    <div class="tab-grid-foot">
+        <a class="row-grid-add" [class.row-grid-add-off]="adding" (click)="addRow()">
+            <span nz-icon [nzType]="adding ? 'loading' : 'plus'" nzTheme="outline"></span>{{ 'global.new' | translate }}
+        </a>
+        @if (selected.length) {
+            <a class="row-grid-add tab-grid-drop" (click)="removeSelected()">
+                <span nz-icon nzType="delete" nzTheme="outline"></span>{{ 'global.delete' | translate }} ({{ selected.length }})
+            </a>
+        }
+    </div>
+</erupt-row-grid>
+<ng-template #operation let-row let-index="index">
+    <span class="tab-grid-ops">
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.editor' | translate"
+           [class.tab-grid-rest-filled]="restFilled(row)" (click)="editRow(row)">
+            <span nz-icon nzType="form" nzTheme="outline"></span>
+        </a>
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.copy' | translate"
+           (click)="copyRow(index); $event.stopPropagation()">
+            <span nz-icon nzType="copy" nzTheme="outline"></span>
+        </a>
+        <a class="st__btn-text" nz-tooltip [nzTooltipTitle]="'global.delete' | translate"
+           (click)="removeRow(index); $event.stopPropagation()">
+            <span nz-icon nzType="delete" nzTheme="twotone" nzTwotoneColor="#f00"></span>
+        </a>
+    </span>
+</ng-template>
+@if (rows.length > pageSize) {
+    <div class="tab-grid-pagination">
+        <nz-pagination [nzPageIndex]="pageIndex" (nzPageIndexChange)="turn($event)"
+                       [nzTotal]="rows.length" [nzPageSize]="pageSize" nzSize="small"></nz-pagination>
+    </div>
+}

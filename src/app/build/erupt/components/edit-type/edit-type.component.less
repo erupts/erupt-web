@@ -1,7 +1,58 @@
 :host {
     ::ng-deep {
 
-        label[nz-checkbox] {
+        .erupt-field {
+            display: contents;
+        }
+
+        // a server refusal about the field (see fieldErrorCss): its control framed in the error colour and the
+        // message under it, on the character counter's line when there is one, so the form does not move
+        .erupt-field-invalid > [nz-col] > se {
+            --erupt-error: var(--ant-error-color, #ff4d4f);
+
+            // the field's own controls, not those of a form it nests
+            :is(.ant-input-affix-wrapper, .ant-input:not(.ant-input-affix-wrapper .ant-input), .ant-input-number,
+                .ant-picker, .ant-select:not(.ant-select-customize-input) .ant-select-selector,
+                .ant-input-group-addon):not(.erupt-form .erupt-form *) {
+                border-color: var(--erupt-error) !important;
+
+                &:focus, &:focus-within {
+                    box-shadow: 0 0 0 2px color-mix(in srgb, var(--erupt-error) 20%, transparent) !important;
+                }
+            }
+
+            .ant-select-focused:not(.erupt-form .erupt-form *) .ant-select-selector {
+                box-shadow: 0 0 0 2px color-mix(in srgb, var(--erupt-error) 20%, transparent) !important;
+            }
+
+            > .se__control::after {
+                content: var(--erupt-field-error);
+                display: block;
+                margin-top: 4px;
+                font-size: 12px;
+                line-height: 18px;
+                color: var(--erupt-error);
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+                animation: erupt-field-error-in .2s ease-out;
+            }
+
+            > .se__control:has(.field-char-count)::after {
+                margin-top: -15px;
+                padding-right: 64px;
+            }
+        }
+
+        @keyframes erupt-field-error-in {
+            from {
+                opacity: 0;
+                transform: translateY(-4px);
+            }
+        }
+
+        // (the boxes of the form's own groups: a table inside the form keeps its own)
+        label[nz-checkbox]:not(st label) {
             max-width: 140px;
             line-height: initial;
             margin-left: 0;
@@ -11,7 +62,7 @@
             text-overflow: ellipsis;
         }
 
-        label[nz-radio] {
+        label[nz-radio]:not(st label) {
             min-width: 120px;
         }
 
@@ -72,6 +123,36 @@
             justify-content: flex-start;
         }
 
+        // the picker plus a clear icon beside it; an empty value shows antd's "no color" swatch
+        // (white with a red slash) instead of the picker's default blue
+        .erupt-color {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            nz-color-picker.erupt-input {
+                flex: 1;
+                min-width: 0;
+            }
+        }
+
+        .erupt-color-clear {
+            color: var(--erupt-text-tertiary, rgba(0, 0, 0, 0.25));
+            cursor: pointer;
+
+            &:hover {
+                color: var(--erupt-text-secondary, rgba(0, 0, 0, 0.45));
+            }
+        }
+
+        .erupt-color-empty .ant-color-picker-color-block-inner {
+            background: linear-gradient(-45deg, transparent calc(50% - 1px), #ff4d4f calc(50% - 1px), #ff4d4f calc(50% + 1px), transparent calc(50% + 1px)), #fff !important;
+        }
+
+        .erupt-color-empty .ant-color-picker-trigger-text {
+            visibility: hidden;
+        }
+
 
         form.ant-form-horizontal {
             se .ant-form-item-label {
@@ -85,9 +166,12 @@
         }
 
         // Row spacing between fields. GROUP fields sit in a nested row inside the collapse
-        // panel, so the direct-child rule alone leaves them touching
-        .erupt-form > div,
-        .erupt-form .group-fields > div {
+        // panel, so the direct-child rule alone leaves them touching; a field's column sits in
+        // its .erupt-field wrapper (display: contents), which takes no margin itself
+        .erupt-form > div:not(.erupt-field),
+        .erupt-form > .erupt-field > div,
+        .erupt-form .group-fields > div:not(.erupt-field),
+        .erupt-form .group-fields > .erupt-field > div {
             margin-bottom: 8px;
         }
 
@@ -284,4 +368,15 @@
 // gap the toolbar already uses between its buttons.
 .erupt-ai-action {
     margin-right: 4px;
+}
+
+// a headless form only lends out its field renderer; the host draws the fields
+:host(.erupt-edit-headless) {
+    display: none;
+}
+
+// what a step of the wizard is for, behind a mark after its title
+.erupt-step-desc {
+    margin-left: 4px;
+    color: var(--erupt-text-tertiary, #8c8c8c);
 }

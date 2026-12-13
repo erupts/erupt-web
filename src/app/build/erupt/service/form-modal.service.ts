@@ -14,6 +14,13 @@ const SIDE_WIDTH_KEY = "erupt-form-panel:side-width";
 
 const SIDE_MIN_WIDTH = 360;
 
+// The dialog stays 24px clear of the window's top and bottom at its tallest; where it hangs
+// when shorter is the wrap class's to say (form-panel.less). Its title and buttons take about 112px.
+const CENTER_MAX_HEIGHT = "calc(100vh - 160px)";
+
+// localStorage key of the dragged width of the centered dialog, one per model
+const CENTER_WIDTH_KEY = "erupt-form-panel:center-width:";
+
 export type FormStep = 1 | -1;
 
 export interface FormParams {
@@ -22,7 +29,11 @@ export interface FormParams {
     id?: any;
     readonly?: boolean;
     prefillData?: object;
+    // values laid over the init value of a new record (the search bar's fillAdd conditions)
+    fillData?: object;
     header?: object;
+    // the field whose tab the form opens on
+    tab?: string;
 }
 
 // Previous / next record browsing, implemented by the list that opened the panel.
@@ -116,7 +127,7 @@ export class FormModalService {
         ref.afterClose.subscribe(() => this.panels.delete(ref));
         const comp = ref.getContentComponent();
         comp.panelModeChange.subscribe(mode => this.switchMode(ref, mode));
-        comp.panelResize.subscribe(width => this.resizeSide(ref, width));
+        comp.panelResize.subscribe(width => this.resize(ref, width));
         comp.stepRecord.subscribe(step => this.step(ref, step));
         comp.toggleEdit.subscribe(() => this.toggleEdit(ref));
         this.apply(ref, opts);
@@ -132,7 +143,9 @@ export class FormModalService {
         comp.id = p.id;
         comp.readonly = !!p.readonly;
         comp.prefillData = p.prefillData;
+        comp.fillData = p.fillData;
         comp.header = p.header || {};
+        comp.tab = p.tab;
         comp.title = opts.title;
         comp.panelMode = this.mode;
         comp.navigator = opts.navigator;
@@ -156,7 +169,7 @@ export class FormModalService {
             nzKeyboard: !locked,
             nzOnOk: opts.onOk ? () => opts.onOk(ref) : undefined,
             nzOnCancel: () => this.confirmDiscard(ref),
-            ...this.modeConfig(this.mode, !!opts.fullLine, comp.readonly)
+            ...this.modeConfig(this.mode, !!opts.fullLine, comp.readonly, this.erupt(ref))
         });
     }
 
@@ -164,7 +177,7 @@ export class FormModalService {
         this.settingSrv.setLayout(FORM_PANEL_MODE_KEY, mode);
         const comp = ref.getContentComponent();
         comp.panelMode = mode;
-        ref.updateConfig(this.modeConfig(mode, this.fullLine(ref), comp.readonly));
+        ref.updateConfig(this.modeConfig(mode, this.fullLine(ref), comp.readonly, this.erupt(ref)));
     }
 
     private async step(ref: NzModalRef<EditComponent>, step: FormStep) {
@@ -198,26 +211,39 @@ export class FormModalService {
         }));
     }
 
-    // Dragged side-panel width: applied live and remembered for the next panel.
-    private resizeSide(ref: NzModalRef<EditComponent>, width: number) {
-        if (width < SIDE_MIN_WIDTH) return;
-        ref.updateConfig({nzWidth: width});
+    // A dragged width: applied live and remembered for the next panel of that presentation.
+    private resize(ref: NzModalRef<EditComponent>, width: number) {
+        if (!(width >= SIDE_MIN_WIDTH)) return;
+        const fullLine = this.fullLine(ref);
+        const side = ref.getContentComponent().panelMode === FormPanelMode.SIDE;
         try {
-            localStorage.setItem(this.sideWidthKey(this.fullLine(ref)), String(width));
+            localStorage.setItem(side ? this.key(SIDE_WIDTH_KEY, fullLine) : CENTER_WIDTH_KEY + this.erupt(ref), String(width));
         } catch {
         }
+        // (the centered dialog also leaves its width class for the dragged width)
+        ref.updateConfig(side ? {nzWidth: width} : this.modeConfig(FormPanelMode.CENTER, fullLine, false, this.erupt(ref)));
+    }
+
+    // the model whose form the panel shows
+    private erupt(ref: NzModalRef<EditComponent>): string {
+        return this.panels.get(ref)?.opts.params.eruptBuildModel.eruptModel.eruptName;
     }
 
     private fullLine(ref: NzModalRef<EditComponent>): boolean {
         return !!this.panels.get(ref)?.opts.fullLine;
     }
 
-    private sideWidthKey(fullLine: boolean): string {
-        return fullLine ? SIDE_WIDTH_KEY + ":full-line" : SIDE_WIDTH_KEY;
+    private key(key: string, fullLine: boolean): string {
+        return fullLine ? key + ":full-line" : key;
     }
 
     private savedSideWidth(fullLine: boolean): number | undefined {
-        const saved = Number(localStorage.getItem(this.sideWidthKey(fullLine)));
+        const saved = Number(localStorage.getItem(this.key(SIDE_WIDTH_KEY, fullLine)));
+        return saved >= SIDE_MIN_WIDTH ? saved : undefined;
+    }
+
+    private savedCenterWidth(erupt: string): number | undefined {
+        const saved = Number(localStorage.getItem(CENTER_WIDTH_KEY + erupt));
         return saved >= SIDE_MIN_WIDTH ? saved : undefined;
     }
 
@@ -235,7 +261,7 @@ export class FormModalService {
 
     // Modal config for one presentation. Layout lives in styles/form-panel.less under the
     // wrap class; only what nz-modal binds inline (width / style / mask) is set here.
-    private modeConfig(mode: FormPanelMode, fullLine: boolean, readonly: boolean): Partial<ModalOptions> {
+    private modeConfig(mode: FormPanelMode, fullLine: boolean, readonly: boolean, erupt: string): Partial<ModalOptions> {
         const wrap = "erupt-form-panel erupt-form-panel--" + mode;
         switch (mode) {
             case FormPanelMode.FULL:
@@ -244,6 +270,7 @@ export class FormModalService {
                     nzWidth: "100vw",
                     nzStyle: {top: 0, margin: 0, paddingBottom: 0, maxWidth: "100vw"},
                     nzDraggable: false,
+                    nzBodyStyle: {},
                     nzMaskStyle: {}
                 };
             case FormPanelMode.SIDE:
@@ -253,16 +280,22 @@ export class FormModalService {
                     nzWidth: this.savedSideWidth(fullLine) ?? (fullLine ? 560 : "min(75vw, 1080px)"),
                     nzStyle: {top: 0, margin: 0, marginInlineStart: "auto", paddingBottom: 0, maxWidth: "100vw"},
                     nzDraggable: false,
+                    nzBodyStyle: {},
                     nzMaskStyle: readonly ? {pointerEvents: "none", background: "transparent"} : {}
                 };
-            default:
+            default: {
+                // a dragged width takes the place of the width class
+                const width = this.savedCenterWidth(erupt);
                 return {
-                    nzWrapClassName: wrap + (fullLine ? "" : " modal-lg edit-modal-lg"),
-                    nzWidth: fullLine ? 550 : null,
-                    nzStyle: {top: "60px"},
+                    nzWrapClassName: wrap + (fullLine || width ? "" : " modal-lg edit-modal-lg"),
+                    nzWidth: width ?? (fullLine ? 550 : null),
+                    nzStyle: {top: 0, margin: 0, paddingBottom: 0, maxWidth: "calc(100vw - 16px)"},
                     nzDraggable: true,
+                    // never taller than the window: a long form scrolls inside, under a title and buttons that stay in sight
+                    nzBodyStyle: {maxHeight: CENTER_MAX_HEIGHT, overflow: "auto"},
                     nzMaskStyle: {}
                 };
+            }
         }
     }
 }

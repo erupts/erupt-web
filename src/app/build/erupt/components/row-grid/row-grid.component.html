@@ -1,0 +1,167 @@
+<!-- One headless edit form per row with controls. The cells of the row stamp its field renderer,
+     so the forms stand outside the table and the table only places what they draw. -->
+@for (row of rows; track row) {
+    @if (rowReady(row)) {
+        <erupt-edit-type [eruptRowForm]="row" [headless]="true" [eruptBuildModel]="row.build"
+                         [mode]="scene(row)" [readonly]="rowReadonly(row)" size="default"
+                         [parentEruptName]="parentEruptName"></erupt-edit-type>
+    }
+}
+<st [data]="lines" [columns]="columns" [columnStore]="store" [trackBy]="trackLine" [page]="page" [drag]="drag"
+    [class.erupt-drag-sort-grid]="!!drag"
+    [bordered]="true" size="small" [responsive]="false" [resizable]="resizable" [scroll]="scroll" [loading]="loading"
+    (change)="onChange($event)"
+    (focusin)="activate($event)" (click)="activate($event)" (keydown.enter)="onEnter($event)"/>
+<!-- what the host adds below the rows -->
+<div class="row-grid-foot">
+    <ng-content></ng-content>
+</div>
+
+<ng-template #indexHead>
+    @if (selectable) {
+        <label nz-checkbox [ngModel]="allChecked" [nzIndeterminate]="someChecked"
+               (ngModelChange)="checkAll($event)"></label>
+    } @else {
+        #
+    }
+</ng-template>
+<ng-template #head let-col>
+    @let f = fieldOf(col);
+    @if (f) {
+        <nz-icon class="row-grid-type" [nzType]="typeIcon(f)"/>
+        @if (f.eruptFieldJson.edit.notNull) {
+            <span class="row-grid-required">*</span>
+        }
+        {{ f.eruptFieldJson.edit.title }}
+        @if (f.eruptFieldJson.edit.readOnly?.edit) {
+            <i class="fa fa-lock row-grid-lock"></i>
+        }
+        @if (f.eruptFieldJson.edit.desc) {
+            <i nz-icon nzType="question-circle" nzTheme="outline" nz-tooltip
+               class="row-grid-desc" [nzTooltipTitle]="f.eruptFieldJson.edit.desc"></i>
+        }
+    }
+</ng-template>
+<ng-template #operationHead>
+    {{ 'table.operation' | translate }}
+    @if (headTools) {
+        <ng-container [ngTemplateOutlet]="headTools"/>
+    }
+</ng-template>
+
+<!-- The mark of a row: its number, which gives way to the checkbox while the row is pointed at
+     or checked. It also tells the row of the table what it is (in focus, checked, a mark of the
+     host), as classes the styles go by. -->
+<ng-template #indexCell let-line let-i="index">
+    @let row = line.ref.row;
+    <span class="row-grid-mark" [eruptSeen]="row" [eruptMarks]="rowMarks(row)"
+          [class.row-grid-tickable]="selectable && rowSelectable(row)">
+        <span class="row-grid-number">{{ offset + i + 1 }}</span>
+        @if (selectable && rowSelectable(row)) {
+            <label nz-checkbox class="row-grid-tick" [ngModel]="isChecked(row)"
+                   (ngModelChange)="check(row, $event)" (click)="$event.stopPropagation()"></label>
+        }
+    </span>
+</ng-template>
+<ng-template #cell let-line let-col="column">
+    @let row = line.ref.row;
+    @let column = fieldOf(col);
+    <!-- what the cell draws goes by the row: a field whose control follows the record (an onchange
+         handler gave it another one) is drawn as that control's type is, whatever the column declares -->
+    @let f = column && drawn(row, column);
+    @if (f && rangeEdit && !stub(column)) {
+        <!-- which field the cell is, for the range: the columns may be moved and hidden -->
+        <i hidden class="rg-at" [attr.data-f]="f.fieldName"></i>
+    }
+    @if (f && f !== column && !inCell(f)) {
+        <!-- the cell of a column of controls, holding what a column of its own would only show -->
+        <i hidden [eruptMarks]="tooLarge(f) ? 'row-grid-view row-grid-stub-cell' : 'row-grid-view'" eruptMarksOn="td"></i>
+    }
+    @if (!f) {
+    } @else if (stub(column) || tooLarge(f)) {
+        @let n = stubCount(row, f);
+        <a class="row-grid-stub" [class.row-grid-stub-filled]="n > 0" (click)="rowEdit.emit(row); $event.stopPropagation()">
+            <nz-icon [nzType]="typeIcon(f)"/>
+            @if (n > 0 && stubCounts(f)) {
+                <span class="row-grid-stub-count">{{ n }}</span>
+            }
+        </a>
+    } @else if (viewOnly(f)) {
+        <!-- the files themselves, alike before and after the row is read; once it is, they are
+             added and taken out right here -->
+        <div class="row-grid-files">
+            @for (file of files(row, f); track file.url) {
+                <span class="row-grid-file-item" [title]="file.name">
+                    @if (isImage(f)) {
+                        <img class="row-grid-thumb" [src]="file.url" [alt]="file.name" (click)="preview(row, f, file)">
+                    } @else {
+                        <a class="row-grid-file" (click)="preview(row, f, file)">{{ file.name }}</a>
+                    }
+                    @if (file.file && !locked(row, f)) {
+                        <nz-icon nzType="close" class="row-grid-file-x" (click)="removeFile(row, f, file.file)"/>
+                    }
+                </span>
+            }
+            @if (uploading(row, f)) {
+                <span class="row-grid-file-busy"><nz-icon nzType="loading"/></span>
+            }
+            @if (uploadable(row, f)) {
+                <nz-upload class="row-grid-upload" [nzShowUploadList]="false" [nzShowButton]="roomFor(row, f)"
+                           [nzAccept]="accept(f)" [nzMultiple]="multiple(f)"
+                           [nzLimit]="f.eruptFieldJson.edit.attachmentType?.maxLimit || 0"
+                           [(nzFileList)]="field(row, f).eruptFieldJson.edit.$viewValue"
+                           [nzHeaders]="uploadHeaders(row)"
+                           [nzAction]="uploadUrl + row.build.eruptModel.eruptName + '/' + f.fieldName"
+                           (nzChange)="uploaded(row, f, $event)">
+                    <span class="row-grid-upload-btn"><nz-icon nzType="plus"/></span>
+                </nz-upload>
+            }
+        </div>
+    } @else if (!rowReady(row)) {
+        <!-- not looked at yet: text only, no record read and no control mounted -->
+        <span [eruptMarks]="'row-grid-pending ' + cellMarks(row, f)" eruptMarksOn="td">
+            @if (isBool(f)) {
+                <!-- the picture of the switch: ant's own classes, no component behind them -->
+                <span class="ant-switch ant-switch-small row-grid-bool" [class.ant-switch-checked]="boolOn(row, f)"
+                      [class.ant-switch-disabled]="locked(row, f)">
+                    <span class="ant-switch-handle"></span><span class="ant-switch-inner"></span>
+                </span>
+            } @else if (isColor(f)) {
+                @let color = rowText(row, f);
+                @if (color) {
+                    <span class="row-grid-color"><span class="row-grid-swatch" [style.background]="color"></span>{{ color }}</span>
+                }
+            } @else if (isMulti(f)) {
+                <span class="row-grid-chips">
+                    @for (chip of chips(row, f); track $index) {
+                        <!-- (a pick the user may not take back is grey and has no cross, as in the list) -->
+                        <span class="row-grid-chip" [class.row-grid-chip-off]="chip.disable">@if (!chip.disable && chip.color) {<span class="erupt-choice-dot" [style.background]="chip.color"></span>}{{ chip.label }}@if (!chip.disable && !locked(row, f)) {<nz-icon nzType="close" class="row-grid-chip-x"/>}</span>
+                    }
+                </span>
+            } @else if (choiceColor(row, f); as c) {
+                <span class="erupt-choice-tag" [style.--c]="c">{{ rowText(row, f) }}</span>
+            } @else {
+                {{ rowText(row, f) }}
+            }
+        </span>
+    } @else {
+        <i hidden eruptFresh [eruptMarks]="cellMarks(row, f)" eruptMarksOn="td"></i>
+        @if (isBool(f)) {
+            @let edit = boolEdit(row, f);
+            @if (edit.show) {
+                <nz-switch class="row-grid-bool" nzSize="small" [ngModel]="edit.$value === true || edit.$value === 'true'"
+                           [nzDisabled]="locked(row, f)" (ngModelChange)="edit.$value = $event"></nz-switch>
+            }
+        } @else if (forms.get(row) && field(row, f).eruptFieldJson.edit.show) {
+            <ng-container [ngTemplateOutlet]="forms.get(row).fieldRenderer"
+                          [ngTemplateOutletContext]="{$implicit: field(row, f)}"></ng-container>
+        }
+    }
+</ng-template>
+<ng-template #operationCell let-line let-i="index">
+    <!-- a row not looked at yet costs no more than its text -->
+    @if (rowOperable(line.ref.row)) {
+        <ng-container [ngTemplateOutlet]="operation"
+                      [ngTemplateOutletContext]="{$implicit: line.ref.row, index: offset + i}"></ng-container>
+    }
+</ng-template>

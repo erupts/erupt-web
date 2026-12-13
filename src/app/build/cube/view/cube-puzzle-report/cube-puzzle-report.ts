@@ -5,6 +5,7 @@ import {
     EventEmitter,
     HostListener,
     Input,
+    NgZone,
     OnDestroy,
     OnInit,
     Output,
@@ -16,13 +17,18 @@ import {
     DashboardDSL,
     DashboardTheme,
     FilterDSL,
+    isFigure,
+    isMeasureOnly,
     ReportDSL,
     ReportType,
     SubModelDSL
 } from "../../model/dashboard.model";
+import {isScreen, screenOf} from "../../model/screen.util";
+import {paletteColors} from "../../model/screen-palette";
+import {formatNumber, rollFrame} from "../../model/number-format";
 import {CubeApiService} from "../../service/cube-api.service";
 import {PivotSheet} from '@antv/s2';
-import {CubeFilter, CubeOperator, DimensionFormat} from "../../model/cube-query.model";
+import {CubeFilter, CubeOperator, DimensionFormat, Direction} from "../../model/cube-query.model";
 import {WindowModel} from "@shared/model/window.model";
 import {
     Area,
@@ -30,9 +36,11 @@ import {
     Chord,
     Column,
     Funnel,
+    G2,
     Gauge,
     Heatmap,
     Line,
+    Liquid,
     Pie,
     Progress,
     Radar,
@@ -55,13 +63,65 @@ import {TooltipComponent, VisualMapComponent} from 'echarts/components';
 import {CanvasRenderer} from 'echarts/renderers';
 import {BaseField, CubeMeta, FieldType} from "../../model/cube.model";
 import {RestPath} from "../../../erupt/model/erupt.enum";
-import {STColumn, STComponent} from "@delon/abc/st";
+import {STColumn, STComponent} from "@shared/component/st";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {CubeDrillDetailComponent} from "../cube-drill-detail/cube-drill-detail.component";
 import {forkJoin} from "rxjs";
+import {addMonths} from 'date-fns';
+import {localDateTime, toDate} from "@shared/util/date.util";
 import {finalize} from "rxjs/operators";
 
 echarts.use([MapChart, TooltipComponent, VisualMapComponent, CanvasRenderer]);
+
+/** How long a KPI on a data screen takes to roll to a new figure */
+const KPI_ROLL_MS = 1200;
+
+/** The speed a table scrolls its rows at, in pixels a second, and how long it rests at either end */
+const TABLE_SCROLL_SPEED = 30;
+const TABLE_SCROLL_REST_MS = 2000;
+
+/**
+ * The dark G2 theme without its opaque canvas, so a chart sits on the panel of a data screen, with axis
+ * labels and legends at the size the screen asks for. One theme per size, registered when first needed.
+ */
+function screenTheme(fontSize: number): string {
+    const name = 'erupt-screen-' + fontSize;
+    if (!SCREEN_THEMES.has(name)) {
+        const theme = JSON.parse(JSON.stringify(G2.getTheme(DashboardTheme.DARK)));
+        theme.background = 'transparent';
+        const sized = (style: any) => style && (style.fontSize = fontSize);
+        for (const axis of Object.values<any>(theme.components?.axis || {})) {
+            sized(axis?.label?.style);
+            sized(axis?.title?.style);
+        }
+        for (const legend of Object.values<any>(theme.components?.legend || {})) {
+            sized(legend?.itemName?.style);
+            sized(legend?.itemValue?.style);
+        }
+        sized(theme.labels?.style);
+        sized(theme.innerLabels?.style);
+        sized(theme.pieLabels?.style);
+        G2.registerTheme(name, theme);
+        SCREEN_THEMES.add(name);
+    }
+    return name;
+}
+
+const SCREEN_THEMES = new Set<string>();
+
+/** How many rows a ranking asks for when the report names no number */
+const RANKING_TOP = 10;
+
+/** Types the template writes in HTML; every other one is drawn on a canvas */
+const HTML_TYPES = new Set([
+    ReportType.TABLE, ReportType.TEXT, ReportType.KPI, ReportType.FLIP, ReportType.KPI_GROUP, ReportType.RANKING,
+]);
+
+/** Chart types that draw a single series when no series field is set */
+const SINGLE_SERIES = [
+    ReportType.LINE, ReportType.AREA, ReportType.COLUMN, ReportType.BAR, ReportType.RADIAL_BAR, ReportType.RADAR,
+    ReportType.SCATTER, ReportType.TINY_LINE, ReportType.TINY_AREA, ReportType.TINY_COLUMN,
+];
 
 @Component({
     selector: 'cube-puzzle-report',
@@ -90,6 +150,25 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     @ViewChild('pivotContainer', {static: false}) pivotContainer: ElementRef;
 
+    @ViewChild('kpiValue', {static: false}) kpiValue: ElementRef<HTMLElement>;
+
+    @ViewChild('rankingList', {static: false}) rankingList: ElementRef<HTMLElement>;
+
+    // The rows of a ranking: a value of the dimension, its measure and the share of the largest one its bar takes
+    ranking: { name: any; value: any; percent: number }[] = [];
+
+    readonly digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+    // A KPI on a data screen rolls to each new figure. The frames run outside Angular and write the text node
+    // the template owns, so a screen full of KPIs does not run change detection sixty times a second.
+    private kpiRoll: number | null = null;     // the figure shown while rolling, null when at rest
+    private kpiLast: number | null = null;     // the figure last landed on, rolled from at the next refresh
+    private kpiFrame = 0;
+
+    // A table may scroll its rows by itself (report.ui.autoScroll), pausing under the mouse
+    tableHovered = false;
+    private scrollFrame = 0;
+
     querying: boolean = false;
 
     requiredUnfilled: boolean = false;
@@ -98,7 +177,8 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     chart: any;
 
-    kpiCompareValue: number | null = null;
+    // The row of the comparison period (year over year, month over month) a figure is set against
+    private compareRow: Record<string, any> | null = null;
 
     private _compareSeriesOverride: string | null = null;
 
@@ -126,8 +206,16 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     // Dashboard-level theme wins; otherwise follow the global dark theme (html.dark).
     private get effectiveTheme(): DashboardTheme {
-        return this.dsl?.settings?.theme
+        return (this.isScreen ? DashboardTheme.DARK : this.dsl?.settings?.theme)
             || (document.documentElement.classList.contains("dark") ? DashboardTheme.DARK : DashboardTheme.LIGHT);
+    }
+
+    get dark(): boolean {
+        return this.isScreen || this.dsl?.settings?.theme === DashboardTheme.DARK;
+    }
+
+    private get isScreen(): boolean {
+        return isScreen(this.dashboard);
     }
 
     private getSubModelDSL(): SubModelDSL | null {
@@ -186,7 +274,8 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     constructor(private cubeApiService: CubeApiService,
                 public el: ElementRef,
-                private drawerService: NzDrawerService) {
+                private drawerService: NzDrawerService,
+                private zone: NgZone) {
 
     }
 
@@ -335,6 +424,10 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         }
 
         this.querying = true;
+        // a table knows its columns before its rows: it draws where they will be while they are read
+        if (this.report.type == ReportType.TABLE && !this.stColumns?.length) {
+            this.buildStColumns();
+        }
         let dimensions = [];
         let measures = [];
 
@@ -377,6 +470,11 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                     dimensions.push(this.report.cube[CubeKey.seriesField]);
                 }
             }
+        }
+
+        // a report of measures alone is one row: a dimension left behind by another chart type would split it
+        if (isMeasureOnly(this.report.type)) {
+            dimensions = [];
         }
 
         // TABLE can be configured with dimensions only; other component types require at least one measure before sending a request
@@ -438,6 +536,12 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             }
         }
 
+        // a ranking is ordered by its measure unless the report says otherwise, and asks for its top rows only
+        const topOnly = this.report.type === ReportType.RANKING;
+        if (topOnly && !sorts.length) {
+            sorts.push({field: measures[0], direction: Direction.DESC});
+        }
+
         let formats: Record<string, DimensionFormat> = {};
         for (let dim of activeMeta?.dimensions || []) {
             dimensions.forEach(field => {
@@ -461,7 +565,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             filterGroups: reportFilterGroup,
             parameter: parameters,
             dimensionFormat: formats,
-            limit: 5000
+            limit: topOnly ? Number(this.report.ui?.['top']) || RANKING_TOP : 5000
         };
 
         // Year-over-year / month-over-month: only applies to the main model when configured
@@ -470,60 +574,45 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             ReportType.LINE, ReportType.AREA, ReportType.COLUMN, ReportType.BAR,
             ReportType.SCATTER, ReportType.RADAR, ReportType.WATERFALL, ReportType.ROSE, ReportType.RADIAL_BAR
         ];
-        if (!subModelDSL && compare?.enabled && compare?.filterField && COMPARE_SUPPORTED.includes(this.report.type)) {
-            const dateFilter = cf.find(f => f.field === compare.filterField);
-            if (dateFilter?.operator === CubeOperator.BETWEEN && Array.isArray(dateFilter.value)
-                && dateFilter.value[0] && dateFilter.value[1]) {
-                const shift = compare.type === 'YOY' ? -12 : -1;
-                const prevStart = this.shiftDateByMonths(dateFilter.value[0], shift);
-                const prevEnd = this.shiftDateByMonths(dateFilter.value[1], shift);
-                const prevFilters = cf.map(f => f === dateFilter ? {...f, value: [prevStart, prevEnd]} : f);
-                const currentLabel = compare.currentLabel || 'Current period';
-                const compareLabel = compare.compareLabel || (compare.type === 'YOY' ? 'Same period last year' : 'Same period last month');
-                this._compareSeriesOverride = '_period';
-                forkJoin([
-                    this.cubeApiService.query(baseQuery, querySource),
-                    this.cubeApiService.query({...baseQuery, filters: prevFilters}, querySource)
-                ]).pipe(finalize(() => { this.querying = false; })).subscribe({
-                    next: ([curr, prev]) => {
-                        this.chartData = [
-                            ...curr.data.map(row => ({...row, _period: currentLabel})),
-                            ...prev.data.map(row => ({...row, _period: compareLabel}))
-                        ];
-                        this.render();
-                    },
-                    error: () => {}
-                });
-                return;
-            }
+        const previous = !subModelDSL && compare?.enabled && compare?.filterField
+            ? this.compareQuery(baseQuery, compare.filterField, compare.type === 'YOY' ? -12 : -1) : null;
+        if (previous && COMPARE_SUPPORTED.includes(this.report.type)) {
+            const currentLabel = compare.currentLabel || 'Current period';
+            const compareLabel = compare.compareLabel || (compare.type === 'YOY' ? 'Same period last year' : 'Same period last month');
+            this._compareSeriesOverride = '_period';
+            forkJoin([
+                this.cubeApiService.query(baseQuery, querySource),
+                this.cubeApiService.query(previous, querySource)
+            ]).pipe(finalize(() => { this.querying = false; })).subscribe({
+                next: ([curr, prev]) => {
+                    this.chartData = [
+                        ...curr.data.map(row => ({...row, _period: currentLabel})),
+                        ...prev.data.map(row => ({...row, _period: compareLabel}))
+                    ];
+                    this.render();
+                },
+                error: () => {}
+            });
+            return;
         }
         this._compareSeriesOverride = null;
 
-        // KPI period-over-period / year-over-year: no seriesField needed, store the comparison period value directly
-        if (!subModelDSL && compare?.enabled && compare?.filterField && this.report.type === ReportType.KPI) {
-            const dateFilter = cf.find(f => f.field === compare.filterField);
-            if (dateFilter?.operator === CubeOperator.BETWEEN && Array.isArray(dateFilter.value)
-                && dateFilter.value[0] && dateFilter.value[1]) {
-                const shift = compare.type === 'YOY' ? -12 : -1;
-                const prevStart = this.shiftDateByMonths(dateFilter.value[0], shift);
-                const prevEnd = this.shiftDateByMonths(dateFilter.value[1], shift);
-                const prevFilters = cf.map(f => f === dateFilter ? {...f, value: [prevStart, prevEnd]} : f);
-                forkJoin([
-                    this.cubeApiService.query(baseQuery, querySource),
-                    this.cubeApiService.query({...baseQuery, filters: prevFilters}, querySource)
-                ]).pipe(finalize(() => { this.querying = false; })).subscribe({
-                    next: ([curr, prev]) => {
-                        this.chartData = curr.data;
-                        const yField = this.report.cube[CubeKey.yField] as string;
-                        this.kpiCompareValue = prev.data[0] != null ? Number(prev.data[0][yField] ?? null) : null;
-                        this.render();
-                    },
-                    error: () => {}
-                });
-                return;
-            }
+        // A figure's period-over-period / year-over-year: no seriesField needed, the comparison period's row is kept
+        if (previous && isFigure(this.report.type)) {
+            forkJoin([
+                this.cubeApiService.query(baseQuery, querySource),
+                this.cubeApiService.query(previous, querySource)
+            ]).pipe(finalize(() => { this.querying = false; })).subscribe({
+                next: ([curr, prev]) => {
+                    this.chartData = curr.data;
+                    this.compareRow = prev.data[0] ?? null;
+                    this.render();
+                },
+                error: () => {}
+            });
+            return;
         }
-        this.kpiCompareValue = null;
+        this.compareRow = null;
 
         this.cubeApiService.query(baseQuery, querySource).subscribe({
             next: (response) => {
@@ -535,6 +624,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                     // delay table height update to ensure the DOM has rendered
                     setTimeout(() => {
                         this.updateTableHeight();
+                        this.startAutoScroll();
                     }, 100);
                 }
                 this.render();
@@ -557,7 +647,9 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             this.s2.destroy();
             this.s2 = null;
         }
-        if (this.report.type == ReportType.TABLE || this.report.type == ReportType.KPI || this.report.type == ReportType.TEXT) {
+        if (HTML_TYPES.has(this.report.type)) {
+            if (this.report.type == ReportType.KPI) this.rollKpi();
+            if (this.report.type == ReportType.RANKING) this.rank();
             return;
         } else if (this.report.type == ReportType.PIVOT_TABLE) {
             const dataConfig = {
@@ -585,7 +677,8 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             const ele = this.pivotContainer.nativeElement;
             this.s2 = new PivotSheet(ele, dataConfig, {
                 width: this.pivotContainer.nativeElement.clientWidth,
-                height: this.pivotContainer.nativeElement.clientHeight
+                height: this.pivotContainer.nativeElement.clientHeight,
+                transformCanvasConfig: () => ({supportsCSSTransform: true})
             });
             this.s2.setThemeCfg({name: this.effectiveTheme === DashboardTheme.DARK ? 'dark' : (this.report.ui['pivotTheme'] || 'gray')});
             this.s2.render();
@@ -690,13 +783,17 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
     renderChart(data: Record<string, any>[]): any {
         let reportDSL = this.report;
         let chartContainer = this.chartContainer;
+        const screen = screenOf(this.dashboard, this.dsl);
         const commonConfig: any = {
             data: data,
             ...this.report.cube,
             ...this.report.ui,
             autoFit: true,
+            // a data screen scales its stage with a CSS transform; pointer positions must follow it
+            supportCSSTransform: true,
             margin: 12,
-            theme: this.effectiveTheme,
+            theme: screen ? screenTheme(screen.chartFontSize) : this.effectiveTheme,
+            ...(screen ? {color: paletteColors(screen.palette, screen.accent)} : {}),
             meta: {
                 ...this.getFieldMeta(this.report.cube[CubeKey.xField]),
                 ...this.getFieldMeta(this.report.cube[CubeKey.yField]),
@@ -738,6 +835,9 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         }
         if (reportDSL.ui["color"] && reportDSL.ui["color"].length > 0) {
             commonConfig["color"] = reportDSL.ui["color"];
+        } else if (screen && !commonConfig.seriesField && SINGLE_SERIES.includes(reportDSL.type)) {
+            // one series takes one color, not a list: the first of the palette, so it follows the screen too
+            commonConfig["color"] = commonConfig["color"][0];
         }
         let chart: any = null;
         switch (reportDSL.type) {
@@ -783,7 +883,14 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                     colorField: reportDSL.cube[CubeKey.xField] as string,
                     radius: reportDSL.ui["innerRadius"] ? 1 : 0.8,
                     innerRadius: reportDSL.ui["innerRadius"] || 0,
-                    label: reportDSL.ui["showLabel"] ? {type: 'outer'} : false
+                    label: reportDSL.ui["showLabel"] ? {type: 'outer'} : false,
+                    // the figure in the middle of a donut is html, which the G2 theme does not color
+                    ...(this.effectiveTheme === DashboardTheme.DARK ? {
+                        statistic: {
+                            title: {style: {color: 'rgba(255,255,255,0.55)', fontSize: '14px'}},
+                            content: {style: {color: 'rgba(255,255,255,0.9)'}}
+                        }
+                    } : {})
                 });
                 break;
             case ReportType.SCATTER:
@@ -858,7 +965,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                         content: {
                             formatter: ({percent}) => `Rate: ${(percent * 100).toFixed(0)}%`,
                             style: {
-                                color: 'rgba(0,0,0,0.65)',
+                                color: this.effectiveTheme === DashboardTheme.DARK ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.65)',
                                 fontSize: '24px',
                             },
                         },
@@ -967,14 +1074,33 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                 chart = new Progress(chartContainer.nativeElement, {
                     ...commonConfig,
                     percent: (data && data.length > 0) ? (data[0][reportDSL.cube[CubeKey.yField] as string] || data[0][CubeKey.yField] || 0) / 100 : 0,
-                    color: reportDSL.ui["color"] || ['#5B8FF9', '#E8EDF3'],
+                    color: reportDSL.ui["color"] || (screen ? [screen.accent, '#1b2d3b'] : ['#5B8FF9', '#E8EDF3']),
                 });
                 break;
+            case ReportType.LIQUID: {
+                const tint = reportDSL.ui["color"];
+                chart = new Liquid(chartContainer.nativeElement, {
+                    ...commonConfig,
+                    percent: (data && data.length > 0) ? (data[0][reportDSL.cube[CubeKey.yField] as string] || 0) / 100 : 0,
+                    color: (Array.isArray(tint) ? tint[0] : tint) || screen?.accent || '#5B8FF9',
+                    outline: {border: 2, distance: 4},
+                    wave: {length: 128},
+                    statistic: {
+                        content: {
+                            style: {
+                                color: this.effectiveTheme === DashboardTheme.DARK ? 'rgba(255,255,255,0.85)' : 'rgba(0,0,0,0.65)',
+                                fontSize: '24px',
+                            },
+                        },
+                    },
+                });
+                break;
+            }
             case ReportType.RING_PROGRESS:
                 chart = new RingProgress(chartContainer.nativeElement, {
                     ...commonConfig,
                     percent: (data && data.length > 0) ? (data[0][reportDSL.cube[CubeKey.yField] as string] || data[0][CubeKey.yField] || 0) / 100 : 0,
-                    color: reportDSL.ui["color"] || ['#5B8FF9', '#E8EDF3'],
+                    color: reportDSL.ui["color"] || (screen ? [screen.accent, '#1b2d3b'] : ['#5B8FF9', '#E8EDF3']),
                     innerRadius: reportDSL.ui["innerRadius"] || 0.8,
                     radius: 0.98,
                 });
@@ -1240,6 +1366,8 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     ngOnDestroy(): void {
         this.mapRenderSeq++;
+        cancelAnimationFrame(this.kpiFrame);
+        cancelAnimationFrame(this.scrollFrame);
         if (this.observer) {
             this.observer.disconnect();
         }
@@ -1256,22 +1384,186 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         }
     }
 
-    getKpiDelta(): number {
-        if (!this.chartData?.length || this.kpiCompareValue === null) return 0;
-        const curr = Number(this.chartData[0][this.report.cube[CubeKey.yField] as string] ?? 0);
-        return curr - this.kpiCompareValue;
+    /** Whether the report writes figures (a KPI, a flip counter, a KPI group) */
+    get figure(): boolean {
+        return isFigure(this.report.type);
     }
 
-    getKpiPct(): number {
-        if (this.kpiCompareValue === null || this.kpiCompareValue === 0) return 0;
-        const curr = Number(this.chartData[0][this.report.cube[CubeKey.yField] as string] ?? 0);
-        return (curr - this.kpiCompareValue) / Math.abs(this.kpiCompareValue) * 100;
+    /** Whether the report is drawn on the chart canvas rather than written by the template or the pivot sheet */
+    get canvas(): boolean {
+        return !HTML_TYPES.has(this.report.type) && this.report.type !== ReportType.PIVOT_TABLE;
     }
 
-    private shiftDateByMonths(date: any, months: number): Date {
-        const d = date instanceof Date ? new Date(date) : new Date(date);
-        d.setMonth(d.getMonth() + months);
-        return d;
+    /** The measures a figure report shows: one, or each of a KPI group's */
+    get figureFields(): string[] {
+        return [].concat(this.report.cube[CubeKey.yField] || []);
+    }
+
+    /** A value written by the report's number format when it has one */
+    format(value: any): string {
+        return formatNumber(value, this.report.ui?.['format']);
+    }
+
+    /** The figure of a measure; a KPI mid-roll shows the rolling frame */
+    figureText(field: string): string {
+        return this.format(this.kpiRoll ?? this.chartData[0][field]);
+    }
+
+    get kpiText(): string {
+        return this.figureText(this.report.cube[CubeKey.yField] + '');
+    }
+
+    /**
+     * The characters of a flip counter, last first (the stylesheet lays them out right to left), so a figure
+     * that grows a digit keeps the cells it had. A digit gets a cell that rolls, anything else is written as it is
+     */
+    flipChars(field: string): string[] {
+        return Array.from(this.format(this.chartData[0][field])).reverse();
+    }
+
+    isDigit(char: string): boolean {
+        return char >= '0' && char <= '9';
+    }
+
+    /** Lays the rows of a ranking out: each bar is the measure's share of the largest one */
+    private rank(): void {
+        const xField = this.report.cube[CubeKey.xField] + '', yField = this.report.cube[CubeKey.yField] + '';
+        const max = Math.max(0, ...this.chartData.map(row => Math.abs(Number(row[yField]) || 0)));
+        this.ranking = this.chartData.map(row => ({
+            name: row[xField],
+            value: row[yField],
+            percent: max ? Math.abs(Number(row[yField]) || 0) / max * 100 : 0,
+        }));
+        this.startAutoScroll();
+    }
+
+    /** The color of a ranking's bars and top places; unset, the stylesheet takes the screen's accent */
+    get rankColor(): string | null {
+        const color = this.report.ui?.['color'];
+        return (Array.isArray(color) ? color[0] : color) || null;
+    }
+
+    /** A ranking row filters the dashboard by its value, as a chart element does */
+    linkRank(value: any): void {
+        if (value !== undefined && value !== null) {
+            this.filterLink.emit({field: this.report.cube[CubeKey.xField] + '', value});
+        }
+    }
+
+    /**
+     * On a data screen, rolls the KPI from the figure it showed (from zero the first time) to the new one.
+     * Elsewhere, and when the viewer asks for reduced motion, it just shows.
+     */
+    private rollKpi(): void {
+        cancelAnimationFrame(this.kpiFrame);
+        this.kpiRoll = null;
+        const raw = this.chartData?.[0]?.[this.report.cube[CubeKey.yField] + ''];
+        const to = Number(raw);
+        if (!this.isScreen || raw === null || raw === undefined || raw === '' || !isFinite(to)) {
+            this.kpiLast = null;
+            return;
+        }
+        const from = this.kpiLast ?? 0;
+        this.kpiLast = to;
+        if (from === to || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        this.kpiRoll = from;
+        const start = performance.now();
+        this.zone.runOutsideAngular(() => {
+            const step = (now: number) => {
+                const progress = (now - start) / KPI_ROLL_MS;
+                this.kpiRoll = progress >= 1 ? null : rollFrame(from, to, progress);
+                this.writeKpiText();
+                if (progress < 1) this.kpiFrame = requestAnimationFrame(step);
+            };
+            this.kpiFrame = requestAnimationFrame(step);
+        });
+    }
+
+    // Writes the text node the template renders {{ kpiText }} into: Angular keeps writing the same node later
+    private writeKpiText(): void {
+        const el = this.kpiValue?.nativeElement;
+        const node = el && Array.from(el.childNodes).find(it => it.nodeType === Node.TEXT_NODE);
+        if (node) node.nodeValue = ' ' + this.kpiText + ' ';
+    }
+
+    /**
+     * Scrolls the rows of a table or a ranking that has report.ui.autoScroll on, at a steady TABLE_SCROLL_SPEED.
+     * It rests a moment at the bottom, jumps back to the top and rests again; it waits while the mouse is over
+     * the table, and a scroll by hand moves where it carries on from.
+     */
+    private startAutoScroll(): void {
+        cancelAnimationFrame(this.scrollFrame);
+        if ((this.report.type !== ReportType.TABLE && this.report.type !== ReportType.RANKING) || !this.report.ui?.['autoScroll']
+            || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+        let last = 0;
+        let pos = -1;
+        let restUntil = performance.now() + TABLE_SCROLL_REST_MS;
+        let atBottom = false;
+        this.zone.runOutsideAngular(() => {
+            const step = (now: number) => {
+                this.scrollFrame = requestAnimationFrame(step);
+                const elapsed = last ? Math.min(now - last, 100) : 0;
+                last = now;
+                const body = this.tableScrollBody();
+                if (!body || this.tableHovered || now < restUntil) return;
+                const max = body.scrollHeight - body.clientHeight;
+                if (max <= 1) return;
+                if (atBottom) {
+                    atBottom = false;
+                    pos = body.scrollTop = 0;
+                    restUntil = now + TABLE_SCROLL_REST_MS;
+                    return;
+                }
+                // the browser rounds scrollTop, so the position is kept here; a larger gap is a scroll by hand
+                if (pos < 0 || Math.abs(body.scrollTop - pos) > 2) pos = body.scrollTop;
+                pos = Math.min(max, pos + TABLE_SCROLL_SPEED * elapsed / 1000);
+                body.scrollTop = pos;
+                if (pos >= max) {
+                    atBottom = true;
+                    restUntil = now + TABLE_SCROLL_REST_MS;
+                }
+            };
+            this.scrollFrame = requestAnimationFrame(step);
+        });
+    }
+
+    // The element that scrolls the rows: a ranking's list; of a table the virtual viewport over 200 rows, the
+    // table body below that
+    private tableScrollBody(): HTMLElement | null {
+        if (this.report.type === ReportType.RANKING) return this.rankingList?.nativeElement || null;
+        const container: HTMLElement = this.tableContainer?.nativeElement;
+        return container?.querySelector('cdk-virtual-scroll-viewport') || container?.querySelector('.ant-table-body');
+    }
+
+    /** How far a measure stands from the comparison period, in percent; null when there is nothing to compare with */
+    trend(field: string): number | null {
+        if (!this.compareRow || !this.chartData?.length) return null;
+        const prev = Number(this.compareRow[field] ?? 0), curr = Number(this.chartData[0][field] ?? 0);
+        return prev ? (curr - prev) / Math.abs(prev) * 100 : 0;
+    }
+
+    /**
+     * The query of the comparison period: the same one with the date range of a filter moved by months. The
+     * range is a filter, or a parameter when the field is one; null when it is not set, so nothing is compared
+     */
+    private compareQuery(query: any, field: string, months: number): any | null {
+        const moved = (range: any) => Array.isArray(range) && range[0] && range[1]
+            ? range.map(it => this.shiftDateByMonths(it, months)) : null;
+        const filter = query.filters.find((f: CubeFilter) => f.field === field && f.operator === CubeOperator.BETWEEN);
+        const range = moved(filter ? filter.value : query.parameter[field]);
+        if (!range) return null;
+        return filter
+            ? {...query, filters: query.filters.map((f: CubeFilter) => f === filter ? {...f, value: range} : f)}
+            : {...query, parameter: {...query.parameter, [field]: range}};
+    }
+
+    // A date of a filter moved by months and written as it came: the filter's own local text (no zone), which the
+    // backend binds as it is, or a Date when it was picked by hand. A Date for a text would be sent in UTC
+    private shiftDateByMonths(date: any, months: number): Date | string {
+        const moved = addMonths(toDate(date), months);
+        return typeof date === 'string' ? localDateTime(moved) : moved;
     }
 
     protected readonly DashboardTheme = DashboardTheme;

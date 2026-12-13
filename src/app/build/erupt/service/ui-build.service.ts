@@ -6,7 +6,7 @@ import {CodeEditorComponent} from "../components/code-editor/code-editor.compone
 import {DataService} from "@shared/service/data.service";
 import {Inject, Injectable, TemplateRef} from "@angular/core";
 import {I18NService} from "@core";
-import {STColumn, STData} from "@delon/abc/st";
+import {STColumn, STData, titleTextWidth} from "@shared/component/st";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {NzImageService} from "ng-zorro-antd/image";
@@ -17,6 +17,9 @@ import {EruptMicroAppComponent} from "@shared/component/micro-app.component";
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
 import {Router} from "@angular/router";
+import {parseTags} from "./data-handler.service";
+import {typeIconHtml} from "../util/sub-row.util";
+import {choiceTagHtml} from "../util/choice-color";
 
 
 @Injectable()
@@ -27,18 +30,9 @@ export class UiBuildService {
     static readonly STATISTIC_KEY = "eruptStatistic";
 
 
-    private static measureCtx: CanvasRenderingContext2D;
-
-    // Measure the real rendered pixel width of a header title. A fixed per-character
-    // estimate is only right for CJK; Latin/Cyrillic glyphs are proportional, which
-    // made columns too wide or narrow enough to wrap in non-Chinese locales.
-    private static measureTitle(title: string): number {
-        if (!UiBuildService.measureCtx) {
-            UiBuildService.measureCtx = document.createElement("canvas").getContext("2d");
-            // .ant-table thead th renders at 14px / font-weight 500
-            UiBuildService.measureCtx.font = `500 14px ${getComputedStyle(document.body).fontFamily}`;
-        }
-        return Math.ceil(UiBuildService.measureCtx.measureText(title).width);
+    // the rendered width of a header title in the language shown (a per-character guess is only right for CJK)
+    static measureTitle(title: string): number {
+        return titleTextWidth(title);
     }
 
     // Derive the table's scroll-x from the actual column widths instead of a
@@ -101,9 +95,6 @@ export class UiBuildService {
         for (let view of views) {
             // measured text + horizontal cell padding (8px x 2 at small size) + slack
             let titleWidth: number = UiBuildService.measureTitle(view.title) + 26;
-            if (titleWidth > 280) {
-                titleWidth = 280;
-            }
             if (view.sortable) {
                 titleWidth += 20;
             }
@@ -149,15 +140,8 @@ export class UiBuildService {
                         let value = item[view.column];
                         if (value) {
                             let result = "<div style='display: flex; flex-wrap: wrap; gap: 5px;'>";
-                            const sep = labelField.eruptFieldJson.edit.tagsType.joinSeparator;
-                            let tags: string[];
-                            if (sep === '[]') {
-                                try { tags = JSON.parse(value); } catch { tags = [value]; }
-                            } else {
-                                tags = value.split(sep);
-                            }
-                            for (let ele of tags) {
-                                result += "<span class='e-tag'>" + ele + "</span>";
+                            for (let ele of parseTags(value, labelField.eruptFieldJson.edit.tagsType.joinSeparator)) {
+                                result += "<span class='e-tag'>" + UiBuildService.escapeHtml(ele) + "</span>";
                             }
                             result += "</div>";
                             return result;
@@ -173,8 +157,7 @@ export class UiBuildService {
                             return "";
                         }
                         const vl = labelField.choiceMap?.get(item[view.column] + "");
-                        return "<span style='color:" + (vl?.color ?? "") + "'>"
-                            + (vl?.label ?? item[view.column]) + "</span>";
+                        return choiceTagHtml(vl?.label ?? String(item[view.column]), vl?.color);
                     };
                     break;
             }
@@ -488,33 +471,25 @@ export class UiBuildService {
                     obj.type = "link";
                     obj.className = ["text-center", "p-mini"];
                     obj.width = titleWidth + 30;
+                    // the pictures of a cell, split the way the field joins them: drawn and previewed alike
+                    const images = (item: any): string[] => (<string>item[view.column] || "")
+                        .split(view.eruptFieldModel.eruptFieldJson.edit.attachmentType?.fileSeparator || "|")
+                        .map(it => it.trim()).filter(Boolean);
                     obj.format = (item: any) => {
-                        if (item[view.column]) {
-                            const attachmentType = view.eruptFieldModel.eruptFieldJson.edit.attachmentType;
-                            let imgs;
-                            if (attachmentType) {
-                                imgs = (<string>item[view.column]).split(attachmentType.fileSeparator);
-                            } else {
-                                imgs = (<string>item[view.column]).split("|");
-                            }
-                            let imgElements = [];
-                            for (let i in imgs) {
-                                imgElements[i] = `<img width="100%" class="e-table-img" src="${DataService.previewAttachment(imgs[i])}" alt="${imgs[i]}"/>`;
-                            }
-                            return `<div style="text-align: center;display:flex;justify-content: center;" title="${view.title}">
-                                        ${imgElements.join(" ")}
-                                    </div>`;
-                        } else {
-                            return '';
-                        }
+                        const imgs = images(item);
+                        if (!imgs.length) return '';
+                        return `<div style="text-align: center;display:flex;justify-content: center;" title="${view.title}">
+                                    ${imgs.map(img => `<img class="e-table-img" src="${DataService.previewAttachment(img)}" alt="${img}"/>`).join(" ")}
+                                </div>`;
                     };
-                    obj.click = (item) => {
-                        if (!item[view.column]) return;
-                        this.imageService.preview(item[view.column].split("|").map(it => {
-                            return {
-                                src: DataService.previewAttachment(it.trim())
-                            }
-                        }))
+                    obj.click = (item, _st, event) => {
+                        const imgs = images(item);
+                        if (!imgs.length) return;
+                        // opens on the picture that was clicked, not on the first of the cell
+                        const img = (event?.target as HTMLElement)?.closest?.("img");
+                        const at = img ? Array.from(img.parentElement.querySelectorAll("img")).indexOf(img) : 0;
+                        this.imageService.preview(imgs.map(it => ({src: DataService.previewAttachment(it)})))
+                            .switchTo(Math.max(at, 0));
                     };
                     break;
                 case ViewType.AVATAR:
@@ -619,7 +594,7 @@ export class UiBuildService {
                     obj.className = ["text-center", "p-sm"];
                     obj.format = (item: any) => {
                         if (item[view.column]) {
-                            return `<img width="100%" alt="${obj.title}" src="${item[view.column]}" title=""/>`;
+                            return `<img class="e-table-img" alt="" src="${item[view.column]}" title=""/>`;
                         } else {
                             return "";
                         }
@@ -686,10 +661,10 @@ export class UiBuildService {
                 case ViewType.TAB_VIEW:
                     obj.type = "link";
                     obj.className = "text-center";
-                    obj.format = (item: any) => {
-                        return `<i class='fa fa-adjust' aria-hidden='true' title=""></i>`;
-                    };
+                    // the list does not read the values: the server flags a row with none (false)
+                    obj.format = (item: any) => item[view.column] === false ? "" : typeIconHtml(edit.type);
                     obj.click = (item) => {
+                        if (item[view.column] === false) return;
                         let ref = this.modal.create({
                             nzDraggable: true,
                             nzWrapClassName: "modal-lg",
@@ -785,6 +760,7 @@ export class UiBuildService {
             }
             if (cellEditRender && UiBuildService.cellEditable(view)) {
                 obj.render = cellEditRender;
+                obj.editable = true;
                 // a render template bypasses format, so the cell has to rebuild the display
                 // itself and needs to know which view type it is standing in for
                 obj[UiBuildService.VIEW_TYPE_KEY] = view.type;
@@ -842,7 +818,8 @@ export class UiBuildService {
     static readonly VIEW_TYPE_KEY = "__eruptViewType";
 
     // key under which a column carries its header group title
-    static readonly GROUP_KEY = "__eruptGroup";
+    // (the name st folds neighbouring columns by)
+    static readonly GROUP_KEY = "group";
 
     // Folds adjacent columns that share a group into one parent column so st renders a
     // two-level header. The flat list stays the source of truth for column settings; the

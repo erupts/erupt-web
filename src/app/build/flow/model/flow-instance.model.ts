@@ -1,4 +1,4 @@
-import {FlowConfig} from "@flow/model/flow.model";
+import {FlowAction, FlowConfig} from "@flow/model/flow.model";
 import {NodeRule} from "@flow/model/node.model";
 
 export enum ApprovalView {
@@ -18,6 +18,23 @@ export enum FlowTurn {
     END = "END"
 }
 
+// What a dry run of a rule reports (POST /flow/simulate): the nodes it would reach, in order
+export interface FlowSimulation {
+    // FINISH: reaches the end; TERMINATED: a node fails; PENDING: stops at a gateway no branch of which matches
+    status: "FINISH" | "TERMINATED" | "PENDING";
+    steps: FlowSimulationStep[];
+}
+
+export interface FlowSimulationStep {
+    id: string;
+    name: string;
+    type: string;
+    turn: FlowTurn;
+    // who the node goes to
+    users: { id: number, name: string }[];
+    message?: string;
+}
+
 export interface FlowInstance {
     id: number;
     no: string;
@@ -26,6 +43,10 @@ export interface FlowInstance {
     erupt: string;
     eruptModelId: string;
     status: InstanceStatus;
+    /** the table operation the instance carries, applied once approved */
+    action?: FlowAction;
+    /** why the table refused the approved change; the instance is then TERMINATED */
+    commitError?: string;
     rule: NodeRule[];
     initiatorUser: User;
     finishTime: string;
@@ -35,6 +56,8 @@ export interface FlowInstance {
     taskId?: number
     taskNodeInfo?: NodeRule
     taskType?: TaskType
+    /** when the task reached me; older servers do not send it */
+    taskCreateTime?: string
     source?: InstanceSource
 }
 

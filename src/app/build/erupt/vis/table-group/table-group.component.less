@@ -125,6 +125,11 @@
     ::ng-deep .ant-table-wrapper {
         margin: 0;
     }
+
+    // the group draws the frame: the page's table rule would draw a second one inside it
+    ::ng-deep st .ant-table .ant-table-container {
+        border: none;
+    }
 }
 
 // ── Grand total ───────────────────────────────────────────────────
@@ -144,6 +149,13 @@
 }
 
 // skeleton shown while a group's table waits for its mount frame
+.tg-more {
+    display: block;
+    padding: 6px 12px;
+    font-size: 12px;
+    border-top: 1px solid var(--ant-border-color-split);
+}
+
 .tg-pending {
     background: repeating-linear-gradient(
         to bottom,
