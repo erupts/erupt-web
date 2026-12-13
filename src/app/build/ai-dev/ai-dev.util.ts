@@ -3,17 +3,17 @@ import {Stage} from './ai-dev.service';
 /** Tone of a stage badge, styled by the page's own palette. */
 export function stageTone(stage: Stage): string {
     switch (stage) {
-        case 'REVIEW':
+        case Stage.REVIEW:
             return 'violet';
-        case 'QUEUED':
-        case 'RUNNING':
-        case 'VERIFYING':
+        case Stage.QUEUED:
+        case Stage.RUNNING:
+        case Stage.VERIFYING:
             return 'amber';
-        case 'ACCEPTANCE':
+        case Stage.ACCEPTANCE:
             return 'blue';
-        case 'DELIVERED':
+        case Stage.DELIVERED:
             return 'green';
-        case 'FAILED':
+        case Stage.FAILED:
             return 'red';
         default:
             return 'gray';
@@ -25,15 +25,15 @@ export type Step = 'define' | 'review' | 'run' | 'deliver';
 
 export function stepOf(stage: Stage): Step {
     switch (stage) {
-        case 'REVIEW':
+        case Stage.REVIEW:
             return 'review';
-        case 'QUEUED':
-        case 'RUNNING':
-        case 'VERIFYING':
-        case 'FAILED':
+        case Stage.QUEUED:
+        case Stage.RUNNING:
+        case Stage.VERIFYING:
+        case Stage.FAILED:
             return 'run';
-        case 'ACCEPTANCE':
-        case 'DELIVERED':
+        case Stage.ACCEPTANCE:
+        case Stage.DELIVERED:
             return 'deliver';
         default:
             return 'define';
@@ -46,11 +46,11 @@ export type StepState = 'done' | 'current' | 'todo' | 'failed';
 
 /** How far a requirement in this stage got with a step. */
 export function stepState(stage: Stage, step: Step): StepState {
-    if (stage === 'DELIVERED') return 'done';
+    if (stage === Stage.DELIVERED) return 'done';
     const at = STEPS.indexOf(stepOf(stage)), i = STEPS.indexOf(step);
     if (i < at) return 'done';
     if (i > at) return 'todo';
-    return stage === 'FAILED' || stage === 'CANCELLED' ? 'failed' : 'current';
+    return stage === Stage.FAILED || stage === Stage.CANCELLED ? 'failed' : 'current';
 }
 
 /** The agent's phases and the progress range each covers, as the prompts ask it to report them. */

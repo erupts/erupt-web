@@ -12,7 +12,7 @@
                 [title]="t('change_priority')"><span class="ad-prio" [ngClass]="'p-' + detail.requirement.priority"><i></i><i></i><i></i></span> {{ t('priority.' + detail.requirement.priority) }} <i class="fa fa-angle-down"></i></nz-tag>
                 <nz-dropdown-menu #prioMenu="nzDropdownMenu">
                     <ul nz-menu>
-                        @for (p of ['HIGH', 'MEDIUM', 'LOW']; track p) {
+                        @for (p of priorities; track p) {
                             <li nz-menu-item [nzSelected]="detail.requirement.priority === p" (click)="setPriority(detail.requirement.id, $any(p))">
                                 <span class="ad-prio" [ngClass]="'p-' + p"><i></i><i></i><i></i></span>&nbsp; {{ t('priority.' + p) }}
                             </li>
@@ -84,7 +84,7 @@
                                 <b>{{ t('step.' + s) }}</b>
                                 <small>{{ stepHint(s) }}</small>
                             </span>
-                            @if (s === 'run' && detail.requirement.stage === 'RUNNING') {
+                            @if (s === 'run' && detail.requirement.stage === Stage.RUNNING) {
                                 <i class="ad-flow-bar" [style.width.%]="detail.requirement.progress || 0"></i>
                             }
                         </a>
@@ -99,13 +99,13 @@
                 <!-- run: the agent session, laid out like AI chat -->
                 <div class="ad-chat">
                     @if (detail.requirement.statusMessage) {
-                        <nz-alert class="ad-chat-alert" [nzType]="detail.requirement.stage === 'FAILED' ? 'error' : 'warning'"
+                        <nz-alert class="ad-chat-alert" [nzType]="detail.requirement.stage === Stage.FAILED ? 'error' : 'warning'"
                                   [nzMessage]="detail.requirement.statusMessage" nzShowIcon></nz-alert>
                     }
                     @if (!session) {
                         <div class="ad-chat-empty">
                             <i class="fa fa-commenting-o"></i>
-                            <p>{{ detail.requirement.stage === 'QUEUED' ? t('queued_hint') : t('no_session') }}</p>
+                            <p>{{ detail.requirement.stage === Stage.QUEUED ? t('queued_hint') : t('no_session') }}</p>
                         </div>
                     } @else {
                         <div class="ad-chat-head">
@@ -204,7 +204,7 @@
                                     }
                                 }
                             }
-                            @if (session.status === 'RUNNING') {
+                            @if (session.status === SessionStatus.RUNNING) {
                                 <div class="bubble-wrap is-model is-sub">
                                     <div class="bubble-content"><span class="ad-status working"><i class="fa fa-spinner fa-spin"></i>{{ t('working') }}</span></div>
                                 </div>
@@ -225,7 +225,7 @@
             } @else {
                 <div class="ad-body">
                     @if (detail.requirement.statusMessage) {
-                        <nz-alert class="ad-gap" [nzType]="detail.requirement.stage === 'FAILED' ? 'error' : 'warning'"
+                        <nz-alert class="ad-gap" [nzType]="detail.requirement.stage === Stage.FAILED ? 'error' : 'warning'"
                                   [nzMessage]="detail.requirement.statusMessage" nzShowIcon></nz-alert>
                     }
 
@@ -237,7 +237,7 @@
                         @if (stepState('review') === 'done') {
                             <nz-alert class="ad-gap" nzType="success"
                                       [nzMessage]="(detail.requirement.reviewer || '') + ' ' + t('approved')" nzShowIcon></nz-alert>
-                        } @else if (detail.requirement.stage === 'REVIEW') {
+                        } @else if (detail.requirement.stage === Stage.REVIEW) {
                             <nz-alert class="ad-gap" nzType="warning" [nzMessage]="t('waiting_review')"
                                       [nzDescription]="detail.canApprove ? t('review_hint') : t('review_wait_hint')" nzShowIcon></nz-alert>
                         } @else {
@@ -249,7 +249,7 @@
                         <nz-card [nzBordered]="false" [nzTitle]="t('review.history')">
                             <nz-timeline class="ad-reviews">
                                 @for (rv of detail.reviews; track $index) {
-                                    <nz-timeline-item [nzColor]="rv.decision === 'APPROVED' ? 'green' : 'red'">
+                                    <nz-timeline-item [nzColor]="rv.decision === ReviewDecision.APPROVED ? 'green' : 'red'">
                                         <div class="rv-head">
                                             <b>{{ t('review.' + rv.decision) }}</b>
                                             <span class="ad-muted">{{ rv.reviewer || '' }} · {{ rv.reviewedAt | date: 'yyyy-MM-dd HH:mm' }}</span>
@@ -339,7 +339,7 @@
                             <nz-alert class="ad-gap" [nzType]="detail.requirement.verdict.startsWith('PASS') ? 'success' : 'error'"
                                       [nzMessage]="t('verdict') + (detail.qaAgent ? ' · ' + detail.qaAgent : '')" [nzDescription]="detail.requirement.verdict" nzShowIcon></nz-alert>
                         }
-                        @if (detail.requirement.stage === 'ACCEPTANCE') {
+                        @if (detail.requirement.stage === Stage.ACCEPTANCE) {
                             <nz-alert nzType="info" nzShowIcon [nzMessage]="t('next_title')" [nzDescription]="nextHint"></nz-alert>
                             <ng-template #nextHint>
                                 {{ detail.canReview ? t('next_hint') : t('review_wait_hint') }}
@@ -461,9 +461,9 @@
                                         <tr>
                                             <td>{{ d.repoAlias }}</td>
                                             <td class="ad-mono">{{ d.branch }}</td>
-                                            <td><nz-tag [nzColor]="d.status === 'PUSHED' ? 'success' : d.status === 'SKIPPED' ? 'default' : 'error'">{{ t('delivery.' + d.status) }}</nz-tag></td>
+                                            <td><nz-tag [nzColor]="d.status === DeliveryStatus.PUSHED ? 'success' : d.status === DeliveryStatus.SKIPPED ? 'default' : 'error'">{{ t('delivery.' + d.status) }}</nz-tag></td>
                                             <td class="ad-mono">{{ d.commitSha | slice: 0: 8 }}</td>
-                                            <td class="ad-muted">{{ d.status === 'PUSHED' ? '' : d.message }}</td>
+                                            <td class="ad-muted">{{ d.status === DeliveryStatus.PUSHED ? '' : d.message }}</td>
                                             <td class="ad-muted">{{ d.deliveredAt | date: 'MM-dd HH:mm' }}</td>
                                         </tr>
                                     }
@@ -480,7 +480,7 @@
                 <div class="ad-side-title">{{ t('progress') }}</div>
                 <div class="ad-progress-num"><b>{{ detail.requirement.progress || 0 }}%</b><span class="ad-muted">{{ currentPhase() }}</span></div>
                 <nz-progress [nzPercent]="detail.requirement.progress || 0" [nzShowInfo]="false" nzSize="small"
-                             [nzStatus]="['RUNNING', 'VERIFYING'].includes(detail.requirement.stage) ? 'active' : detail.requirement.stage === 'FAILED' ? 'exception' : 'normal'"></nz-progress>
+                             [nzStatus]="[Stage.RUNNING, Stage.VERIFYING].includes(detail.requirement.stage) ? 'active' : detail.requirement.stage === Stage.FAILED ? 'exception' : 'normal'"></nz-progress>
                 <div class="ad-phases">
                     @for (p of phases; track p.key) {
                         <div class="ad-phase" [ngClass]="'ph-' + phaseState(p)">
