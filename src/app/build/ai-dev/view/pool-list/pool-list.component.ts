@@ -256,7 +256,7 @@ export class PoolListComponent implements OnInit, OnDestroy {
         return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
     }
 
-    setPriority(id: number, priority: string): void {
+    setPriority(id: number, priority: Priority): void {
         this.data.execOperatorFun(AiDevService.erupt, 'priority', [id], {priority}).subscribe(res => {
             if (this.ok(res)) this.load();
         });

@@ -516,7 +516,7 @@ export class PoolDetailComponent implements OnInit, OnDestroy {
         return this.stepState(step) !== 'todo' || this.detail!.deliveries.length > 0;
     }
 
-    setPriority(id: number, priority: string): void {
+    setPriority(id: number, priority: Priority): void {
         this.data.execOperatorFun(AiDevService.erupt, 'priority', [id], {priority}).subscribe(res => {
             if (this.ok(res)) this.load(false);
         });
