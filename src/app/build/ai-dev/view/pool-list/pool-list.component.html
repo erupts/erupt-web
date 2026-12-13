@@ -145,7 +145,7 @@
                                     <nz-dropdown-menu #prioMenu="nzDropdownMenu">
                                         <ul nz-menu>
                                             @for (p of priorities; track p) {
-                                                <li nz-menu-item [nzSelected]="r.priority === p" (click)="setPriority(r.id, $any(p))">{{ t('priority.' + p) }}</li>
+                                                <li nz-menu-item [nzSelected]="r.priority === p" (click)="setPriority(r.id, p)">{{ t('priority.' + p) }}</li>
                                             }
                                         </ul>
                                     </nz-dropdown-menu>
