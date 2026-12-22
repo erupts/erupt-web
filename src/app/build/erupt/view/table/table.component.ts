@@ -372,7 +372,8 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // offered where records may be edited and the page is not a sheet already, nor a matrix, whose cells are the editing
     get batchable(): boolean {
-        return !this.sheet && !this._reference && !!this.eruptBuildModel.power.edit && this.view?.type !== VisType.SHEET && !this.matrix;
+        const power = this.eruptBuildModel.power;
+        return !this.sheet && !this._reference && !!power.edit && !!power.sheetEdit && this.view?.type !== VisType.SHEET && !this.matrix;
     }
 
     // a matrix adds and edits its records in its cells: the toolbar offers neither beside it

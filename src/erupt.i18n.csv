@@ -1548,6 +1548,7 @@ table.batch_edit.field,请选择要修改的字段,請選擇要修改的欄位,S
 table.batch_edit.select,选中的数据均不可修改,選中的資料均不可修改,None of the selected rows may be edited,Aucune des lignes sélectionnées n'est modifiable,選択した行はいずれも編集できません,선택한 행은 모두 편집할 수 없습니다,Ни одна из выбранных строк не может быть изменена,Ninguna de las filas seleccionadas puede editarse,Keine der ausgewählten Zeilen ist bearbeitbar,Nenhuma das linhas selecionadas pode ser editada,Tidak ada baris terpilih yang dapat diedit,لا يمكن تعديل أي من الصفوف المحددة
 table.batch_edit.success,已更新 {} 条数据,已更新 {} 條資料,{} rows updated,{} lignes mises à jour,{} 件を更新しました,{}개 행이 업데이트되었습니다,Обновлено строк: {},{} filas actualizadas,{} Zeilen aktualisiert,{} linhas atualizadas,{} baris diperbarui,تم تحديث {} صفًا
 designer.power_batch_edit,批量修改,批次修改,Batch edit,Modification groupée,一括編集,일괄 편집,Массовое изменение,Edición masiva,Stapelbearbeitung,Edição em lote,Edit massal,تعديل جماعي
+designer.power_sheet_edit,表格编辑,表格編輯,Edit as sheet,Modifier en grille,シートで編集,시트로 편집,Редактировать таблицей,Editar como hoja,Als Tabelle bearbeiten,Editar como planilha,Edit sebagai lembar,تحرير كجدول
 aidev.pool,需求池,需求池,Requirement pool,Réservoir d'exigences,要件プール,요구사항 풀,Пул требований,Bolsa de requisitos,Anforderungspool,Conjunto de requisitos,Kumpulan kebutuhan,مجموعة المتطلبات
 aidev.project,项目,專案,Project,Projet,プロジェクト,프로젝트,Проект,Proyecto,Projekt,Projeto,Proyek,المشروع
 aidev.new,新建需求,新建需求,New requirement,Nouvelle exigence,新しい要件,새 요구사항,Новое требование,Nuevo requisito,Neue Anforderung,Novo requisito,Kebutuhan baru,متطلب جديد
