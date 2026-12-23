@@ -102,6 +102,7 @@ export interface DesignerPower {
     print?: boolean;
     cellEdit?: boolean;
     batchEdit?: boolean;
+    sheetEdit?: boolean;
 }
 
 export interface DesignerField {
