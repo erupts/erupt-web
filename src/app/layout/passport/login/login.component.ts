@@ -195,6 +195,12 @@ export class UserLoginComponent implements OnDestroy, OnInit, AfterViewInit {
     }
 
     submit() {
+        // Enter in the account field moves on to the password while there is none; once the browser's
+        // autofill has put one there, the same key signs in
+        if (!this.password.value && document.activeElement === this.userInput?.nativeElement) {
+            this.focusPwd();
+            return;
+        }
         this.error = "";
         if (this.consentMissing()) return;
         if (this.mfaTicket) {
