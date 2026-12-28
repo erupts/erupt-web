@@ -4,7 +4,7 @@ import {_HttpClient} from "@delon/theme";
 import {RestPath} from "../../erupt/model/erupt.enum";
 import {EruptBuildModel} from "../../erupt/model/erupt-build.model";
 import {KV} from "../../erupt/model/util.model";
-import {DesignerForm, ExtendDesign} from "../model/designer.model";
+import {DesignerForm, ExtendDesign, ExtendImpact} from "../model/designer.model";
 
 export interface R<T> {
     success: boolean;
@@ -57,6 +57,11 @@ export class DesignerService {
     // Extend mode: a code model's annotated fields and its added fields as a design
     extendDesign(erupt: string): Observable<R<ExtendDesign>> {
         return this._http.get<R<ExtendDesign>>(this.extendPath + "/" + erupt, null, {observe: "body"});
+    }
+
+    // Extend mode: what publishing the design would do to the table, asked before it is done
+    extendImpact(erupt: string, form: DesignerForm): Observable<R<ExtendImpact>> {
+        return this._http.post<R<ExtendImpact>>(this.extendPath + "/" + erupt + "/impact", this.pruneKey(form), null, {observe: "body"});
     }
 
     // Extend mode: add the new fields' columns and register the added fields, no restart

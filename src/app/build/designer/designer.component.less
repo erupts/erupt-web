@@ -692,6 +692,10 @@
         }
 
         .props-field-name {
+            &:empty {
+                display: none;
+            }
+
             margin-left: auto;
             max-width: 110px;
             padding: 1px 8px;
@@ -862,6 +866,125 @@
 
     .cdk-drag-placeholder {
         opacity: .4;
+    }
+
+    // the publish confirm of extend mode: what it does to the table
+    .impact {
+        @risk: var(--impact-risk, @primary);
+        font-size: 13px;
+
+        code {
+            margin: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+
+        .impact-risk {
+            display: flex;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            background: color-mix(in srgb, @risk 8%, transparent);
+            border-left: 3px solid @risk;
+
+            &[data-risk="NONE"] {
+                --impact-risk: #52c41a;
+            }
+
+            &[data-risk="MEDIUM"] {
+                --impact-risk: #faad14;
+            }
+
+            &[data-risk="HIGH"] {
+                --impact-risk: #ff4d4f;
+            }
+
+            > .anticon {
+                align-self: flex-start;
+                margin-top: 3px;
+                font-size: 16px;
+                color: @risk;
+            }
+        }
+
+        .impact-risk-title {
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .impact-risk-desc, .impact-muted, .impact-type {
+            color: @muted;
+        }
+
+        .impact-risk-desc {
+            margin-top: 2px;
+            line-height: 1.6;
+        }
+
+        .impact-store {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .impact-rows {
+            margin-left: auto;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .impact-group {
+            margin: 16px 0 6px;
+            font-weight: 500;
+        }
+
+        .impact-count {
+            margin-left: 6px;
+            padding: 0 6px;
+            border-radius: 8px;
+            background: @tint-strong;
+            color: @primary;
+            font-size: 12px;
+        }
+
+        .impact-changes {
+            max-height: 240px;
+            overflow-y: auto;
+            border: 1px solid @line;
+            border-radius: 6px;
+        }
+
+        .impact-change {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+
+            & + .impact-change {
+                border-top: 1px solid @line;
+            }
+
+            > .anticon {
+                color: @muted;
+            }
+
+            > .impact-add {
+                color: #52c41a;
+            }
+
+            .impact-title {
+                flex: 1;
+                min-width: 0;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap;
+            }
+
+            .impact-type {
+                width: 84px;
+                text-align: right;
+                font-size: 12px;
+            }
+        }
     }
 
     .designer-code {

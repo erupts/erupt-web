@@ -1,5 +1,6 @@
 import {NgModule} from '@angular/core';
 import {CommonModule} from "@angular/common";
+import {NzAutocompleteModule} from "ng-zorro-antd/auto-complete";
 import {NzBadgeModule} from "ng-zorro-antd/badge";
 import {NzCodeEditorModule} from "ng-zorro-antd/code-editor";
 import {NzIconService} from "ng-zorro-antd/icon";
@@ -55,6 +56,7 @@ import {DesignerService} from "./service/designer.service";
         EruptModule,
         NzRateModule,
         NzBadgeModule,
+        NzAutocompleteModule,
         NzCodeEditorModule,
         DesignerRoutingModule
     ]
