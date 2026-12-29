@@ -34,6 +34,7 @@ html.brutalist-theme {
      * crisp while the shadows read as printed ink. */
     --raft-line: #000000;         /* every border                            */
     --raft-ink: #141111;          /* shadows, headings, primary text         */
+    --raft-on-candy: #141111;     /* text and icons on a candy fill: candy stays bright in dark, so this does not flip */
     --raft-paper: #FFFFFF;        /* content canvas, cards, floating panels  */
     --raft-card: #FCFCFA;         /* card fill, a hair off the canvas        */
     --raft-cream: #FFFAEF;        /* table headers, hovers, wells, affix     */
@@ -181,6 +182,7 @@ html.brutalist-theme {
     }
     .ant-btn:not([disabled]):active {
         background: var(--raft-accent);
+        color: var(--raft-on-candy);
     }
     /* Disabled — solid, never translucent. `opacity` faded the frame, the
      * fill and the label at once, which in a language where the 2px ink
@@ -205,30 +207,38 @@ html.brutalist-theme {
     }
     /* A candy-filled button already wears the accent, so it answers by
      * deepening its own fill rather than washing toward it. */
-    .ant-btn-primary:not([disabled]):hover,
+    .ant-btn-primary:where(:not(.ant-btn-background-ghost)):not([disabled]):hover,
     .ant-btn-dangerous:not([disabled]):hover {
-        background: color-mix(in srgb, var(--raft-ink) 12%, var(--raft-accent));
+        background: color-mix(in srgb, var(--raft-on-candy) 12%, var(--raft-accent));
+        color: var(--raft-on-candy);
     }
     .ant-btn-dangerous:not([disabled]):hover {
-        background: color-mix(in srgb, var(--raft-ink) 12%, var(--raft-orange));
+        background: color-mix(in srgb, var(--raft-on-candy) 12%, var(--raft-orange));
     }
-    .ant-btn-primary:not([disabled]):active,
+    .ant-btn-primary:where(:not(.ant-btn-background-ghost)):not([disabled]):active,
     .ant-btn-dangerous:not([disabled]):active {
-        background: color-mix(in srgb, var(--raft-ink) 22%, var(--raft-accent));
+        background: color-mix(in srgb, var(--raft-on-candy) 22%, var(--raft-accent));
+        color: var(--raft-on-candy);
     }
     .ant-btn-dangerous:not([disabled]):active {
-        background: color-mix(in srgb, var(--raft-ink) 22%, var(--raft-orange));
+        background: color-mix(in srgb, var(--raft-on-candy) 22%, var(--raft-orange));
     }
-    /* Primary CTA — accent block, ink text */
-    .ant-btn-primary {
+    /* Primary CTA — accent block, ink text. An outlined one stays a framed block: filled,
+     * dark and compact would paint its label the color of its fill */
+    .ant-btn-primary:where(:not(.ant-btn-background-ghost)) {
         background: var(--raft-accent);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         border-color: var(--raft-line);
+    }
+    /* dark and compact re-anchor a filled primary's border to the brand color (tokens.less),
+     * which here is its own fill: the frame stays the line */
+    .ant-btn-primary:not([disabled]):where(:not(.ant-btn-background-ghost)) {
+        &, &:hover, &:focus, &:active { border-color: var(--raft-line); }
     }
     /* Danger — orange block */
     .ant-btn-dangerous {
         background: var(--raft-orange);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         border-color: var(--raft-line);
     }
     /* Link / text buttons stay flat */
@@ -239,10 +249,19 @@ html.brutalist-theme {
         font-weight: 700;
     }
     .ant-btn-link:not([disabled]):hover,
-    .ant-btn-text:not([disabled]):hover {
+    .ant-btn-text:not([disabled]):hover,
+    .ant-btn-link:not([disabled]):active,
+    .ant-btn-text:not([disabled]):active {
         transform: none;
         box-shadow: none;
         background: var(--raft-cream);
+    }
+    /* No candy fill of their own, dangerous or not, so the label keeps the page ink in every state */
+    .ant-btn-link.ant-btn-dangerous:not([disabled]),
+    .ant-btn-text.ant-btn-dangerous:not([disabled]),
+    .ant-btn-link:not([disabled]):active,
+    .ant-btn-text:not([disabled]):active {
+        color: var(--raft-ink);
     }
 
     /* -------------------------------------------------------------- *
@@ -330,7 +349,7 @@ html.brutalist-theme {
     .ant-input-number-handler-up-inner,
     .ant-input-number-handler-down-inner { color: var(--raft-ink); }
     .ant-input-number-handler:hover .ant-input-number-handler-up-inner,
-    .ant-input-number-handler:hover .ant-input-number-handler-down-inner { color: var(--raft-ink); }
+    .ant-input-number-handler:hover .ant-input-number-handler-down-inner { color: var(--raft-on-candy); }
     .ant-input-number-handler:hover { background: var(--raft-accent); }
 
     .ant-input::placeholder,
@@ -399,10 +418,10 @@ html.brutalist-theme {
     }
     .ant-select-item-option-selected:not(.ant-select-item-option-disabled) {
         background: var(--raft-accent);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         font-weight: 700;
     }
-    .ant-select-item-option-active:not(.ant-select-item-option-disabled) {
+    .ant-select-item-option-active:not(.ant-select-item-option-disabled, .ant-select-item-option-selected) {
         background: var(--raft-cream);
     }
 
@@ -418,7 +437,7 @@ html.brutalist-theme {
         background: var(--raft-accent);
         border-color: var(--raft-line);
     }
-    .ant-checkbox-checked .ant-checkbox-inner::after { border-color: var(--raft-ink); }
+    .ant-checkbox-checked .ant-checkbox-inner::after { border-color: var(--raft-on-candy); }
     .ant-checkbox-checked::after { border: none; }
     .ant-radio-checked .ant-radio-inner { border-color: var(--raft-line); }
     .ant-radio-checked .ant-radio-inner::after { background: var(--raft-accent); }
@@ -438,6 +457,8 @@ html.brutalist-theme {
         box-shadow: none;
     }
     .ant-switch-inner { color: var(--raft-ink); font-weight: 700; }
+    .ant-switch-checked .ant-switch-handle::before { background: var(--raft-on-candy); }
+    .ant-switch-checked .ant-switch-inner { color: var(--raft-on-candy); }
 
     /* -------------------------------------------------------------- *
      * Tables — flat rows inside one framed block, cream mono header
@@ -527,7 +548,7 @@ html.brutalist-theme {
     .ant-menu-item-selected,
     .ant-menu-light .ant-menu-item-selected {
         background: var(--raft-accent) !important;
-        color: var(--raft-ink) !important;
+        color: var(--raft-on-candy) !important;
         font-weight: 700;
     }
     .ant-menu-item-selected::after,
@@ -559,12 +580,12 @@ html.brutalist-theme {
         font-family: var(--raft-mono);
         text-transform: uppercase;
     }
-    .ant-tag-blue, .ant-tag-cyan, .ant-tag-geekblue { background: var(--raft-cyan); color: var(--raft-ink); }
-    .ant-tag-pink, .ant-tag-magenta { background: var(--raft-pink); color: var(--raft-ink); }
-    .ant-tag-green, .ant-tag-success, .ant-tag-lime { background: var(--raft-green); color: var(--raft-ink); }
-    .ant-tag-red, .ant-tag-volcano, .ant-tag-error { background: var(--raft-orange); color: var(--raft-ink); }
-    .ant-tag-purple { background: var(--raft-purple); color: var(--raft-ink); }
-    .ant-tag-gold, .ant-tag-warning, .ant-tag-orange { background: var(--raft-yellow); color: var(--raft-ink); }
+    .ant-tag-blue, .ant-tag-cyan, .ant-tag-geekblue { background: var(--raft-cyan); color: var(--raft-on-candy); }
+    .ant-tag-pink, .ant-tag-magenta { background: var(--raft-pink); color: var(--raft-on-candy); }
+    .ant-tag-green, .ant-tag-success, .ant-tag-lime { background: var(--raft-green); color: var(--raft-on-candy); }
+    .ant-tag-red, .ant-tag-volcano, .ant-tag-error { background: var(--raft-orange); color: var(--raft-on-candy); }
+    .ant-tag-purple { background: var(--raft-purple); color: var(--raft-on-candy); }
+    .ant-tag-gold, .ant-tag-warning, .ant-tag-orange { background: var(--raft-yellow); color: var(--raft-on-candy); }
 
     /* -------------------------------------------------------------- *
      * Pagination — flat framed cells, accent block for the current page
@@ -578,7 +599,7 @@ html.brutalist-theme {
         font-weight: 700;
         transition: background-color .1s ease;
     }
-    .ant-pagination-item:hover,
+    .ant-pagination-item:not(.ant-pagination-item-active):hover,
     .ant-pagination-prev:hover .ant-pagination-item-link,
     .ant-pagination-next:hover .ant-pagination-item-link {
         background: var(--raft-cream);
@@ -587,7 +608,7 @@ html.brutalist-theme {
         background: var(--raft-accent);
         border-color: var(--raft-line);
     }
-    .ant-pagination-item-active a { color: var(--raft-ink) !important; font-weight: 700; }
+    .ant-pagination-item-active a { color: var(--raft-on-candy) !important; font-weight: 700; }
 
     /* -------------------------------------------------------------- *
      * Tooltip / Alert / Message / Notification
@@ -623,7 +644,7 @@ html.brutalist-theme {
         border: 2px solid var(--raft-line);
         border-radius: 0;
         background: var(--raft-accent);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         font-weight: 700;
         box-shadow: none;
     }
@@ -655,7 +676,7 @@ html.brutalist-theme {
     }
     .ant-segmented-item-selected {
         background: var(--raft-yellow);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         border-radius: 0;
         box-shadow: none;
         font-weight: 700;
@@ -686,6 +707,8 @@ html.brutalist-theme {
      * pastels chosen to sit under ink, so an accent-colored label would be
      * illegible. Links stay ink and gain an accent underline on hover. */
     a { color: var(--raft-ink); }
+    /* The edge tabs (AI, feedback) are accent blocks */
+    .erupt-edge-tab, .erupt-edge-tab:hover { color: var(--raft-on-candy); }
     a:hover {
         color: var(--raft-ink);
         text-decoration: underline;
@@ -701,7 +724,7 @@ html.brutalist-theme {
         color: var(--raft-ink);
         font-family: var(--raft-mono);
     }
-    mark { background: var(--raft-yellow); color: var(--raft-ink); }
+    mark { background: var(--raft-yellow); color: var(--raft-on-candy); }
 
     /* --- Form — bold labels, orange error state ----------------------- */
     .ant-form-item-label > label { font-weight: 700; color: var(--raft-ink); }
@@ -735,7 +758,7 @@ html.brutalist-theme {
     .ant-radio-button-wrapper:not(:first-child)::before { background: var(--raft-line); }
     .ant-radio-button-wrapper-checked:not(.ant-radio-button-wrapper-disabled) {
         background: var(--raft-yellow) !important;
-        color: var(--raft-ink) !important;
+        color: var(--raft-on-candy) !important;
         border-color: var(--raft-line) !important;
         box-shadow: none;
     }
@@ -762,7 +785,7 @@ html.brutalist-theme {
         background: var(--raft-accent) !important;
         // !important — a scoped tree component (.layout-tree-body[_ngcontent]) sets the
         // selected text to the primary color, which now equals the accent bg.
-        color: var(--raft-ink) !important;
+        color: var(--raft-on-candy) !important;
         font-weight: 700;
     }
     .ant-tree-checkbox-inner, .ant-select-tree-checkbox-inner { border: 2px solid var(--raft-line); }
@@ -771,14 +794,14 @@ html.brutalist-theme {
         background: var(--raft-accent);
         border-color: var(--raft-line);
     }
-    .ant-tree-checkbox-checked .ant-tree-checkbox-inner::after { border-color: var(--raft-ink); }
+    .ant-tree-checkbox-checked .ant-tree-checkbox-inner::after { border-color: var(--raft-on-candy); }
 
     /* --- DatePicker / TimePicker panel -------------------------------- */
     .ant-picker-header { border-bottom: 2px solid var(--raft-line); }
     .ant-picker-header button { color: var(--raft-ink); font-weight: 700; }
     .ant-picker-content th { color: var(--raft-text-2); font-family: var(--raft-mono); }
     .ant-picker-cell-in-view .ant-picker-cell-inner { color: var(--raft-ink); }
-    .ant-picker-cell .ant-picker-cell-inner:hover { background: var(--raft-cream) !important; }
+    .ant-picker-cell:not(.ant-picker-cell-selected, .ant-picker-cell-range-start, .ant-picker-cell-range-end) .ant-picker-cell-inner:hover { background: var(--raft-cream) !important; }
     .ant-picker-cell-today .ant-picker-cell-inner::before {
         border: 1.5px solid var(--raft-line) !important;
         border-radius: 0;
@@ -787,7 +810,7 @@ html.brutalist-theme {
     .ant-picker-cell-range-start .ant-picker-cell-inner,
     .ant-picker-cell-range-end .ant-picker-cell-inner {
         background: var(--raft-accent) !important;
-        color: var(--raft-ink) !important;
+        color: var(--raft-on-candy) !important;
         font-weight: 700;
     }
     .ant-picker-cell-in-range::before,
@@ -795,7 +818,7 @@ html.brutalist-theme {
     .ant-picker-footer { border-top: 2px solid var(--raft-line); }
     .ant-picker-time-panel-cell-selected .ant-picker-time-panel-cell-inner {
         background: var(--raft-accent) !important;
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         font-weight: 700;
     }
 
@@ -807,6 +830,8 @@ html.brutalist-theme {
     .ant-steps-item-icon > .ant-steps-icon { color: var(--raft-ink); font-weight: 700; }
     .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-icon { background: var(--raft-accent) !important; }
     .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-icon { background: var(--raft-green) !important; }
+    .ant-steps-item-process > .ant-steps-item-container > .ant-steps-item-icon > .ant-steps-icon,
+    .ant-steps-item-finish > .ant-steps-item-container > .ant-steps-item-icon > .ant-steps-icon { color: var(--raft-on-candy); }
     .ant-steps-item-tail::after { background: var(--raft-line) !important; }
     .ant-steps-item-title { font-weight: 700; color: var(--raft-ink); }
 
@@ -896,11 +921,11 @@ html.brutalist-theme {
     .ant-popover-message-title, .ant-popconfirm-message-title { color: var(--raft-ink); }
 
     /* --- Dropdown items ----------------------------------------------- */
-    .ant-dropdown-menu-item:hover,
+    .ant-dropdown-menu-item:not(.ant-dropdown-menu-item-selected):hover,
     .ant-dropdown-menu-submenu-title:hover { background: var(--raft-cream); }
     .ant-dropdown-menu-item-selected {
         background: var(--raft-accent);
-        color: var(--raft-ink);
+        color: var(--raft-on-candy);
         font-weight: 700;
     }
     .ant-dropdown-menu-item-divider { background: var(--raft-hairline); }
@@ -943,6 +968,7 @@ html.brutalist-theme {
         background: var(--raft-yellow);
         border-bottom-color: var(--raft-yellow) !important;
     }
+    .ant-tabs-card:not(.reuse-tab .ant-tabs) > .ant-tabs-nav .ant-tabs-tab-active .ant-tabs-tab-btn { color: var(--raft-on-candy); }
 
     /* --- Multi-tab bar (.reuse-tab) ------------------------------------ *
      * Keeps the pill shape from erupt.component.less but not its brand
@@ -1320,17 +1346,27 @@ html.brutalist-theme {
             background: var(--raft-accent);
             border-color: var(--raft-line);
             box-shadow: var(--raft-sh-press);
-            color: var(--raft-ink);
+            color: var(--raft-on-candy);
             font-weight: 700;
 
-            .sidebar-nav__item-icon { color: var(--raft-ink); }
+            .sidebar-nav__item-icon { color: var(--raft-on-candy); }
 
             /* stay flat on hover — no tint-lightening */
             &:hover {
                 background: var(--raft-accent);
-                color: var(--raft-ink);
+                color: var(--raft-on-candy);
             }
         }
+    }
+
+    /* Pin — the base rule paints it in the brand color, which here is the fill of the selected row */
+    .alain-default__aside .sidebar-nav__pin {
+        color: var(--raft-text-3);
+
+        &:hover, &--active { color: var(--raft-ink); }
+    }
+    .sidebar-nav__selected > .sidebar-nav__item-link[href] .sidebar-nav__pin {
+        &, &:hover { color: var(--raft-on-candy); }
     }
 
     /* An open category keeps its label ink-dark so the trail to the current
@@ -1442,4 +1478,15 @@ html.brutalist-theme {
 /* Reduced motion — buttons no longer move, but the fill still crossfades */
 @media (prefers-reduced-motion: reduce) {
     html.brutalist-theme .ant-btn { transition: none; }
+}
+
+/* Dark, on the band — the rails wear the header's candy band while ink flips to
+ * cream, so what sits straight on the band takes the candy ink. The selected
+ * tile is a paper block and keeps the flipped ink. */
+html.brutalist-theme.dark {
+    .dual-menu__rail-item:not(.dual-menu__rail-item--active),
+    .alain-default__collapsed .fold__btn,
+    .alain-default__collapsed .sidebar-nav__item-link:not(.sidebar-nav__selected > [href]) {
+        &, .sidebar-nav__item-icon { color: var(--raft-on-candy); }
+    }
 }
