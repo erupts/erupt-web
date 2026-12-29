@@ -182,7 +182,7 @@
                                     <span class="required">*</span>
                                 }
                                 <span class="field-title">{{ field.edit.title }}</span>
-                                <span class="field-name">{{ field.fieldName }}</span>
+                                <span class="field-name">{{ extendErupt && !publishedNames.has(field.fieldName) ? field.column : field.fieldName }}</span>
                                 @if (extendErupt && !publishedNames.has(field.fieldName)) {
                                     <nz-tag nzColor="orange" class="field-unpublished">{{ 'designer.extend.unpublished' | translate }}</nz-tag>
                                 } @else if (field.disabled) {
@@ -343,7 +343,7 @@
                 @if (selected) {
                     <span class="props-type-icon" nz-icon [nzType]="mockIcon(selected.edit.type)"></span>
                     <span class="props-type">{{ typeLabel(selected.edit.type) | translate }}</span>
-                    <span class="props-field-name">{{ selected.fieldName }}</span>
+                    <span class="props-field-name">{{ extendErupt && !publishedNames.has(selected.fieldName) ? selected.column : selected.fieldName }}</span>
                 } @else {
                     {{ 'designer.tab.field' | translate }}
                 }
@@ -359,9 +359,21 @@
                         <div class="prop-item">
                             <label><span style="color:#ff4d4f">*</span> {{ 'designer.field_name' | translate }}</label>
                             @if (extendErupt) {
-                                <!-- an added field's name is its column, which the server gives and never changes -->
-                                <input nz-input [value]="publishedNames.has(selected.fieldName) ? selected.fieldName : ('designer.extend.column_pending' | translate)" readonly/>
-                                <div class="prop-hint">{{ 'designer.extend.column_hint' | translate }}</div>
+                                <!-- an added field's name is its column, which never changes once published: a new field
+                                     names it (a column the table already has, or a new one) or leaves it to the server -->
+                                @if (publishedNames.has(selected.fieldName)) {
+                                    <input nz-input [value]="selected.fieldName" readonly/>
+                                    <div class="prop-hint">{{ 'designer.extend.column_hint' | translate }}</div>
+                                } @else {
+                                    <input nz-input [(ngModel)]="selected.column" (ngModelChange)="saveDraft()" maxlength="63"
+                                           [nzAutocomplete]="columnAuto" [placeholder]="'designer.extend.column_pending' | translate"/>
+                                    <nz-autocomplete #columnAuto>
+                                        @for (column of bindableColumns(selected); track column.name) {
+                                            <nz-auto-option [nzValue]="column.name" [nzLabel]="column.name">{{ column.name }} ({{ column.type }})</nz-auto-option>
+                                        }
+                                    </nz-autocomplete>
+                                    <div class="prop-hint">{{ 'designer.extend.column_bind_hint' | translate }}</div>
+                                }
                                 <div class="prop-item prop-enabled">
                                     <label>{{ 'designer.extend.enabled' | translate }}</label>
                                     <nz-switch nzSize="small" [ngModel]="!selected.disabled"
@@ -935,6 +947,12 @@
                                (ngModelChange)="saveDraft()"></nz-switch>
                 </div>
                 <div class="prop-switch">
+                    <label>{{ 'designer.power_sheet_edit' | translate }}</label>
+                    <nz-switch nzSize="small" [(ngModel)]="form.erupt.power!.sheetEdit"
+                               [nzDisabled]="!form.erupt.power!.edit"
+                               (ngModelChange)="saveDraft()"></nz-switch>
+                </div>
+                <div class="prop-switch">
                     <label>{{ 'designer.power_delete' | translate }}</label>
                     <nz-switch nzSize="small" [(ngModel)]="form.erupt.power!.delete"
                                (ngModelChange)="saveDraft()"></nz-switch>
@@ -1162,6 +1180,44 @@
         }
     </ng-container>
 </nz-drawer>
+
+<!-- Extend mode: what a publish does to the table, shown before it is done (publishExtend) -->
+<ng-template #impactTpl>
+    @if (impact; as it) {
+        <div class="impact">
+            <div class="impact-risk" [attr.data-risk]="it.risk">
+                <span nz-icon nzTheme="fill" [nzType]="it.risk === 'HIGH' ? 'close-circle' : it.risk === 'MEDIUM' ? 'exclamation-circle' : it.risk === 'LOW' ? 'info-circle' : 'check-circle'"></span>
+                <div>
+                    <div class="impact-risk-title">{{ 'designer.extend.risk.' + it.risk | translate }}</div>
+                    <div class="impact-risk-desc">{{ 'designer.extend.cost.' + (it.add.length ? it.cost : 'NONE') | translate }}</div>
+                </div>
+            </div>
+            <div class="impact-store">
+                <span nz-icon nzType="database"></span>
+                <code>{{ it.table }}</code>
+                <span class="impact-muted">{{ it.store }}</span>
+                @if (it.rows != null) {
+                    <span class="impact-rows">{{ it.rows | number }} {{ 'designer.extend.impact.rows' | translate }}</span>
+                }
+            </div>
+            @for (group of [{title: 'designer.extend.impact.add', list: it.add, add: true}, {title: 'designer.extend.impact.bind', list: it.bind, add: false}]; track group.title) {
+                @if (group.list.length) {
+                    <div class="impact-group">{{ group.title | translate }}<span class="impact-count">{{ group.list.length }}</span></div>
+                    <div class="impact-changes">
+                        @for (change of group.list; track change.column) {
+                            <div class="impact-change">
+                                <span nz-icon [nzType]="group.add ? 'plus' : 'link'" [class.impact-add]="group.add"></span>
+                                <span class="impact-title">{{ change.title }}</span>
+                                <code>{{ change.column }}</code>
+                                <span class="impact-type">{{ change.type }}</span>
+                            </div>
+                        }
+                    </div>
+                }
+            }
+        </div>
+    }
+</ng-template>
 
 <!-- Annotation code export: opened programmatically via NzModalService (generateCode) -->
 <ng-template #codeModalTpl>

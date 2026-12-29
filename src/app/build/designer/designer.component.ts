@@ -22,6 +22,8 @@ import {
     EXTEND_COLUMN_PREFIX,
     EXTEND_TYPES,
     ExtendCodeField,
+    ExtendColumn,
+    ExtendImpact,
     FieldVisibility,
     PALETTE_GROUPS,
     PaletteGroup,
@@ -86,6 +88,13 @@ export class DesignerComponent implements OnInit, OnDestroy {
     readonly codeEditorOption = {language: "java", readOnly: true, minimap: {enabled: false}, automaticLayout: true, scrollBeyondLastLine: false};
 
     @ViewChild("codeModalTpl") codeModalTpl!: TemplateRef<unknown>;
+
+    @ViewChild("impactTpl") impactTpl!: TemplateRef<unknown>;
+
+    // extend mode: the table's columns a new field can be bound to, and what the publish asked about would do
+    extendColumns: ExtendColumn[] = [];
+
+    impact: ExtendImpact | null = null;
 
     // class name bound when entering from a form-design list row action (backend persistence mode)
     boundClassName: string | null = null;
@@ -178,6 +187,7 @@ export class DesignerComponent implements OnInit, OnDestroy {
             this.form = this.normalize({...empty, ...design.form, erupt: {...empty.erupt, ...(design.form.erupt || {}), name: design.name}});
             this.form.fields.forEach(f => f.key = f.key || "f" + (++this.keySeq) + "_" + Date.now());
             this.codeFields = design.codeFields;
+            this.extendColumns = design.columns || [];
             this.publishedNames = new Set(this.form.fields.map(f => f.fieldName));
             setReuseTabTitle(this.reuseTab, this.route, design.name);
             this.dirty = false;
@@ -210,10 +220,17 @@ export class DesignerComponent implements OnInit, OnDestroy {
         });
     }
 
-    // extend mode: add the new fields' columns (the server names them) and reload the design
+    // extend mode: the columns another field of the design has not taken, narrowed by what is typed
+    bindableColumns(field: DesignerField): ExtendColumn[] {
+        let taken = new Set(this.form.fields.filter(f => f !== field && f.column).map(f => f.column));
+        let typed = (field.column || "").toLowerCase();
+        return this.extendColumns.filter(c => !taken.has(c.name) && c.name.toLowerCase().includes(typed));
+    }
+
+    // extend mode: show what the publish does to the table first (adding a column has its price),
+    // then add the new fields' columns (the server names them) and reload the design
     private publishExtend(): void {
         if (!this.validate()) return;
-        let added = this.form.fields.filter(f => !this.publishedNames.has(f.fieldName)).length;
         let publish = () => {
             this.publishing = true;
             this.designerService.extendPublish(this.extendErupt, this.form).subscribe({
@@ -230,16 +247,30 @@ export class DesignerComponent implements OnInit, OnDestroy {
                 error: () => this.publishing = false
             });
         };
-        if (added === 0) {
-            publish();
-            return;
-        }
-        this.modal.confirm({
-            nzTitle: this.i18n.fanyi("designer.extend.publish_confirm"),
-            nzContent: this.i18n.fanyi("designer.extend.publish_confirm_desc").replace("{}", String(added)),
-            nzOkText: this.i18n.fanyi("global.ok"),
-            nzCancelText: this.i18n.fanyi("global.cancel"),
-            nzOnOk: publish
+        this.publishing = true;
+        this.designerService.extendImpact(this.extendErupt, this.form).subscribe({
+            next: res => {
+                this.publishing = false;
+                if (!res.success) {
+                    this.msg.error(res.message);
+                    return;
+                }
+                this.impact = res.data;
+                if (!this.impact.add.length && !this.impact.bind.length) {
+                    publish();
+                    return;
+                }
+                this.modal.create({
+                    nzTitle: this.i18n.fanyi("designer.extend.publish_confirm"),
+                    nzContent: this.impactTpl,
+                    nzWidth: 520,
+                    nzOkDanger: this.impact.risk === "HIGH",
+                    nzOkText: this.i18n.fanyi("designer.publish"),
+                    nzCancelText: this.i18n.fanyi("global.cancel"),
+                    nzOnOk: publish
+                });
+            },
+            error: () => this.publishing = false
         });
     }
 
@@ -797,8 +828,10 @@ export class DesignerComponent implements OnInit, OnDestroy {
                 this.select(field);
                 return false;
             }
-            if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(field.fieldName)) {
-                this.msg.warning(this.i18n.fanyi("designer.field_name_invalid") + ": " + field.fieldName);
+            // extend mode: a new field may name its column; the server checks the name is free
+            let named = this.extendErupt && !this.publishedNames.has(field.fieldName) && field.column;
+            if (named ? !/^[A-Za-z][A-Za-z0-9_]{0,62}$/.test(named) : !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(field.fieldName)) {
+                this.msg.warning(this.i18n.fanyi("designer.field_name_invalid") + ": " + (named || field.fieldName));
                 this.select(field);
                 return false;
             }

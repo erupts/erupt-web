@@ -113,6 +113,7 @@ export interface DesignerField {
     fieldName: string;
     linkErupt?: string;     // linked @Erupt class name for reference-type fields
     disabled?: boolean;     // extend mode: switched off, so it leaves the model while its column and data stay
+    column?: string;        // extend mode: the existing column a new field takes instead of a new one
     view?: DesignerView;
     edit: DesignerEdit;
 }
@@ -407,4 +408,28 @@ export interface ExtendDesign {
     codeFields: ExtendCodeField[];
     form: DesignerForm;
     publishTime?: string;
+    columns: ExtendColumn[];    // the table's columns a new field can be bound to
+}
+
+// a column the table already has; type is the kind of value it holds (TEXT, INTEGER, DATE…)
+export interface ExtendColumn {
+    name: string;
+    type: string;
+}
+
+export interface ExtendChange {
+    title: string;
+    column: string;
+    type: string;
+}
+
+// what publishing a design would do to the model's table
+export interface ExtendImpact {
+    table: string;
+    store: string;
+    cost: "NONE" | "METADATA" | "REWRITE" | "UNKNOWN";
+    rows?: number;      // absent when no column is added, so nothing was counted
+    risk: "NONE" | "LOW" | "MEDIUM" | "HIGH";
+    add: ExtendChange[];
+    bind: ExtendChange[];
 }
