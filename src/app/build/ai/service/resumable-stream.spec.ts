@@ -170,6 +170,110 @@ describe('ResumableStreamClient', () => {
         expect(seen).toEqual([4, 5]);
         expect(headers[0]['Last-Event-ID']).toBe('3');
     });
+
+    it('does not advance cursor when onMessage throws, so reconnect replays the same seq', async () => {
+        const calls: string[] = [];
+        const seen: number[] = [];
+        const delivered: string[] = [];
+        let failedOnce = false;
+        const fetcher = (async (input: any) => {
+            calls.push(String(input));
+            if (calls.length === 1) {
+                return sseResponse([
+                    {id: 1, event: 'TOKEN', data: 'a', generationId: 'g-err'},
+                    {id: 2, event: 'TOKEN', data: 'b', generationId: 'g-err'}
+                ]);
+            }
+            return sseResponse([
+                {id: 2, event: 'TOKEN', data: 'b', generationId: 'g-err'},
+                {id: 3, event: SseMessageEvent.DONE, data: null, generationId: 'g-err'}
+            ]);
+        }) as typeof fetch;
+        const client = new ResumableStreamClient({
+            url: '/send',
+            resumeUrl: (gid, seq) => `/resume?generationId=${gid}&lastSeq=${seq}`,
+            chatId: 7,
+            fetcher,
+            sleep: async () => undefined,
+            onMessage: (_msg, seq) => {
+                if (seq === 2 && !failedOnce) {
+                    failedOnce = true;
+                    throw new Error('consumer failed');
+                }
+                seen.push(seq);
+            }
+        });
+        client.onmessage = event => delivered.push(event.lastEventId);
+        client.start();
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(failedOnce).toBe(true);
+        expect(calls).toHaveLength(2);
+        expect(calls[1]).toBe('/resume?generationId=g-err&lastSeq=1');
+        expect(seen).toEqual([1, 2, 3]);
+        expect(delivered).toEqual(['1', '2', '3']);
+        expect(StreamResumeStore.load(7)).toBeNull();
+    });
+
+    it('resets with a non-retryable error on seq gap instead of accepting skipped events', async () => {
+        let calls = 0;
+        let onerrorCount = 0;
+        const errors: string[] = [];
+        const seen: number[] = [];
+        const fetcher = (async () => {
+            calls++;
+            return sseResponse([
+                {id: 1, event: 'TOKEN', data: 'a', generationId: 'g-gap'},
+                {id: 3, event: 'TOKEN', data: 'c', generationId: 'g-gap'},
+                {id: 4, event: SseMessageEvent.DONE, data: null, generationId: 'g-gap'}
+            ]);
+        }) as typeof fetch;
+        const client = new ResumableStreamClient({
+            url: '/send',
+            resumeUrl: () => '/resume',
+            chatId: 8,
+            fetcher,
+            sleep: async () => undefined,
+            onMessage: (_msg, seq) => seen.push(seq),
+            onError: reason => errors.push(reason)
+        });
+        client.onerror = () => onerrorCount++;
+        client.start();
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        expect(seen).toEqual([1]);
+        expect(calls).toBe(1);
+        expect(errors).toHaveLength(1);
+        expect(errors[0]).toContain('Stream gap');
+        expect(onerrorCount).toBe(1);
+        expect(StreamResumeStore.load(8)).toBeNull();
+    });
+
+    it('clears the persisted cursor on backend 404 (expired or trimmed generation)', async () => {
+        StreamResumeStore.save({generationId: 'g-404', chatId: 9, lastSeq: 3, updatedAt: Date.now()});
+        let calls = 0;
+        let errors = 0;
+        const fetcher = (async () => {
+            calls++;
+            return new Response(null, {status: 404});
+        }) as typeof fetch;
+        const client = new ResumableStreamClient({
+            url: '/resume',
+            resumeUrl: () => '/resume',
+            chatId: 9,
+            initialGenerationId: 'g-404',
+            initialLastSeq: 3,
+            maxRetries: 5,
+            fetcher,
+            sleep: async () => undefined,
+            onError: () => errors++
+        });
+        client.start();
+        await new Promise(resolve => setTimeout(resolve, 50));
+        expect(calls).toBe(1);
+        expect(errors).toBe(1);
+        expect(StreamResumeStore.load(9)).toBeNull();
+    });
 });
 
 describe('StreamResumeStore', () => {
@@ -190,6 +294,28 @@ describe('StreamResumeStore', () => {
             generationId: 'g1', chatId: 10, lastSeq: 7, updatedAt: Date.now() - 31 * 60 * 1000
         };
         StreamResumeStore.save(state);
+        expect(StreamResumeStore.load(10)).toBeNull();
+    });
+
+    it('never rolls back a higher cursor of the same generation across tabs', () => {
+        const now = Date.now();
+        StreamResumeStore.save({generationId: 'g1', chatId: 10, lastSeq: 9, updatedAt: now});
+        // A slower tab with a later wall clock but a lower cursor must not overwrite it.
+        StreamResumeStore.save({generationId: 'g1', chatId: 10, lastSeq: 4, updatedAt: now + 10_000});
+        expect(StreamResumeStore.load(10)?.lastSeq).toBe(9);
+        // A new generation legitimately supersedes the old cursor.
+        StreamResumeStore.save({generationId: 'g2', chatId: 10, lastSeq: 1, updatedAt: now + 20_000});
+        expect(StreamResumeStore.load(10)).toEqual({
+            generationId: 'g2', chatId: 10, lastSeq: 1, updatedAt: now + 20_000
+        });
+    });
+
+    it('clear with generationId does not delete another generation cursor', () => {
+        const now = Date.now();
+        StreamResumeStore.save({generationId: 'g2', chatId: 10, lastSeq: 5, updatedAt: now});
+        StreamResumeStore.clear(10, 'g1');
+        expect(StreamResumeStore.load(10)?.generationId).toBe('g2');
+        StreamResumeStore.clear(10, 'g2');
         expect(StreamResumeStore.load(10)).toBeNull();
     });
 });

@@ -23,7 +23,7 @@ export class StreamResumeStore {
         const state = all[String(chatId)];
         if (!state || !state.generationId) return null;
         if (Date.now() - state.updatedAt >= STREAM_RESUME_TTL_MS || state.updatedAt > Date.now() + 60_000) {
-            StreamResumeStore.clear(chatId);
+            StreamResumeStore.clear(chatId, state.generationId);
             return null;
         }
         return state;
@@ -31,6 +31,13 @@ export class StreamResumeStore {
 
     static save(state: StreamResumeState): void {
         const all = StreamResumeStore.readAll();
+        const existing = all[String(state.chatId)];
+        // Monotonic across tabs sharing localStorage: a slower tab must never roll back
+        // a higher cursor of the same generation. A new generationId may supersede it.
+        if (existing && existing.generationId === state.generationId) {
+            if (existing.lastSeq > state.lastSeq) return;
+            if (existing.lastSeq === state.lastSeq && existing.updatedAt >= state.updatedAt) return;
+        }
         all[String(state.chatId)] = state;
         const entries = Object.entries(all)
             .filter(([key, value]) => value && value.generationId && Date.now() - value.updatedAt < STREAM_RESUME_TTL_MS)
@@ -39,8 +46,12 @@ export class StreamResumeStore {
         StreamResumeStore.writeAll(Object.fromEntries(entries));
     }
 
-    static clear(chatId: number): void {
+    /** Clears the cursor only when no generationId is given or it matches the stored one. */
+    static clear(chatId: number, generationId?: string): void {
         const all = StreamResumeStore.readAll();
+        const existing = all[String(chatId)];
+        if (!existing) return;
+        if (generationId && existing.generationId !== generationId) return;
         delete all[String(chatId)];
         StreamResumeStore.writeAll(all);
     }
@@ -87,6 +98,10 @@ export interface ResumableStreamOptions {
 }
 
 class NonRetryableError extends Error {
+}
+
+/** A missing seq range cannot be repaired by reconnecting; the client must reset its cursor. */
+class StreamGapError extends NonRetryableError {
 }
 
 /**
@@ -193,6 +208,12 @@ export class ResumableStreamClient {
             } catch (e: any) {
                 if (this.aborted || this.done) return;
                 const reason = e?.message || String(e);
+                // Backend 404 = expired generation or MAXLEN-trimmed cursor gap: reset the
+                // persisted cursor so a page reload does not hit the same 404 forever.
+                if (e instanceof StreamGapError
+                    || (e instanceof NonRetryableError && reason === 'HTTP 404')) {
+                    if (this.generationId) StreamResumeStore.clear(this.options.chatId, this.generationId);
+                }
                 // Legacy backend (no generationId) must keep the old non-reconnecting behavior.
                 if (!this.generationId || e instanceof NonRetryableError) {
                     this.options.onError?.(reason);
@@ -240,6 +261,9 @@ export class ResumableStreamClient {
             }
             buffer += decoder.decode().replace(/\r\n/g, '\n');
             if (buffer.trim()) this.handleFrame(buffer);
+        } catch (e) {
+            await reader.cancel().catch(() => undefined);
+            throw e;
         } finally {
             reader.releaseLock();
         }
@@ -262,14 +286,20 @@ export class ResumableStreamClient {
         }
         const seq = id !== null && /^\d+$/.test(id) ? Number(id) : -1;
         // Strictly increasing seq deduplicates replay/live overlap and resume retries.
-        if (seq >= 0) {
-            if (seq <= this.lastSeq) return false;
-            this.lastSeq = seq;
-        }
+        if (seq >= 0 && seq <= this.lastSeq) return false;
         const genId = (parsed as any).generationId || this.generationId;
         if (genId && genId !== this.generationId) {
             this.generationId = genId;
         }
+        // A gap in a known generation means cached events were trimmed; reset instead of
+        // silently displaying a partial reply. Legacy frames without seq are unaffected.
+        if (seq >= 0 && this.generationId && seq > this.lastSeq + 1) {
+            throw new StreamGapError(`Stream gap detected: expected seq <= ${this.lastSeq + 1}, got ${seq}`);
+        }
+        // Consume first: if a callback throws, lastSeq stays put so reconnect replays this seq.
+        this.options.onMessage?.(parsed, seq, this.generationId);
+        this.onmessage?.({data: dataLine, lastEventId: id ?? ''});
+        if (seq >= 0) this.lastSeq = seq;
         if (this.generationId && seq > 0) {
             StreamResumeStore.save({
                 generationId: this.generationId,
@@ -278,11 +308,9 @@ export class ResumableStreamClient {
                 updatedAt: Date.now()
             });
         }
-        this.options.onMessage?.(parsed, seq, this.generationId);
-        this.onmessage?.({data: dataLine, lastEventId: id ?? ''});
         if (parsed.event === SseMessageEvent.DONE) {
             this.done = true;
-            StreamResumeStore.clear(this.options.chatId);
+            StreamResumeStore.clear(this.options.chatId, this.generationId ?? undefined);
             this.options.onDone?.();
             return true;
         }

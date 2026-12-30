@@ -686,7 +686,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                     if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
                     state.eventSource.close();
                     this.pendingSse.delete(chatId);
-                    StreamResumeStore.clear(chatId);
+                    StreamResumeStore.clear(chatId, state.generationId ?? undefined);
                     if (isActive()) {
                         this.streaming = false;
                         this.sendDisabled = false;
@@ -1083,7 +1083,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
             this.pendingSse.delete(this.selectChat);
         }
         // Explicit stop must not be resumed after a reload; a dropped connection does not clear this.
-        StreamResumeStore.clear(this.selectChat);
+        StreamResumeStore.clear(this.selectChat, state?.generationId ?? undefined);
         this.streaming = false;
         this.sending = false;
         this.sendDisabled = false;
