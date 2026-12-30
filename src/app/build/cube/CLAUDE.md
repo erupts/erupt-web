@@ -118,8 +118,8 @@ actions) and differ in what places it:
   components survive; charts whose content (not frame) changed are re-queried. The settings and the filter
   definitions ride along as `extras` (`historyExtras()`; a filter's `value` is left out, it is what the viewer
   picked): when a step brings them back they are put in place, the layout re-applied and every chart re-queried.
-- unsaved edits: `beforeunload` and the route's `canDeactivate` (`canLeave()`) ask before they are lost, except in
-  reuse-tab URL mode, which keeps the page. They compare the DSL at that moment with what it was when editing
+- unsaved edits: `beforeunload` and the route's `canDeactivate` (`canLeave()`) ask before they are lost, except
+  when the reuse tabs keep the page (`reuseTab.can(route)`). They compare the DSL at that moment with what it was when editing
   began or was last saved (`signature()`, filter values and empty objects left out); nothing polls for it.
   Ctrl / cmd + S is `saveInPlace()`: it saves and stays in the edit state (the save button saves and leaves it);
 - the editor's context menu (`openStageMenu`, `#stageMenu`) opens on a report, its layer row or the empty canvas and
