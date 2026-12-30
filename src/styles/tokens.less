@@ -152,7 +152,10 @@ html.dark:not(.brutalist-theme):not(.liquid-glass):not(.workspace):not(.classic)
 // where source order wins.
 html.dark,
 html.compact {
-    .ant-btn-primary:not([disabled]) {
+    // A ghost keeps its outline (end of this file): filled, its text would be the color of its
+    // background. A dangerous one keeps its red: in the brand color it reads as an ordinary confirm.
+    // :where keeps the weight this rule had before, so a skin's own hover still beats it
+    .ant-btn-primary:not([disabled]):where(:not(.ant-btn-background-ghost, .ant-btn-dangerous)) {
         border-color: var(--ant-primary-color);
         background: var(--ant-primary-color);
 
@@ -292,4 +295,17 @@ html.compact:not(.dark):not(.brutalist-theme):not(.liquid-glass):not(.workspace)
             color: var(--ant-primary-color);
         }
     }
+}
+
+// The ghost primary, re-anchored like the rest. On a dark page the brand color is lightened: one dark
+// enough for a light page is hard to read there. Brutalist frames a ghost in ink instead (its candy
+// accent is no color for text), so it is left out.
+html.compact:not(.brutalist-theme) .ant-btn-primary.ant-btn-background-ghost:not([disabled]) {
+    border-color: var(--ant-primary-color);
+    color: var(--ant-primary-color);
+}
+
+html.dark:not(.brutalist-theme) .ant-btn-primary.ant-btn-background-ghost:not([disabled]) {
+    border-color: ~"color-mix(in srgb, var(--ant-primary-color) 55%, #fff)";
+    color: ~"color-mix(in srgb, var(--ant-primary-color) 55%, #fff)";
 }

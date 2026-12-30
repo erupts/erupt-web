@@ -404,7 +404,7 @@ html.neon {
     }
 
     /* primary: the accent sliding toward cyan, with a halo */
-    .ant-btn-primary:not([disabled]):not(.ant-btn-dangerous) {
+    .ant-btn-primary:not([disabled]):not(.ant-btn-dangerous):where(:not(.ant-btn-background-ghost)) {
         border-color: transparent;
         background: linear-gradient(135deg, var(--ant-primary-color), color-mix(in srgb, var(--ant-primary-color) 55%, #19c3e6));
         box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--ant-primary-color) 55%, transparent);

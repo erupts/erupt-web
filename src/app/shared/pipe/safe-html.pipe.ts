@@ -11,7 +11,8 @@ export class SafeHtmlPipe implements PipeTransform {
   }
 
   transform(url: string) {
-    return this.sanitizer.bypassSecurityTrustHtml(url);
+    // nothing to show is nothing, not the word "undefined"
+    return this.sanitizer.bypassSecurityTrustHtml(url ?? "");
   }
 
 }
