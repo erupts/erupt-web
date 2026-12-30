@@ -23,6 +23,7 @@ import {Subject} from 'rxjs';
 import {throttleTime} from 'rxjs/operators';
 import {ChatApiService} from '../../service/chat-api.service';
 import {MarkdownService} from '../../service/markdown.service';
+import {ResumableStreamClient, StreamResumeState, StreamResumeStore} from '../../service/resumable-stream';
 import {Agent, Chat, ChatMessage, Llm, SseMessage, SseMessageEvent} from '../../model/chat.model';
 import {NzModalService} from 'ng-zorro-antd/modal';
 import {NzMessageService} from 'ng-zorro-antd/message';
@@ -37,7 +38,15 @@ const CHAT_PAGE_SIZE = 20;
 
 /** Cache of ongoing SSE state for each chat session */
 interface ChatSseState {
-    eventSource: EventSource;
+    eventSource: ResumableStreamClient;
+    /** Generation id emitted by the resumable backend; null on the legacy path */
+    generationId: string | null;
+    /** Highest SSE seq applied to this state, used for seq deduplication */
+    lastSeq: number;
+    /** Whether a generated chat title may still arrive before completion (legacy path) */
+    awaitTitle: boolean;
+    /** True once DONE has been handled */
+    done: boolean;
     /** Accumulated markdown text for the current token segment */
     accumulatedMarkdown: string;
     /** Reference to the message object being streamed (always holds the latest content, appended to the list when switching back) */
@@ -230,6 +239,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     ngOnDestroy(): void {
+        // Destroying the component closes the HTTP connection but must NOT clear the
+        // persisted resume cursor: a page reload can still resume the unfinished generation.
         this.pendingSse.forEach(s => s.eventSource.close());
         this.pendingSse.clear();
         this.scrollSubject.complete();
@@ -354,6 +365,13 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                 this.streaming = true;
                 this.sendDisabled = true;
                 this.scrollBubblesToBottom();
+            } else {
+                const saved = StreamResumeStore.load(chatId);
+                if (saved && saved.generationId) {
+                    // Page reload or component re-creation: resume the unfinished generation
+                    // from the persisted cursor and replay only events after lastSeq.
+                    this.resumePersisted(chatId, saved);
+                }
             }
             after?.();
         });
@@ -436,18 +454,35 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         }
     }
 
-    /** Open an SSE connection and listen for streaming events; supports background operation, caching continues after switching chats */
-    private openSse(chatId: number, message: string, images?: string[], awaitTitle = false): void {
-        // if this chat already has an SSE connection (e.g. regenerating), close the old one first
+    /** Close a chat's active stream without terminating the backend generation */
+    private closeSse(chatId: number): void {
         const existing = this.pendingSse.get(chatId);
         if (existing) {
             existing.eventSource.close();
             this.pendingSse.delete(chatId);
         }
+    }
+
+    /** Build the /resume URL with the same auth and scope parameters as /send */
+    private resumeUrl(chatId: number, generationId: string, lastSeq: number): string {
+        const token = this.tokenService.get()?.token || '';
+        return RestPath.erupt + `/ai/chat/resume?chatId=${chatId}&generationId=${encodeURIComponent(generationId)}&lastSeq=${lastSeq}&_token=${encodeURIComponent(token)}&_lang=${encodeURIComponent(this.i18n.currentLang || '')}${DataService.scopeParam()}`;
+    }
+
+    /** Open an SSE connection and listen for streaming events; supports background operation, caching continues after switching chats */
+    private openSse(chatId: number, message: string, images?: string[], awaitTitle = false): void {
+        // if this chat already has an SSE connection (e.g. regenerating), close the old one first
+        this.closeSse(chatId);
+        // a new generation supersedes any persisted resume cursor for this chat
+        StreamResumeStore.clear(chatId);
 
         const streamingMsg = this.messages[this.messages.length - 1];
         const state: ChatSseState = {
             eventSource: null!,
+            generationId: null,
+            lastSeq: 0,
+            awaitTitle,
+            done: false,
             accumulatedMarkdown: '',
             streamingMsg,
             frozenEndPos: 0,
@@ -460,12 +495,58 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const contextParam = this.context ? `&contextPrompt=${encodeURIComponent(this.context)}` : '';
         const imagesParam = images?.length ? `&images=${encodeURIComponent(JSON.stringify(images))}` : '';
         const url = RestPath.erupt + `/ai/chat/send?chatId=${chatId}&message=${encodeURIComponent(message)}&_token=${encodeURIComponent(token)}&agentId=${this.selectAgentId ?? ''}&llmId=${this.selectLlmId ?? ''}&autoToolCall=${this.autoToolCall}&_lang=${encodeURIComponent(this.i18n.currentLang || '')}${contextParam}${imagesParam}${DataService.scopeParam()}`;
-        state.eventSource = new EventSource(url);
         this.pendingSse.set(chatId, state);
         this.streaming = true;
+        this.attachStream(state, chatId, url);
+    }
+
+    /** Rebuild the streaming UI and resume from a persisted generation after a page reload */
+    private resumePersisted(chatId: number, saved: StreamResumeState): void {
+        this.closeSse(chatId);
+        const streamingMsg: ChatMessage = {
+            id: Math.random(),
+            senderType: 'MODEL',
+            content: '',
+            loading: true
+        } as ChatMessage;
+        this.messages.push(streamingMsg);
+        const state: ChatSseState = {
+            eventSource: null!,
+            generationId: saved.generationId,
+            lastSeq: saved.lastSeq,
+            awaitTitle: false,
+            done: false,
+            accumulatedMarkdown: '',
+            streamingMsg,
+            frozenEndPos: 0,
+            renderTimer: null,
+            lastEventType: null,
+            lastCallName: ''
+        };
+        this.pendingSse.set(chatId, state);
+        this.streaming = true;
+        this.sendDisabled = true;
+        this.scrollBubblesToBottom();
+        this.attachStream(state, chatId, this.resumeUrl(chatId, saved.generationId, saved.lastSeq),
+            saved.generationId, saved.lastSeq);
+    }
+
+    /** Bind a fetch-based SSE client; reconnects are handled inside the client between onmessage calls */
+    private attachStream(state: ChatSseState, chatId: number, url: string,
+                         initialGenerationId?: string, initialLastSeq?: number): void {
+        state.eventSource = new ResumableStreamClient({
+            url,
+            resumeUrl: (generationId, lastSeq) => this.resumeUrl(chatId, generationId, lastSeq),
+            chatId,
+            initialGenerationId,
+            initialLastSeq,
+            onMessage: (data, seq, generationId) => {
+                if (generationId && generationId !== state.generationId) state.generationId = generationId;
+                if (seq > state.lastSeq) state.lastSeq = seq;
+            }
+        });
 
         const isActive = () => this.selectChat === chatId;
-        let done = false;
 
         state.eventSource.onmessage = (event) => {
             const data: SseMessage = JSON.parse(event.data);
@@ -563,10 +644,10 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                 // generated in the background from the first message; may arrive during or right after the reply
                 const chat = this.chats.find(c => c.id === chatId);
                 if (chat && data.data) this.ngZone.run(() => chat.title = data.data);
-                awaitTitle = false;
-                if (done) state.eventSource.close();
+                state.awaitTitle = false;
+                if (state.done) state.eventSource.close();
             } else if (data.event === SseMessageEvent.DONE) {
-                done = true;
+                state.done = true;
                 if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
                 const finalize = async () => {
                     const tokenHtml = await this.markdown.render(state.accumulatedMarkdown);
@@ -578,7 +659,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                 finalize().then(() => {
                     this.ngZone.run(() => {
                         // a new chat's title may still be on its way: the server closes the stream once it is sent
-                        if (!awaitTitle) state.eventSource.close();
+                        if (!state.awaitTitle) state.eventSource.close();
                         if (this.pendingSse.get(chatId) === state) this.pendingSse.delete(chatId);
                         if (isActive()) {
                             this.streaming = false;
@@ -599,12 +680,13 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
 
         state.eventSource.onerror = () => {
             // the reply is already finalized: this is only the server closing a stream kept open for the title
-            if (done) return state.eventSource.close();
+            if (state.done) return state.eventSource.close();
             setTimeout(() => {
                 this.ngZone.run(() => {
                     if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
                     state.eventSource.close();
                     this.pendingSse.delete(chatId);
+                    StreamResumeStore.clear(chatId);
                     if (isActive()) {
                         this.streaming = false;
                         this.sendDisabled = false;
@@ -620,6 +702,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         state.eventSource.onopen = () => {
             if (isActive()) this.sendDisabled = true;
         };
+
+        state.eventSource.start();
     }
 
     /** Fill the user message back into the input box and truncate subsequent messages, supporting back-editing */
@@ -998,6 +1082,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
             state.eventSource.close();
             this.pendingSse.delete(this.selectChat);
         }
+        // Explicit stop must not be resumed after a reload; a dropped connection does not clear this.
+        StreamResumeStore.clear(this.selectChat);
         this.streaming = false;
         this.sending = false;
         this.sendDisabled = false;
