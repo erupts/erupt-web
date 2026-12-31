@@ -172,6 +172,12 @@ td small {
 }
 
 @media (max-width: 760px) {
+    .bars:has(> .timed) {
+        display: grid;
+        grid-template-columns: max-content minmax(16px, 1fr) max-content max-content;
+        column-gap: 8px;
+    }
+
     // the second number goes under the first
     .figure span + b {
         margin-left: 0;
@@ -181,8 +187,10 @@ td small {
         grid-template-columns: minmax(0, 124px) minmax(40px, 1fr) 52px 44px;
         gap: 8px;
 
+        // a range of time is read whole, the bar gives way
         &.timed {
-            grid-template-columns: minmax(0, 100px) minmax(24px, 1fr) minmax(96px, auto) 44px;
+            grid-column: 1 / -1;
+            grid-template-columns: subgrid;
         }
     }
 }
