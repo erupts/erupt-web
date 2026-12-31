@@ -749,7 +749,7 @@
                     <div class="ant-popover-title">{{ cellEditTitle }}</div>
                     <div class="ant-popover-inner-content">
                         @if (cellEditModel) {
-                            <erupt-edit-type [eruptBuildModel]="cellEditModel" [col]="cellEditCol" size="small"
+                            <erupt-edit-type #cellForm [eruptBuildModel]="cellEditModel" [col]="cellEditCol" size="small"
                                              layout="vertical" [mode]="Scene.EDIT" [readonly]="cellSaving"/>
                         }
                         <div class="erupt-cell-editor-actions">

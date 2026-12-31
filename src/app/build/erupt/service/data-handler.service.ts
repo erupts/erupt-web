@@ -719,15 +719,19 @@ export class DataHandlerService {
 
 
     //convert backend data into a frontend-displayable format
-    objectToEruptValue(object: any, eruptBuild: EruptBuildModel) {
+    // stored: the record as the server holds it, when that is not the object itself (null: a new record)
+    objectToEruptValue(object: any, eruptBuild: EruptBuildModel, stored: any = object) {
         this.emptyEruptValue(eruptBuild);
         for (let field of eruptBuild.eruptModel.eruptFieldModels) {
             this.objectToEruptFieldValue(field, object);
+            if (field.eruptFieldJson.edit) {
+                field.eruptFieldJson.edit.$stored = stored?.[field.fieldName];
+            }
         }
         if (eruptBuild.combineErupts) {
             for (let key in eruptBuild.combineErupts) {
                 if (object[key]) {
-                    this.objectToEruptValue(object[key], {eruptModel: eruptBuild.combineErupts[key]});
+                    this.objectToEruptValue(object[key], {eruptModel: eruptBuild.combineErupts[key]}, stored?.[key] ?? null);
                 }
             }
         }
@@ -858,6 +862,10 @@ export class DataHandlerService {
                     edit.$value = isNotNull(object[field.fieldName]) ? object[field.fieldName]
                         : (this.isBoolSwitch(edit) ? false : null);
                     break;
+                case EditType.NUMBER:
+                    edit.$value = object[field.fieldName];
+                    edit.$typing = false;
+                    break;
                 default:
                     edit.$value = object[field.fieldName];
                     break;
@@ -922,6 +930,7 @@ export class DataHandlerService {
             ef.eruptFieldJson.edit.$l_val = null;
             ef.eruptFieldJson.edit.$r_val = null;
             ef.eruptFieldJson.edit.$value = null;
+            ef.eruptFieldJson.edit.$stored = null;
             switch (ef.eruptFieldJson.edit.type) {
                 case EditType.CHOICE:
                     if (ef.componentValue) {

@@ -127,6 +127,9 @@ export class TabTableComponent implements OnInit, OnChanges {
                             nzTitle: this.i18n.fanyi("global.editor"),
                             nzContent: EditTypeComponent,
                             nzOnOk: async () => {
+                                if (!ref.getContentComponent().eruptEditValidate()) {
+                                    return false;
+                                }
                                 let obj = this.dataHandlerService.eruptValueToObject(this.tabErupt.eruptBuildModel);
                                 let result = await this.dataService.eruptTabUpdate(this.eruptBuildModel.eruptModel.eruptName, this.tabErupt.eruptFieldModel.fieldName, obj, this.eruptParentName)
                                     .toPromise().then(resp => resp);
@@ -201,6 +204,9 @@ export class TabTableComponent implements OnInit, OnChanges {
                 nzTitle: this.i18n.fanyi("global.add"),
                 nzContent: EditTypeComponent,
                 nzOnOk: async () => {
+                    if (!ref.getContentComponent().eruptEditValidate()) {
+                        return false;
+                    }
                     let obj: any = this.dataHandlerService.eruptValueToObject(this.tabErupt.eruptBuildModel);
                     let result = await this.dataService.eruptTabAdd(this.eruptBuildModel.eruptModel.eruptName, this.tabErupt.eruptFieldModel.fieldName, obj, this.eruptParentName).toPromise().then(resp => resp);
                     if (result.status == Status.SUCCESS) {

@@ -84,6 +84,9 @@ export class OperationService {
                 nzCancelText: this.i18n.fanyi("global.close"),
                 nzWrapClassName: "modal-lg",
                 nzOnOk: async () => {
+                    if (!modal.getContentComponent().numbersValid()) {
+                        return false;
+                    }
                     modal.componentInstance.nzCancelDisabled = true;
                     const value = this.dataHandler.eruptValueToObject({eruptModel: operationErupt});
                     const res = await this.dataService.execOperatorFun(eruptName, ro.code, ids, value).toPromise();

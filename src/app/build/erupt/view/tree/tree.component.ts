@@ -18,6 +18,7 @@ import {LocalSettingsService} from "../../service/local-settings.service";
 import {PrintTypeComponent} from "../../components/print-type/print-type";
 import {deepClone} from "@shared/util/erupt.util";
 import {canPrint} from "../../model/erupt.model";
+import {EditComponent} from "../edit/edit.component";
 import {FlowModelComponent} from "../../components/flow-model/flow-model.component";
 
 @Component({
@@ -84,6 +85,8 @@ export class TreeComponent implements OnInit, OnDestroy {
     treeDiv: ElementRef;
 
     @ViewChild("tree", {static: false}) tree: NzTreeBaseService;
+
+    @ViewChild(EditComponent) form: EditComponent;
 
     @ViewChild("flow", {static: true}) flow: FlowModelComponent;
 
@@ -167,6 +170,7 @@ export class TreeComponent implements OnInit, OnDestroy {
     }
 
     async add() {
+        if (!this.form.beforeSaveValidate()) return;
         const flow = await this.flow.header("ADD");
         if (!flow) return;
         this.loading = true;
@@ -185,7 +189,7 @@ export class TreeComponent implements OnInit, OnDestroy {
 
     async update() {
         //validate menu and data integrity
-        if (this.validateParentIdValue()) {
+        if (this.validateParentIdValue() && this.form.beforeSaveValidate()) {
             const flow = await this.flow.header("EDIT");
             if (!flow) return;
             this.loading = true;

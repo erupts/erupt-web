@@ -26,6 +26,7 @@ import {NzImageService} from "ng-zorro-antd/image";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {BehaviorSubject, distinctUntilChanged, skip, Subscription} from "rxjs";
 import {FieldErrors, FieldErrorsEvent} from "@shared/model/field-error";
+import {numberLimits, numberRefusal, refusedNumber} from "../../util/number-limit";
 import {SignaturePadComponent} from "../signature-pad/signature-pad.component";
 import {AiAssistVariant} from "../ai-assist/ai-assist.component";
 
@@ -558,8 +559,38 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
         const field = this.missing().find(model => this.fieldStep(model) === index);
         if (field) {
             this.msg.warning(field.eruptFieldJson.edit.title + " " + this.i18n.fanyi("edit_type.step_required"));
+            return false;
         }
-        return !field;
+        return this.numbersValid(model => this.fieldStep(model) === index);
+    }
+
+    // false when a number of the form cannot be stored as typed: it is marked and brought on screen
+    // line: the 1-based row of a grid the form is, which the message then names
+    numbersValid(among?: (field: EruptFieldModel) => boolean, line?: number): boolean {
+        const refused = refusedNumber(this.eruptBuildModel, among);
+        if (!refused) {
+            return true;
+        }
+        refused.number.eruptFieldJson.edit.$typing = false;
+        this.reveal(refused.field);
+        this.locate(refused.field);
+        const text = `${refused.number.eruptFieldJson.edit.title} ${this.numberError(refused.number)}`;
+        if (refused.row) {
+            const tab = this.tabErupts.map(t => this.eruptModel.eruptFieldModelMap.get(t.key))
+                .filter(f => f.eruptFieldJson.edit.show && !this.isHidden(f)).indexOf(refused.field);
+            this.tabIndex = Math.max(0, tab);
+            this.msg.warning(`${refused.field.eruptFieldJson.edit.title} #${refused.row}: ${text}`);
+        } else if (this.headless) {
+            this.msg.warning((line ? `#${line}: ` : "") + text);
+        }
+        return false;
+    }
+
+    readonly numberLimits = numberLimits;
+
+    private numberError(field: EruptFieldModel): string | null {
+        const refusal = numberRefusal(field.eruptFieldJson.edit);
+        return refusal && refusal.args.reduce<string>((text, arg, i) => text.replace(`{${i}}`, `${arg}`), this.i18n.fanyi(refusal.key));
     }
 
     // the required fields still empty, in form order
@@ -621,10 +652,7 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
         if (!field) {
             return null;
         }
-        for (let name = this.fieldToGroupMap.get(field.fieldName) || this.divideGroupMap.get(field.fieldName); name;
-             name = this.fieldToGroupMap.get(name) || this.divideGroupMap.get(name)) {
-            this.divideCollapsed[name] = false;
-        }
+        this.reveal(field);
         for (let i = 1; i < names.length && field.eruptFieldJson.edit.type === EditType.COMBINE; i++) {
             const inner = this.eruptBuildModel.combineErupts[field.fieldName]?.eruptFieldModelMap.get(names[i]);
             if (!inner) {
@@ -635,10 +663,21 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
         return field;
     }
 
-    // the server refusal shown under a field, until its value changes
+    // opens the divide and the group a field is folded into
+    private reveal(field: EruptFieldModel) {
+        for (let name = this.fieldToGroupMap.get(field.fieldName) || this.divideGroupMap.get(field.fieldName); name;
+             name = this.fieldToGroupMap.get(name) || this.divideGroupMap.get(name)) {
+            this.divideCollapsed[name] = false;
+        }
+    }
+
+    // what is shown under a field: the server refusal until its value changes, or a number out of its limits
     fieldError(field: EruptFieldModel): string | null {
         const edit = field.eruptFieldJson.edit;
-        return edit.$error && edit.$value === edit.$errorValue ? edit.$error : null;
+        if (edit.$error && edit.$value === edit.$errorValue) {
+            return edit.$error;
+        }
+        return edit.$typing ? null : this.numberError(field);
     }
 
     // the refusal as a CSS string, which the stylesheet prints under the control; the label above already
@@ -697,7 +736,7 @@ export class EditTypeComponent implements OnInit, OnChanges, OnDestroy, DoCheck 
                 }
             }
         }
-        return true;
+        return this.numbersValid();
     }
 
     upLoadNzChange({file, fileList}, field: EruptFieldModel) {

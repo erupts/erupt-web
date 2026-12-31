@@ -1,9 +1,10 @@
-import {Component, Input, OnInit} from "@angular/core";
+import {Component, Input, OnInit, ViewChild} from "@angular/core";
 import {deepClone} from "@shared/util/erupt.util";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel} from "../../model/erupt-field.model";
 import {EditType, Scene} from "../../model/erupt.enum";
 import {DataHandlerService} from "../../service/data-handler.service";
+import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {colRules} from "@shared/model/util.model";
 
 // types that are layout or a collection rather than one value a row holds
@@ -36,6 +37,8 @@ export class BatchEditComponent implements OnInit {
 
     // single-field build model driving the editor; a clone, so the row form's own state is never touched
     model: EruptBuildModel = null;
+
+    @ViewChild(EditTypeComponent) form: EditTypeComponent;
 
     saving: boolean = false;
 

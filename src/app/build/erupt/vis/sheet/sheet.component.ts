@@ -314,7 +314,7 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
                 return;
             }
             const value = values[String(row.pk)];
-            edit.$value = value;
+            edit.$value = edit.$stored = value;
             if (at >= 0 && row.base) {
                 const base: any[] = JSON.parse(row.base);
                 base[at] = value;
@@ -331,6 +331,10 @@ export class SheetComponent implements OnInit, OnChanges, DoCheck, AfterViewChec
     // resolves to whether the row is stored now
     save(row: SheetRow): Promise<boolean> {
         if (row.saving || !row.dirty) {
+            return Promise.resolve(false);
+        }
+        if (!this.grid.forms.get(row).numbersValid(undefined, this.rows.indexOf(row) + 1)) {
+            row.failed = true;
             return Promise.resolve(false);
         }
         const data = this.dataHandler.eruptValueToObject(row.build);

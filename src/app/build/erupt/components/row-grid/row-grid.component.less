@@ -169,6 +169,19 @@ td.row-grid-cell {
     }
 }
 
+// a value the field refuses (see fieldError): the cell is framed, what is wrong is its tooltip, so the row keeps its height
+td.row-grid-cell:has(.erupt-field-invalid) {
+    box-shadow: inset 0 0 0 1px var(--ant-error-color, #ff4d4f);
+
+    .ant-input-number-input {
+        color: var(--ant-error-color, #ff4d4f) !important;
+    }
+
+    .se__control::after {
+        display: none !important;
+    }
+}
+
 // a column that shows a value the row's dialog edits
 td.row-grid-view {
     padding: 0 11px !important;

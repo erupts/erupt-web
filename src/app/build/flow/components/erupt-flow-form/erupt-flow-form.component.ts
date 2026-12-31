@@ -1,4 +1,5 @@
-import {Component, Input, OnInit} from '@angular/core';
+import {Component, Input, OnInit, ViewChild} from '@angular/core';
+import {EditTypeComponent} from "../../../erupt/components/edit-type/edit-type.component";
 import {EruptBuildModel} from "../../../erupt/model/erupt-build.model";
 import {DataService} from "@shared/service/data.service";
 import {DataHandlerService} from "../../../erupt/service/data-handler.service";
@@ -35,6 +36,8 @@ export class EruptFlowFormComponent implements OnInit {
     // Launching a flow instance is semantically an ADD; approval views pass Scene.EDIT
     // so @Readonly(add/edit) resolves against the correct scene.
     @Input() mode: Scene = Scene.ADD;
+
+    @ViewChild(EditTypeComponent) private form: EditTypeComponent;
 
     constructor(private dataService: DataService,
                 private flowApiService: FlowApiService,
@@ -115,6 +118,11 @@ export class EruptFlowFormComponent implements OnInit {
                 }
             }
         }
+    }
+
+    // see EditTypeComponent.numbersValid; a form not drawn has nothing typed in it
+    numbersValid(): boolean {
+        return this.form?.numbersValid() ?? true;
     }
 
     initEruptValue(complete?: Function) {

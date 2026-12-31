@@ -3,6 +3,7 @@ import {Subscription} from "rxjs";
 import {MenuService} from "@delon/theme";
 import {DataConfig, DataFilter, DataShow, Widget} from "@shared/model/widget.model";
 import {DataService} from "@shared/service/data.service";
+import {refusedNumber} from "../../util/number-limit";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {EruptFieldModel, Statistic} from "../../model/erupt-field.model";
@@ -178,6 +179,8 @@ export class WidgetFormComponent implements OnInit, DoCheck, OnDestroy {
     }
 
     private hand() {
+        // a number out of its limits waits under its remark, the tile keeps the last good one
+        if (this.build && refusedNumber(this.build)) return;
         this.config = this.read();
         this.changed(this.config);
     }
