@@ -1,0 +1,45 @@
+<div class="figure"><b>{{ visits | number }}</b><span>{{ asked.steps.length ? say(asked.backward ? 'visits_to' : 'visits_from', {name: event(asked.steps[0].event)}) : ('insight.visits' | translate) }}</span></div>
+<div class="panel">
+  <div class="cap"><h3>{{ (asked.backward ? 'insight.path_before' : 'insight.path_after') | translate }}</h3><span class="note">{{ 'insight.path_note' | translate }}</span></div>
+  <div #flow class="scroll flow" [class.picking]="picked">
+    <svg [attr.width]="width" [attr.height]="height" role="group" [attr.aria-label]="'insight.page.PATH' | translate">
+      @for (column of columns; track $index) {
+        <text class="dim" [attr.x]="column.x" y="12">{{ column.head }}</text>
+        <text class="dim" [attr.x]="column.x" y="28">{{ $index ? say('visits_left', {share: number(column.share * 100) + '%'}) : ('insight.visits_all' | translate) }}</text>
+      }
+      @for (flow of flows; track flow) {
+        <path [class.on]="on.has(flow)" [attr.d]="flow.d" [attr.stroke-width]="flow.width < 1 ? 1 : flow.width"><title>{{ tell(flow) }}</title></path>
+      }
+      @for (node of nodes; track node.id) {
+        <g tabindex="0" role="button" [class.other]="node.event == null" [class.on]="on.has(node)" [attr.aria-pressed]="node === picked" [attr.aria-label]="headOf(node) + ' ' + node.name + ' ' + count(node)"
+           (click)="toggle(node)" (keydown.enter)="toggle(node)" (keydown.space)="toggle(node); $event.preventDefault()">
+          <rect class="hit" [attr.x]="node.x - 4" [attr.y]="node.y - (node.height < 18 ? 9 - node.height / 2 : 0)" width="128" [attr.height]="node.height < 18 ? 18 : node.height"></rect>
+          <rect class="mark" [attr.x]="node.x" [attr.y]="node.y" width="10" [attr.height]="node.height"></rect>
+          <text [attr.x]="node.x + 16" [attr.y]="node.y + node.height / 2 + 4">{{ node.name.length > 9 ? node.name.slice(0, 8) + '…' : node.name }} <tspan class="dim">{{ node.times | number }}</tspan></text>
+          <title>{{ node.name }}: {{ count(node) }}</title>
+        </g>
+      }
+    </svg>
+  </div>
+</div>
+@if (picked) {
+  <div class="panel">
+    <div class="cap"><h3>{{ headOf(picked) }} · {{ picked.name }} · {{ say('times_n', {n: number(picked.times)}) }}{{ ' ' }}
+      <insight-count [users]="picked.users" [text]="number(picked.users) + ' ' + ('insight.users' | translate)" [pick]="{step: picked.level, group: picked.event}" [name]="headOf(picked) + ' · ' + picked.name"></insight-count></h3><button nz-button nzType="link" nzSize="small" (click)="pick(null)">{{ 'insight.unpick' | translate }}</button></div>
+    <div class="sides">
+      @for (side of sides; track side.title) {
+        <section>
+          <h4>{{ side.title }}</h4>
+          @for (row of side.rows; track $index) {
+            <div class="bar" [class.end]="row.end"><span [title]="row.name">{{ row.name }}</span><span class="track"><i [style.width.%]="row.times / picked.times * 100"></i></span>
+              <em>{{ row.times | number }}</em><small>{{ row.times / picked.times | percent:'1.0-1' }}</small></div>
+          } @empty {
+            <p class="note">{{ (side.rows ? 'insight.path_edge' : 'insight.path_deeper') | translate }}</p>
+          }
+        </section>
+      }
+    </div>
+  </div>
+} @else {
+  <p class="note">{{ 'insight.path_pick' | translate }}</p>
+}

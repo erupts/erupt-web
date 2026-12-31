@@ -1,0 +1,34 @@
+// The panel beside the page being arranged: its head, what scrolls under it. Shared by the list and the settings
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+:host {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    color: @text;
+}
+
+header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 8px 0 16px;
+    border-bottom: 1px solid @line;
+    font-size: 15px;
+    font-weight: 600;
+
+    span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}

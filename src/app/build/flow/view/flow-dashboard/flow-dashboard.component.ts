@@ -1,5 +1,6 @@
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
 import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Router} from '@angular/router';
 import {FlowApiService} from '@flow/service/flow-api.service';
 import {FlowConfig, FlowGroup} from '@flow/model/flow.model';
 import {R} from '@shared/model/api.model';
@@ -61,6 +62,7 @@ export class FlowDashboardComponent implements OnInit, OnDestroy {
     constructor(private flowApiService: FlowApiService,
                 private instanceApiService: FlowInstanceApiService,
                 private drawerService: NzDrawerService,
+                private router: Router,
                 private i18n: I18NService) {
     }
 
@@ -88,7 +90,23 @@ export class FlowDashboardComponent implements OnInit, OnDestroy {
         ]).finally(() => {
             this.loading = false;
             this.updateFlowGroupsCache();
+            this.launch();
         });
+    }
+
+    // the tab was kept, and is shown again
+    _onReuseInit() {
+        this.loading || this.launch();
+    }
+
+    // the flow a tile of a workbench leads here to start
+    private launch() {
+        const id = this.router.parseUrl(this.router.url).queryParams["launch"];
+        if (!id) return;
+        const flow = this.flowConfigs.find(it => String(it.id) === id);
+        flow && this.launchFlow(flow);
+        // once: the tab coming back to this address later is not to start it again
+        this.router.navigateByUrl(this.router.url.split("?")[0], {replaceUrl: true}).then();
     }
 
     /**

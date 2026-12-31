@@ -1,0 +1,175 @@
+@let form = shape;
+@if (form === look.GREETING) {
+  <div class="greeting">
+    <nz-avatar [nzSize]="48" [nzSrc]="settings.user.avatar || null" [nzText]="settings.user.name?.substring(0, 1)"/>
+    <div>
+      <div class="greeting-hello">{{ hello | translate }}{{ settings.user.name && comma }}<b>{{ settings.user.name }}</b></div>
+      <div class="greeting-date">{{ today }}</div>
+    </div>
+  </div>
+} @else if (form === look.NUMBER) {
+  @let it = data && !failed ? number : null;
+  <widget-number [class.link]="page && !still" (click)="page && !still && toPage()" [name]="name" [icon]="sign" [hue]="color" [move]="stale ? null : it?.move"
+                 [note]="stale ? said('home.widget.from', {time: at | date:'HH:mm'}) : it?.note" [warn]="stale || it?.warn" [words]="words(it?.value)" [percent]="it?.percent">
+    @if (failed) {
+      <ng-container [ngTemplateOutlet]="broken"/>
+    } @else if (it) {
+      {{ it.value }}
+      @if (it.unit) {
+        <small>{{ it.unit }}</small>
+      }
+    } @else {
+      <div class="bones"><i></i></div>
+    }
+  </widget-number>
+} @else if (form === look.MODULE && data && part) {
+  <div class="module" [class.still]="still"><ng-container *ngComponentOutlet="part; inputs: hue ? {data: data, title: title, icon: sign, hue: hue} : {data: data, title: title}"/></div>
+  @if (stale) {
+    <ng-container [ngTemplateOutlet]="old"/>
+  }
+} @else {
+  <div class="head">
+    <b [title]="name">{{ name }}</b>
+    @if (stale) {
+      <ng-container [ngTemplateOutlet]="old"/>
+    } @else if (form === look.TABLE && data?.value != null) {
+      <small>{{ said('home.widget.total', {n: count(data.value)}) }}</small>
+    } @else if (form === look.LIST && data?.total) {
+      <small>{{ said('home.widget.total', {n: count(data.total)}) }}</small>
+    }
+  </div>
+  <div class="body" [class.still]="still">
+    @if (failed) {
+      <ng-container [ngTemplateOutlet]="broken"/>
+    } @else if (!data) {
+      <div class="bones" role="status" [attr.aria-label]="'monitor.loading' | translate"><i></i><i></i><i></i><i></i></div>
+    } @else {
+      @if (!(data.rows ?? data).length) {
+        <div class="hint">
+          @if (form === look.TABLE) {
+            {{ said('home.widget.none', {name: table}) }}
+          } @else {
+            <i [class]="widget.icon"></i>{{ widget.kind === kind.SHELL ? widget.desc : data.none ?? ('global.no_data' | translate) }}
+          }
+        </div>
+      } @else {
+        @switch (form) {
+          @case (look.BARS) {
+            <div class="bars">
+              @for (stat of data; track $index) {
+                <div>
+                  <div class="bar-text"><span [title]="stat.label">{{ stat.label }}</span><b>{{ stat.value }}</b></div>
+                  @if (stat.percent != null) {
+                    <!-- a full bar is no success here: 100% CPU must not turn green -->
+                    <nz-progress nzStatus="normal" [nzStrokeWidth]="8" [nzShowInfo]="false" [nzPercent]="+stat.percent"/>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @case (look.SHORTCUTS) {
+            <div class="shortcuts">
+              @for (row of data; track row.path) {
+                <a class="shortcut" [title]="row.title" (click)="open(row.path)">
+                  <i [class]="row.icon || 'fa fa-file-o'"></i><span>{{ row.title }}</span>
+                </a>
+              }
+            </div>
+          }
+          @case (look.LINKS) {
+            @let shown = links;
+            <div class="links">
+              @for (row of shown.rows; track row.path) {
+                <a [title]="row.title" (click)="open(row.path)">
+                  <i [class]="row.icon || 'fa fa-file-o'" [style.background]="row.color"></i><span>{{ row.title }}</span>
+                </a>
+              }
+              @if (shown.more) {
+                <a class="rest" [title]="page.text" (click)="toPage()"><i nz-icon nzType="ellipsis"></i><span>{{ 'global.more' | translate }}</span></a>
+              }
+            </div>
+          }
+          @case (look.LIST) {
+            <!-- a row that does not fit whole wraps into a column out of sight -->
+            @let wide = span;
+            @let more = described;
+            <div class="list" [class.told]="data.rows">
+              @for (row of rows; track $index) {
+                <div class="row" [class.link]="row.path && !still" (click)="open(row.path)">
+                  @if (row.icon) {
+                    <i [class]="row.icon" [style.color]="row.color"></i>
+                  }
+                  <span class="row-title" [title]="row.title">{{ row.title }}</span>
+                  @if (more) {
+                    <span class="dim" [title]="row.desc">{{ row.desc }}</span>
+                  }
+                  @if (data.rows) {
+                    <span class="dim content" [title]="row.content">{{ row.content }}</span>
+                  }
+                  @if (row.time != null) {
+                    @let at = clock(row);
+                    <span class="dim time" [style.min-width.ch]="wide" [class.late]="at.late">{{ at.text }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @case (look.TABLE) {
+            <div class="list table">
+              <div class="row heads">
+                @for (column of data.columns; track $index) {
+                  <span [class.figure]="figure(column.type)" [title]="column.title">{{ column.title }}</span>
+                }
+              </div>
+              @for (row of data.rows; track $index) {
+                <div class="row">
+                  @for (it of row; track $index) {
+                    @let type = data.columns[$index].type;
+                    @let text = cell(it.value, type);
+                    <span [class.figure]="figure(type)" [title]="text">
+                      @if (it.color) {
+                        <i class="dot" [style.background]="it.color"></i>
+                      }{{ text }}</span>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @case (look.FRAME) {
+            <iframe [src]="data | safeUrl" [title]="name" frameborder="0" height="100%" width="100%"></iframe>
+          }
+        }
+      }
+    }
+  </div>
+}
+
+<!-- the greeting has nothing to set, load or open -->
+@if (!still && form !== look.GREETING) {
+  <button type="button" class="more" nz-dropdown nzTrigger="click" nzPlacement="bottomRight" [nzDropdownMenu]="menu" [(nzVisible)]="menuOpen" [class.on]="menuOpen"
+          [title]="'global.more' | translate" [attr.aria-label]="name + ' · ' + ('global.more' | translate)">
+    <i nz-icon nzType="ellipsis"></i>
+  </button>
+  <nz-dropdown-menu #menu="nzDropdownMenu">
+    <ul nz-menu>
+      <li nz-menu-item (click)="setup.emit()"><i nz-icon nzType="setting"></i> {{ 'home.widget.setup' | translate }}</li>
+      <li nz-menu-item (click)="load()"><i nz-icon nzType="reload"></i> {{ 'global.refresh' | translate }}</li>
+      @if (page) {
+        <li nz-menu-item (click)="toPage()"><i nz-icon nzType="export"></i> {{ said('home.widget.page', {name: page.text}) }}</li>
+      }
+      @if (at) {
+        <li nz-menu-divider></li>
+        <li class="menu-note">{{ said('home.widget.at', {time: at | date:'HH:mm'}) }}</li>
+      }
+    </ul>
+  </nz-dropdown-menu>
+}
+
+<ng-template #broken>
+  <div class="hint" [title]="failed">
+    <span>{{ failed }}</span>
+    <button type="button" nz-button nzType="link" nzSize="small" (click)="$event.stopPropagation(); refused ? setup.emit() : load()">{{ (refused ? 'home.widget.fix' : 'home.widget.retry') | translate }}</button>
+  </div>
+</ng-template>
+
+<ng-template #old><small class="old">{{ said('home.widget.from', {time: at | date:'HH:mm'}) }}</small></ng-template>

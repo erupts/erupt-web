@@ -1,0 +1,187 @@
+@import (reference) '../../../insight/view/insight-colors.less';
+
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+
+:host {
+    // a chart here has the colors of the others around it
+    .insight-colors();
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+:host-context(html.dark) {
+    .insight-colors-dark();
+}
+
+header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 40px;
+    padding: 0 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+
+    a {
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: @text;
+
+        &:hover, &:focus-visible {
+            color: var(--ant-primary-color);
+        }
+    }
+
+    span {
+        overflow: hidden;
+        max-width: 50%;
+        font-size: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: @dim;
+    }
+
+    .old {
+        flex: none;
+        color: var(--ant-warning-color-active, #b45309);
+    }
+
+    // the menu of the tile lies in this corner: under the pointer, and always where there is none
+    :host(:hover) & {
+        padding-right: 42px;
+    }
+
+    @media (hover: none), (max-width: 640px) {
+        padding-right: 42px;
+    }
+}
+
+.drawn {
+    flex: 1;
+    min-height: 0;
+    cursor: pointer;
+
+    // the tile is the card; a theme that frames cards framed this one again
+    ::ng-deep .ant-card {
+        border: 0 !important;
+        box-shadow: none !important;
+        background: transparent !important;
+    }
+}
+
+.none {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 16px 8px;
+    font-size: 13px;
+    text-align: center;
+    color: @dim;
+}
+
+// several numbers beside each other, under one name
+:host(.group) {
+    justify-content: center;
+    padding: 0 20px;
+
+    header {
+        height: auto;
+        padding: 0 16px 0 0;
+        border: 0;
+
+        a {
+            font-size: 13px;
+            font-weight: 400;
+            color: @dim;
+        }
+    }
+
+    .drawn {
+        flex: none;
+        height: 58px;
+    }
+
+    .none {
+        flex: none;
+        flex-direction: row;
+        justify-content: flex-start;
+        height: 36px;
+        padding: 0;
+    }
+
+    @media (max-width: 640px) {
+        padding: 0 14px;
+    }
+
+    ::ng-deep {
+        .figures-group .figure {
+            gap: 0;
+
+            & + .figure {
+                padding-left: 16px;
+            }
+        }
+
+        .figure-title {
+            padding: 0;
+        }
+
+        .kpi-value {
+            font-weight: 600;
+            line-height: 36px;
+            font-variant-numeric: tabular-nums;
+        }
+    }
+}
+
+// one number: the card says the rest
+:host(.single) {
+    widget-number {
+        cursor: pointer;
+    }
+
+    cube-puzzle-report {
+        display: block;
+        height: 36px;
+    }
+
+    ::ng-deep {
+        .ant-card {
+            border: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            color: inherit;
+        }
+
+        .figures {
+            justify-content: flex-start;
+        }
+
+        .kpi-value {
+            // over the color a dashboard gives it: here the icon tells the cards apart
+            color: inherit !important;
+            font-weight: 650;
+            line-height: 36px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-compare {
+            display: none;
+        }
+    }
+}
+
+@container (max-width: 215px) {
+    :host(.single) ::ng-deep .kpi-value {
+        font-size: 26px !important;
+    }
+}

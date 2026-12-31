@@ -10,7 +10,7 @@ import {ReuseTabService} from '@delon/abc/reuse-tab';
 import {NzDropdownMenuComponent} from 'ng-zorro-antd/dropdown';
 import {ConnectionPositionPair, createFlexibleConnectedPositionStrategy, createNoopScrollStrategy, createOverlayRef, OverlayRef} from '@angular/cdk/overlay';
 import {TemplatePortal} from '@angular/cdk/portal';
-import {filter, first, fromEvent, merge} from 'rxjs';
+import {filter, finalize, first, fromEvent, merge, Observable, of, switchMap, tap} from 'rxjs';
 import {MenuService} from "@delon/theme";
 import {EruptAppData} from "@shared/model/erupt-app.model";
 import {CubePuzzleReportConfig} from "../cube-puzzle-report-config/cube-puzzle-report-config";
@@ -22,7 +22,10 @@ import {
     FilterDSL,
     isFigure,
     isWidget,
+    applyFilterDefaults,
+    isEmptyValue,
     parseRelativeDefault,
+    relativeRange,
     ReportDSL,
     ReportScreenStyle,
     ReportType,
@@ -40,6 +43,7 @@ import {
 } from "../../model/screen.util";
 import {ScreenEditor} from "./screen-editor";
 import {BaseField, CubeMeta, FieldType} from "../../model/cube.model";
+import {tileId} from "@shared/model/widget.model";
 import {deepClone} from "@shared/util/erupt.util";
 import {CubePuzzleReport} from "../cube-puzzle-report/cube-puzzle-report";
 import {CdkDragDrop, moveItemInArray} from '@angular/cdk/drag-drop';
@@ -51,6 +55,15 @@ import {CubePuzzleSubModelConfig} from "../cube-puzzle-sub-model-config/cube-puz
 import {NzDrawerRef, NzDrawerService} from "ng-zorro-antd/drawer";
 import {AiChatComponent} from "../../../ai/view/ai-chat/ai-chat.component";
 import {AI_ICON} from "@shared/util/ai-icon";
+
+// where the draft stands against what viewers see, by the text that says so
+enum Draft {
+    NEVER = 'cube.dashboard.state.never',
+    AHEAD = 'cube.dashboard.state.ahead',
+    LIVE = 'cube.dashboard.state.live'
+}
+
+const DRAFT_COLOR = {[Draft.NEVER]: 'default', [Draft.AHEAD]: 'warning', [Draft.LIVE]: 'success'};
 
 /** Where the editor's context menu opens from the pointer: below right, else flipped to fit the viewport */
 const STAGE_MENU_POSITIONS = [
@@ -81,6 +94,13 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
     saving: boolean = false;
 
     publishing: boolean = false;
+
+    // viewers have a published version to see, and the saved draft has changes it lacks
+    published = false;
+
+    ahead = false;
+
+    draftColor = DRAFT_COLOR;
 
     dashboard: Dashboard;
 
@@ -250,7 +270,8 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
             disablePushOnDrag: false,
             disablePushOnResize: false,
             pushResizeItems: false,
-            displayGrid: 'onDrag&Resize',
+            // where a report will land is shown by the grid's preview alone, as on the home page
+            displayGrid: 'none',
             disableWindowResize: false,
             disableWarnings: false,
             scrollToNewItems: false,
@@ -275,6 +296,10 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
             setReuseTabTitle(this.reuseTab, this.route, res.data.name);
             // A dashboard that was never edited has an empty DSL, or none: give it the parts everything
             // below reads, so neither the template nor an "add" has to ask whether they exist
+            this.published = !!res.data.publishDsl;
+            // told from what the server holds, before anything here fills the DSL in
+            this.ahead = this.published && this.signature(res.data.draftDsl) !== this.signature(res.data.publishDsl);
+            this.unnamed = !!res.data.publishDsl?.reports?.some(it => !it.id);
             this.dsl = (this.editModel ? res.data.draftDsl : res.data.publishDsl) || {};
             this.dsl.settings ??= {};
             this.dsl.reports ??= [];
@@ -297,7 +322,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
                 } catch (e) {}
             }
             // A data screen shows no filter controls, which are what otherwise fills in the defaults
-            this.applyFilterDefaults();
+            applyFilterDefaults(this.dsl.filters);
             this.cubeApiService.cubeMetadata(this.dashboard.cuber, this.dashboard.explore, this.dashboard.source).subscribe(res => {
                 const meta = res.data;
                 const fieldTitleMap = new Map<string, string>();
@@ -321,25 +346,6 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
             })
             this.initAutoRefresh();
         })
-    }
-
-    private isEmptyValue(v: any): boolean {
-        return v === null || v === undefined || v === ''
-            || (Array.isArray(v) && v.every(i => i === null || i === undefined));
-    }
-
-    /** Gives every filter without a value its default one */
-    private applyFilterDefaults() {
-        for (const filter of this.dsl?.filters || []) {
-            if (this.isEmptyValue(filter.value)) {
-                const rd = parseRelativeDefault(filter.defaultValue);
-                if (rd && filter.operator === CubeOperator.BETWEEN) {
-                    filter.value = this.computeRelativeDateRange(rd);
-                } else if (!this.isEmptyValue(filter.defaultValue)) {
-                    filter.value = filter.defaultValue;
-                }
-            }
-        }
     }
 
     /**
@@ -511,6 +517,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         // the copies of a group are a group of their own, not more members of the original
         const groups = new Map<string, string>();
         copies.forEach((it, i) => {
+            it.id = undefined;
             if (it.frame) {
                 it.frame.x += 24;
                 it.frame.y += 24;
@@ -1293,11 +1300,11 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
     }
 
     query() {
-        this.applyFilterDefaults();
+        applyFilterDefaults(this.dsl.filters);
         if (this.dsl?.filters) {
             for (const filter of this.dsl.filters) {
                 if (filter.notNull && !filter.hidden) {
-                    if (this.isEmptyValue(filter.value)) {
+                    if (isEmptyValue(filter.value)) {
                         const label = filter.title || this.cubeMeta?.fieldTitleMap?.get(filter.field) || filter.field;
                         this.message.warning(`${label} ${this.i18n.fanyi('cube.filter.config.not_null')}`);
                     }
@@ -1315,7 +1322,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         for (let filter of this.dsl.filters) {
             const rd = parseRelativeDefault(filter.defaultValue);
             if (rd && filter.operator === CubeOperator.BETWEEN) {
-                filter.value = this.computeRelativeDateRange(rd);
+                filter.value = relativeRange(rd);
             } else if (filter.defaultValue) {
                 filter.value = filter.defaultValue;
             } else {
@@ -1328,28 +1335,6 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         }
         for (let report of this.reports) {
             report.refresh();
-        }
-    }
-
-    private computeRelativeDateRange(rd: {type: 'PAST' | 'FUTURE'; days: number}): [string, string] {
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const fmt = (d: Date) =>
-            `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
-        const now = new Date();
-        if (rd.type === 'PAST') {
-            const start = new Date(now);
-            start.setDate(start.getDate() - rd.days);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(now);
-            end.setHours(23, 59, 59, 0);
-            return [fmt(start), fmt(end)];
-        } else {
-            const start = new Date(now);
-            start.setHours(0, 0, 0, 0);
-            const end = new Date(now);
-            end.setDate(end.getDate() + rd.days);
-            end.setHours(23, 59, 59, 0);
-            return [fmt(start), fmt(end)];
         }
     }
 
@@ -1368,21 +1353,33 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
 
     publishDescription: string = "";
 
+    /** Charts are live without an id, which a tile of a workbench knows them by: publishing again gives them one */
+    unnamed = false;
+
+    get draft(): Draft {
+        return !this.published ? Draft.NEVER : this.ahead ? Draft.AHEAD : Draft.LIVE;
+    }
+
+    /** Publishes the draft; from the edit state, as it is on the page: saved first, and the edit ends */
     publish() {
+        if (this.draft === Draft.LIVE && !this.unnamed && !this.hasUnsaved()) {
+            this.message.info(this.i18n.fanyi('cube.dashboard.publish_nothing'));
+            return;
+        }
         this.publishDescription = "";
         this.modal.confirm({
             nzTitle: this.i18n.fanyi('cube.dashboard.publish_confirm'),
             nzContent: this.publishContent,
             nzOnOk: () => {
                 this.publishing = true;
-                this.cubeApiService.publish(this.dashboard.id, this.publishDescription).subscribe({
-                    next: () => {
-                        this.message.success(this.i18n.fanyi('cube.dashboard.publish_success'));
-                        this.publishing = false;
-                    },
-                    error: () => {
-                        this.publishing = false;
-                    }
+                (this.edit || this.unnamed ? this.saveDraft() : of(null)).pipe(
+                    switchMap(() => this.cubeApiService.publish(this.dashboard.id, this.publishDescription)),
+                    finalize(() => this.publishing = false)
+                ).subscribe(() => {
+                    this.edit && this.endEdit();
+                    this.published = true;
+                    this.ahead = this.unnamed = false;
+                    this.message.success(this.i18n.fanyi('cube.dashboard.publish_success'));
                 });
             }
         });
@@ -1435,43 +1432,55 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
         this.initAutoRefresh();
     }
 
+    /** Saves the draft, which is then ahead of what viewers see if anything in it changed */
+    private saveDraft(): Observable<any> {
+        const changed = this.hasUnsaved();
+        this.dsl.reports?.forEach(it => it.id ??= tileId());
+        return this.cubeApiService.updateDsl(this.dashboard.id, this.dsl).pipe(tap(() => {
+            this.ahead ||= changed;
+            // saved is saved, whatever comes after it: cancel goes back to this, not to what it replaced
+            this.tempDsl = deepClone(this.dsl);
+            this.markSaved();
+        }));
+    }
+
+    /** A saved draft is seen by nobody else until it is published: said whenever that is the case */
+    private draftSaved() {
+        this.message.success(this.i18n.fanyi(this.draft === Draft.LIVE ? 'cube.dashboard.saved' : 'cube.dashboard.draft_saved'));
+    }
+
     /**
      * Saves the draft and stays in the edit state (ctrl / cmd + S); the save button saves and leaves it. What was
      * saved becomes what cancel goes back to and what unsaved changes are measured from.
      */
     saveInPlace() {
         this.saving = true;
-        this.cubeApiService.updateDsl(this.dashboard.id, this.dsl).subscribe({
-            next: () => {
-                this.tempDsl = deepClone(this.dsl);
-                this.markSaved();
-                this.message.success(this.i18n.fanyi('cube.dashboard.saved'));
-            },
-            complete: () => this.saving = false,
-            error: () => this.saving = false,
-        });
+        this.saveDraft().pipe(finalize(() => this.saving = false)).subscribe(() => this.draftSaved());
     }
 
     saveEdit() {
         this.saving = true;
-        this.cubeApiService.updateDsl(this.dashboard.id, this.dsl).subscribe(res => {
-            this.tempDsl = null;
-            this.options = {
-                ...this.options,
-                draggable: {...this.options.draggable, enabled: false},
-                resizable: {...this.options.resizable, enabled: false}
-            };
-            this.edit = false;
-            this.applyLayout();
-            this.watchHistory();
-            this.markSaved();
-        }, () => {
-        }, () => {
-            this.saving = false;
-            for (let report of this.reports) {
-                report.render()
-            }
-        })
+        this.saveDraft().pipe(finalize(() => this.saving = false)).subscribe(() => {
+            this.endEdit();
+            this.draftSaved();
+        });
+    }
+
+    /** Leaves the edit state with the draft as it was just saved */
+    private endEdit() {
+        this.tempDsl = null;
+        this.options = {
+            ...this.options,
+            draggable: {...this.options.draggable, enabled: false},
+            resizable: {...this.options.resizable, enabled: false}
+        };
+        this.edit = false;
+        this.applyLayout();
+        this.watchHistory();
+        this.markSaved();
+        for (let report of this.reports) {
+            report.render()
+        }
     }
 
     changedOptions() {
@@ -1561,6 +1570,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
             nzTitle: this.i18n.fanyi('cube.dashboard.copy_confirm'),
             nzOnOk: () => {
                 let dsl = deepCopy(item);
+                dsl.id = undefined;
                 dsl.x = 0;
                 dsl.y = 0;
                 if (dsl.frame) {
@@ -1649,7 +1659,7 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
                 const isEmpty = (v: any) => v === null || v === undefined
                     || (Array.isArray(v) && v.every((i: any) => i === null || i === undefined));
                 if (rd && filter.operator === CubeOperator.BETWEEN) {
-                    filter.value = this.computeRelativeDateRange(rd);
+                    filter.value = relativeRange(rd);
                 } else if (!isEmpty(dv)) {
                     filter.value = dv;
                 } else {

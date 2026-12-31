@@ -1,0 +1,43 @@
+<div class="portrait-head">
+  <h3>{{ 'insight.portrait' | translate }}</h3>
+  <span class="portrait-key"><i class="portrait-of"></i>{{ 'insight.portrait_group' | translate }}</span>
+  <span class="portrait-key"><i class="portrait-all"></i>{{ 'insight.portrait_all' | translate }}</span>
+  @if (rest.length && shown.length < most) {
+    <nz-select [ngModel]="null" (ngModelChange)="add($event)" nzShowSearch [nzPlaceHolder]="'insight.portrait_add' | translate">
+      @for (it of rest; track it.key) {
+        <nz-option [nzValue]="it.key" [nzLabel]="it.name"></nz-option>
+      }
+    </nz-select>
+  }
+</div>
+<div class="portrait">
+  @for (key of shown; track key) {
+    <section class="portrait-card">
+      <h4>{{ name(key) }}
+        <button nz-button nzType="text" nzSize="small" (click)="shown.splice($index, 1)" [title]="'insight.portrait_hide' | translate"
+                [attr.aria-label]="'insight.portrait_hide' | translate"><i nz-icon nzType="close"></i></button>
+      </h4>
+      @if (cards.get(key); as card) {
+        @for (bar of bars(card); track $index) {
+          <button type="button" class="portrait-row" [disabled]="!pickable(key, bar.row)" (click)="choose(key, bar.row)" [title]="(bar.share | percent:'1.0-1') + ' / ' + (bar.everyone | percent:'1.0-1') + ' · ' + bar.row.users + ' / ' + bar.row.all">
+            <span class="portrait-name">
+              @switch (bar.row.kind) {
+                @case (kind.RANGE) { {{ range(bar.row) }} }
+                @case (kind.OTHER) { {{ 'insight.other' | translate }} }
+                @case (kind.NONE) { {{ (card.tag ? 'insight.no_layer' : 'insight.no_value') | translate }} }
+                @default { {{ bar.row.value === true ? ('designer.bool.true' | translate) : bar.row.value === false ? ('designer.bool.false' | translate) : bar.row.value }} }
+              }
+            </span>
+            <span class="portrait-track"><i [style.width.%]="bar.width"></i><u [style.left.%]="bar.tick"></u></span>
+            <em>{{ bar.share | percent:'1.0-0' }}</em>
+            <small [class.up]="bar.points >= notable">{{ bar.points ? (bar.points > 0 ? '+' : '−') + abs(bar.points) + ' ' + ('insight.points' | translate) : ('insight.level' | translate) }}</small>
+          </button>
+        }
+      } @else if (failed) {
+        <button nz-button nzType="link" nzSize="small" (click)="ask([key])">{{ 'insight.retry' | translate }}</button>
+      } @else {
+        <nz-skeleton [nzActive]="true" [nzTitle]="false" [nzParagraph]="{rows: 4}"></nz-skeleton>
+      }
+    </section>
+  }
+</div>

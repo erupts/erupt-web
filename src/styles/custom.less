@@ -208,6 +208,11 @@ nz-picker, nz-picker .ant-calendar-picker {
     [nz-icon] {
         writing-mode: horizontal-tb;
     }
+
+    // it would lie on the panel beside a page being arranged
+    body:has(.home-grid.editing) & {
+        display: none;
+    }
 }
 
 /* A choice with a colour of its own (@VL color): a tinted pill with a dot of the colour, the

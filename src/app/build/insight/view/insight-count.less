@@ -1,0 +1,22 @@
+// the dots are always there: a phone has no hover to tell it by
+button {
+    padding: 0;
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    color: inherit;
+    text-decoration: underline dotted 1px;
+    text-underline-offset: 4px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--insight-ink);
+        text-decoration-style: solid;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--insight-ink);
+        outline-offset: 2px;
+    }
+}

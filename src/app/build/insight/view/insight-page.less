@@ -1,0 +1,462 @@
+@import (reference) 'insight-scrollbar.less';
+@import (reference) 'insight-colors.less';
+
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+:host {
+    display: block;
+    height: 100%;
+    // the tab bar takes its share of the column
+    min-height: 0;
+}
+
+.insight {
+    display: flex;
+    height: 100%;
+}
+
+// the drawer is outside the page
+.insight, .insight-crowd {
+    // the primary color as text
+    --insight-ink: var(--raft-ink, @primary);
+    // bars, lines and whatever else stands for an amount
+    --insight-mark: var(--raft-cyan, @primary);
+    .insight-colors();
+
+    // made for light pages, it is too dark to read on a dark one
+    :host-context(html.dark) & {
+        --insight-ink: var(--raft-ink, color-mix(in srgb, @primary 65%, #fff));
+        .insight-colors-dark();
+
+        ::ng-deep .ant-btn-link:not([disabled]) {
+            color: var(--insight-ink);
+        }
+    }
+}
+
+// what is analysed: its controls in one column, top to bottom in the order they are filled in
+.insight-setup {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 300px;
+    padding: 16px;
+    overflow: auto;
+    .seen-scrollbar();
+    background: @card;
+    border-right: 1px solid @line;
+
+    nz-select, nz-range-picker, nz-input-number {
+        width: 100%;
+    }
+}
+
+.insight-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    button {
+        padding: 0;
+
+        ::ng-deep .anticon + span, ::ng-deep span + .anticon {
+            margin-left: 4px;
+        }
+    }
+}
+
+.insight-title {
+    margin: 0 auto 0 0;
+    font-size: 16px;
+    font-weight: 600;
+
+    small {
+        margin-left: 4px;
+        font-size: 12px;
+        font-weight: 400;
+        color: @dim;
+    }
+}
+
+// how many are chosen of how many stands where the last of them would go
+.insight-setup insight-event ::ng-deep .ant-select-multiple .ant-select-selector {
+    padding-right: 64px;
+}
+
+.insight-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+
+    nz-input-number {
+        width: 96px;
+    }
+}
+
+.insight-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    border: 1px solid @line;
+    border-radius: 4px;
+}
+
+.insight-type {
+    display: flex;
+
+    label {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding: 0 4px;
+        overflow: hidden;
+        font-size: 13px;
+        text-align: center;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.insight-label {
+    margin-top: 8px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.insight-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    insight-event {
+        flex: 1;
+    }
+}
+
+// a step's own conditions, under its behavior and clear of its number
+.insight-own {
+    margin-left: 28px;
+}
+
+.insight-note {
+    font-size: 12px;
+    color: @dim;
+}
+
+.insight-kept-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    button {
+        margin: 0;
+        padding: 0;
+    }
+}
+
+// the cohorts or tags kept, across the column
+.insight-kept {
+    display: flex;
+    flex-direction: column;
+    margin: 0 -16px;
+
+    .insight-item {
+        display: flex;
+        align-items: flex-start;
+        border-left: 3px solid transparent;
+
+        &:hover, &.on {
+            background: @tint;
+        }
+
+        &.on {
+            border-left-color: @primary;
+        }
+    }
+
+    button:not(.insight-more) {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0 8px;
+        min-width: 0;
+        padding: 9px 4px 9px 13px;
+        text-align: left;
+        color: @text;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    .insight-more {
+        flex: none;
+        width: 32px;
+        height: 32px;
+        margin: 4px 6px 0 0;
+        padding: 0;
+    }
+
+    b {
+        overflow: hidden;
+        font-weight: 500;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    span {
+        font-variant-numeric: tabular-nums;
+    }
+
+    small {
+        grid-column: 1 / 3;
+        font-size: 12px;
+        color: @dim;
+    }
+
+    .bad {
+        color: var(--ant-error-color, #ff4d4f);
+    }
+
+    .insight-uses {
+        display: flex;
+        flex-wrap: wrap;
+        grid-column: 1 / 3;
+        gap: 2px 12px;
+        margin-top: 4px;
+        font-size: 12px;
+        color: @dim;
+
+        em {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 4px;
+            font-style: normal;
+        }
+
+        i {
+            width: 14px;
+            text-align: center;
+            color: var(--insight-ink);
+        }
+    }
+
+    .insight-note {
+        padding: 4px 16px;
+    }
+}
+
+// in a popover: as wide as the column it hangs in, and in sight on a low window
+.insight-saves {
+    width: 268px;
+    max-width: calc(100vw - 56px);
+    max-height: calc(100vh - 180px);
+    overflow: auto;
+    .seen-scrollbar();
+}
+
+.insight-no {
+    flex: none;
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+    color: var(--insight-ink);
+    background: @tint;
+
+    .insight-step & {
+        margin-right: 0;
+    }
+}
+
+// in reach however low the page is and however long the setup
+.insight-go {
+    position: sticky;
+    bottom: -16px;
+    z-index: 1;
+    margin: 0 -16px -16px;
+    padding: 12px 16px 16px;
+    background: @card;
+}
+
+// why the run button is off
+.insight-over {
+    font-size: 12px;
+    color: var(--ant-error-color, #ff4d4f);
+}
+
+.insight-result {
+    flex: 1;
+    min-width: 0;
+    padding: 24px;
+    overflow: auto;
+    .seen-scrollbar();
+}
+
+// all of the setup in a line, which opens it again
+.insight.folded .insight-setup {
+    display: none;
+}
+
+.insight-sum {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 12px;
+    padding: 6px 12px;
+    text-align: left;
+    color: @text;
+    background: @card;
+    border: 1px solid @line;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+        border-color: @primary;
+    }
+
+    > span {
+        flex: 1;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        min-width: 0;
+        line-height: 22px;
+
+        span {
+            margin-right: 20px;
+        }
+    }
+
+    small {
+        margin-right: 6px;
+        font-size: 12px;
+        color: @dim;
+    }
+
+    > i, em {
+        flex: none;
+        font-style: normal;
+        color: var(--insight-ink);
+    }
+}
+
+.insight-stale {
+    margin-bottom: 12px;
+}
+
+// the days, above what was found in them
+.insight-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 16px;
+
+    > span {
+        font-size: 13px;
+        color: @dim;
+    }
+
+    // told apart from one not chosen in every theme
+    ::ng-deep .ant-radio-button-wrapper-disabled {
+        opacity: .5;
+    }
+}
+
+.insight-save {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+// an answer of another setup than the one on the left: there to compare with, not to be read as the new one
+.insight-body.old {
+    opacity: .4;
+}
+
+.insight-hint {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 96px 0;
+    color: @dim;
+
+    i {
+        font-size: 28px;
+        opacity: .5;
+    }
+}
+
+.insight-crowd {
+    height: 100%;
+    background: @card;
+
+    insight-people {
+        height: 100%;
+    }
+}
+
+@media (max-width: 760px) {
+    // one column scrolling as a whole: the page around it does not scroll
+    .insight {
+        flex-direction: column;
+        overflow: auto;
+    }
+
+    .insight-setup {
+        width: auto;
+        overflow: visible;
+        border-right: 0;
+        border-bottom: 1px solid @line;
+    }
+
+    .insight-go {
+        position: static;
+    }
+
+    .insight-result {
+        flex: none;
+        padding: 16px 12px;
+        overflow: visible;
+    }
+
+    .insight-sum {
+        > span {
+            -webkit-line-clamp: 4;
+        }
+
+        em {
+            display: none;
+        }
+    }
+
+    // the icon alone: the words would send the buttons to a line of their own
+    .insight-bar > span {
+        font-size: 0;
+
+        i {
+            font-size: 14px;
+        }
+    }
+
+    .insight-kept {
+        max-height: 190px;
+        overflow: auto;
+    }
+}

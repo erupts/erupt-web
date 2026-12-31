@@ -1,0 +1,26 @@
+<button nz-button nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomRight" [nzPopoverContent]="form" [nzPopoverVisible]="open"
+        (nzPopoverVisibleChange)="start($event)" [disabled]="disabled"><i nz-icon nzType="save"></i>{{ label | translate }}</button>
+
+<ng-template #form>
+  <form class="keep" (ngSubmit)="save()" (keydown.escape)="close()">
+    <label class="title" for="insight-saved-name">{{ 'insight.saved_name' | translate }}</label>
+    <input nz-input #named id="insight-saved-name" name="name" [(ngModel)]="name" maxlength="255">
+    <div class="title">{{ 'insight.saved_days' | translate }}</div>
+    <nz-radio-group name="last" [(ngModel)]="last">
+      <label nz-radio [nzValue]="true">{{ fill('insight.user_days' | translate, {n: length}) }}<small>{{ 'insight.saved_last' | translate }}</small></label>
+      <label nz-radio [nzValue]="false">{{ days(asked.from, asked.to) }}<small>{{ 'insight.saved_fixed' | translate }}</small></label>
+    </nz-radio-group>
+    @if (!boards) {
+      <nz-spin nzSize="small"></nz-spin>
+    } @else if (boards.length) {
+      <div class="title">{{ 'insight.saved_boards' | translate }}</div>
+      @for (it of boards; track it.board.code) {
+        <label nz-checkbox [name]="it.board.code" [(ngModel)]="it.on">{{ it.name }}@if (everyones(it.board)) {<small>{{ 'insight.saved_everyone' | translate }}</small>}</label>
+      }
+    }
+    <div class="end">
+      <button nz-button type="button" (click)="close()">{{ 'global.cancel' | translate }}</button>
+      <button nz-button nzType="primary" [disabled]="!name.trim() || !boards" [nzLoading]="saving">{{ 'global.save' | translate }}</button>
+    </div>
+  </form>
+</ng-template>

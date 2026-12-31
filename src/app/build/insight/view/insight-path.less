@@ -1,0 +1,104 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+
+.flow {
+    padding: 12px 16px 8px;
+
+    svg {
+        display: block;
+    }
+
+    text {
+        font-size: 12px;
+        fill: @text;
+    }
+
+    .dim {
+        fill: @dim;
+        font-variant-numeric: tabular-nums;
+    }
+
+    path {
+        fill: none;
+        stroke: var(--insight-mark);
+        stroke-opacity: .22;
+    }
+
+    g {
+        cursor: pointer;
+        outline: none;
+
+        &:focus-visible .hit {
+            stroke: @text;
+            stroke-width: 2;
+        }
+    }
+
+    .hit {
+        fill: transparent;
+    }
+
+    .mark {
+        fill: var(--insight-mark);
+    }
+
+    .other .mark {
+        fill: @dim;
+    }
+
+    &.picking {
+        path {
+            stroke-opacity: .07;
+        }
+
+        path.on {
+            stroke-opacity: .55;
+        }
+
+        g:not(.on) {
+            opacity: .4;
+        }
+    }
+}
+
+.sides {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    section {
+        min-width: 0;
+        padding: 12px 16px 14px;
+    }
+
+    section + section {
+        border-left: 1px solid color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+    }
+
+    h4 {
+        margin: 0 0 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .bar {
+        grid-template-columns: 96px 1fr 60px 50px;
+    }
+}
+
+@media (max-width: 760px) {
+    .sides {
+        grid-template-columns: 1fr;
+
+        section + section {
+            border-top: 1px solid color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+            border-left: 0;
+        }
+    }
+}
+
+// as high as the card leaves it
+:host-context(insight-tile) .flow {
+    flex: 1 0 260px;
+    padding: 0;
+    overflow-y: hidden;
+}

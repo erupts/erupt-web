@@ -1,5 +1,8 @@
 import {GridsterItemConfig} from "angular-gridster2";
+import {addDays, endOfDay, startOfDay, subDays} from "date-fns";
+import {localDateTime} from "@shared/util/date.util";
 import {CubeOperator, FilterGroup, Sort} from "./cube-query.model";
+import {CubeMeta} from "./cube.model";
 
 export interface EruptUser {
     id: number;
@@ -169,6 +172,33 @@ export function parseRelativeDefault(value: any): {type: 'PAST' | 'FUTURE'; days
     return m ? {type: m[1] as 'PAST' | 'FUTURE', days: parseInt(m[2], 10)} : null;
 }
 
+export function isEmptyValue(v: any): boolean {
+    return v === null || v === undefined || v === ''
+        || (Array.isArray(v) && v.every(i => i === null || i === undefined));
+}
+
+/** The whole days a relative default stands for, as they are today */
+export function relativeRange({type, days}: {type: 'PAST' | 'FUTURE'; days: number}): [string, string] {
+    const now = new Date();
+    return type === 'PAST'
+        ? [localDateTime(startOfDay(subDays(now, days))), localDateTime(endOfDay(now))]
+        : [localDateTime(startOfDay(now)), localDateTime(endOfDay(addDays(now, days)))];
+}
+
+/** Gives every filter without a value its default one */
+export function applyFilterDefaults(filters: FilterDSL[] = []) {
+    for (const filter of filters) {
+        if (isEmptyValue(filter.value)) {
+            const rd = parseRelativeDefault(filter.defaultValue);
+            if (rd && filter.operator === CubeOperator.BETWEEN) {
+                filter.value = relativeRange(rd);
+            } else if (!isEmptyValue(filter.defaultValue)) {
+                filter.value = filter.defaultValue;
+            }
+        }
+    }
+}
+
 export interface CompareConfig {
     enabled?: boolean;
     type?: 'YOY' | 'MOM';
@@ -190,6 +220,8 @@ export interface ReportFrame {
 }
 
 export interface ReportDSL extends GridsterItemConfig {
+    // what a tile of a workbench knows it by; given as the draft is saved
+    id?: string;
     // Position on a data screen. The grid position (x, y, cols, rows) stays the dashboard's own,
     // so switching the mode back and forth loses neither layout
     frame?: ReportFrame;
@@ -309,4 +341,16 @@ export interface ReportScreenStyle {
     locked?: boolean;     // cannot be picked or moved on the canvas; a press goes to what lies below
     hidden?: boolean;     // not shown, in the editor and published alike; still listed among the layers
     group?: string;       // reports with the same value are selected, and so moved, together
+}
+
+/** One chart of a published dashboard as a tile of a workbench (ChartWidget.Drawn) */
+export interface CubeTiled {
+    name: string;
+    // whether it is drawn as a number card
+    figure: boolean;
+    dashboard: Dashboard;
+    report: ReportDSL;
+    filters?: FilterDSL[];
+    subModels?: SubModelDSL[];
+    meta: CubeMeta;
 }

@@ -1,0 +1,132 @@
+@if (fixed) {
+<h2 class="audience-fixed">{{ name }}<small>{{ 'insight.fixed' | translate }}</small></h2>
+} @else if (!sample) {
+<div class="audience-top">
+  <input nz-input class="audience-name" [(ngModel)]="name" maxlength="255" [placeholder]="(tag ? 'insight.tag_name' : 'insight.cohort_name') | translate"
+         [attr.aria-label]="(tag ? 'insight.tag_name' : 'insight.cohort_name') | translate">
+  @if (editable) {
+    <label nz-checkbox [(ngModel)]="auto">{{ 'insight.auto' | translate }}</label>
+    @if (auto) {
+      <input nz-input class="audience-at" type="time" [(ngModel)]="at" [attr.aria-label]="'insight.auto_at' | translate">
+    }
+    <span class="audience-gap"></span>
+    @if (id) {
+      <button nz-button [disabled]="!savable || saving" (click)="save(null)">{{ 'insight.save_as' | translate }}</button>
+    }
+    <button nz-button nzType="primary" [disabled]="!savable" [nzLoading]="saving" (click)="save(id)">{{ 'global.save' | translate }}</button>
+  }
+</div>
+}
+
+@if (kept?.failed) {
+  <nz-alert class="audience-alert" nzType="error" nzShowIcon [nzMessage]="fill('insight.auto_failed' | translate, {since: kept.failed | date:'MM-dd HH:mm', why: kept.failure, day: kept.countTime | date:'MM-dd HH:mm'})"></nz-alert>
+}
+
+@if (tag) {
+  @if (stale) {
+    <nz-alert class="audience-alert" nzType="warning" nzShowIcon [nzMessage]="'insight.audience_stale' | translate"></nz-alert>
+  }
+  @if (counted) {
+    <div class="audience-split" [class.old]="stale">
+      @for (count of counts; track $index; let i = $index, last = $last) {
+        @if (all && count) {
+          <span [class.rest]="last" [style.flex]="count" [style.--shade.%]="100 - i * 60 / counts.length" [title]="(last ? ('insight.no_layer' | translate) : split[i].name) + ' ' + (count | number)">
+            {{ last ? ('insight.no_layer' | translate) : split[i].name }} {{ count / all | percent:'1.0-0' }}</span>
+        }
+      }
+    </div>
+  }
+  <div class="audience-note">{{ 'insight.layer_hint' | translate }}</div>
+  <div class="audience-card">
+    @for (item of layers; track item; let i = $index) {
+      <div class="layer">
+        <div class="layer-head">
+          <span class="layer-no">{{ i + 1 }}</span>
+          <input nz-input [(ngModel)]="item.name" maxlength="64" [placeholder]="'insight.layer_name' | translate" [attr.aria-label]="'insight.layer_name' | translate">
+          <span class="layer-brief" [title]="brief(item)">{{ brief(item) }}</span>
+          <span class="layer-count"><ng-container [ngTemplateOutlet]="within" [ngTemplateOutletContext]="{$implicit: i, name: item.name.trim()}"></ng-container> <small>{{ 'insight.users' | translate }}</small></span>
+          <span class="layer-tools">
+            <button nz-button nzType="link" nzSize="small" [attr.aria-expanded]="open === i" (click)="open = open === i ? -1 : i">{{ (open === i ? 'insight.layer_close' : 'insight.layer_edit') | translate }}</button>
+            <button nz-button nzType="text" nzSize="small" [disabled]="!i" (click)="move(i, i - 1)" [title]="'insight.up' | translate" [attr.aria-label]="'insight.up' | translate"><i nz-icon nzType="arrow-up"></i></button>
+            <button nz-button nzType="text" nzSize="small" [disabled]="$last" (click)="move(i, i + 1)" [title]="'insight.down' | translate" [attr.aria-label]="'insight.down' | translate"><i nz-icon nzType="arrow-down"></i></button>
+            <button nz-button nzType="text" nzSize="small" [disabled]="layers.length < 2" (click)="remove(i)" [title]="'global.delete' | translate" [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+          </span>
+        </div>
+        @if (open === i) {
+          <insight-rule-editor class="layer-rule" [rule]="item" [source]="source" [maxDays]="maxDays" [self]="self"></insight-rule-editor>
+        }
+      </div>
+    }
+    <div class="layer layer-head">
+      <span class="layer-no"></span>
+      <span class="layer-brief">{{ 'insight.no_layer_hint' | translate }}</span>
+      <span class="layer-count"><ng-container [ngTemplateOutlet]="within" [ngTemplateOutletContext]="{$implicit: layers.length, name: ''}"></ng-container> <small>{{ 'insight.users' | translate }}</small></span>
+    </div>
+  </div>
+  @if (!sample) {
+  <div class="audience-run">
+    <button nz-button nzType="link" class="audience-add" (click)="addLayer()"><i nz-icon nzType="plus"></i>{{ 'insight.layer_add' | translate }}</button>
+    <span class="audience-gap"></span>
+    <ng-container [ngTemplateOutlet]="run"></ng-container>
+  </div>
+  }
+} @else {
+  @if (!fixed) {
+  <insight-rule-editor class="audience-card" [rule]="layers[0]" [source]="source" [maxDays]="maxDays" [self]="self">
+    <span class="audience-gap"></span>
+    <ng-container [ngTemplateOutlet]="run"></ng-container>
+  </insight-rule-editor>
+  }
+  @if (stale) {
+    <nz-alert class="audience-alert audience-below" nzType="warning" nzShowIcon [nzMessage]="'insight.audience_stale' | translate"></nz-alert>
+  }
+  @if (counted) {
+    <div [class.old]="stale">
+      @let title = name.trim() || ('insight.people_met' | translate);
+      <div class="audience-figure">
+        <b><insight-count [users]="counts[0]" [on]="!stale && ready" (see)="see(counts[0], request(), title)"></insight-count></b>
+        <span>{{ fixed ? ('insight.users' | translate) : fresh ? fill('insight.of_all' | translate, {share: counts[0] / (all || 1) | percent:'1.0-1'}) : fill('insight.counted_at' | translate, {at: kept?.countTime | date:'MM-dd HH:mm'}) }}</span>
+        @if (!fresh && !drawn && counts[0] && source.attributes) {
+          <button nz-button nzType="link" nzSize="small" [disabled]="stale || !ready" (click)="draw()">{{ 'insight.portrait_show' | translate }}</button>
+        }
+      </div>
+      @if (!counts[0]) {
+        <div class="audience-note">{{ 'insight.cohort_nobody' | translate }}</div>
+      } @else if (drawn) {
+        @if (fixed) {
+          <insight-portrait [rule]="drawn" [source]="source"></insight-portrait>
+        } @else {
+          <insight-portrait [rule]="drawn" [source]="source" (pick)="narrow($event)"></insight-portrait>
+        }
+      }
+    </div>
+  }
+  @if (!source.attributes) {
+    <div class="audience-note audience-below">{{ 'insight.no_users' | translate }}
+      @if (configurable) {
+        <a routerLink="/build/table/InsightSource">{{ 'insight.no_users_set' | translate }}</a>
+      }
+    </div>
+  }
+}
+
+@if (!id && !counted) {
+  <insight-sample class="audience-below" [type]="tag ? types.TAG : types.COHORT"></insight-sample>
+}
+
+<!-- who is in a layer can be asked of a tag that is kept -->
+<ng-template #within let-i let-layer="name">
+  @if (inLayer(i) == null) {
+    —
+  } @else {
+    @let title = name + ' · ' + (layer || ('insight.no_layer' | translate));
+    <insight-count [users]="inLayer(i)" [on]="id && !dirty" (see)="see(inLayer(i), layerRule(layer), title)"></insight-count>
+  }
+</ng-template>
+
+<ng-template #run>
+  @if (!ready && missing) {
+    <span class="audience-note">{{ missing | translate }}</span>
+  }
+  <button nz-button nzType="primary" [disabled]="!ready" [nzLoading]="loading" (click)="count()">{{ 'insight.cohort_count' | translate }}</button>
+</ng-template>

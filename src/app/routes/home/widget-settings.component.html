@@ -1,0 +1,53 @@
+<header>
+  <span [title]="tile.title || auto">{{ ('home.widget.setting' | translate).replace('{name}', tile.title || auto) }}</span>
+  <button nz-button nzType="text" (click)="closed.emit()" [title]="'home.widget.fold' | translate" [attr.aria-label]="'home.widget.fold' | translate">
+    <i nz-icon nzType="close"></i>
+  </button>
+</header>
+<div class="form">
+  @if (denied) {
+    <p class="note">{{ 'home.widget.denied' | translate }}</p>
+  } @else if (lazy) {
+    <ng-container *ngComponentOutlet="lazy.form; inputs: inputs; ngModule: lazy.module"/>
+  } @else if (loading) {
+    <nz-skeleton [nzActive]="true" [nzTitle]="false" [nzParagraph]="{rows: 5}"/>
+  }
+  <label for="widget-title">{{ 'home.widget.title' | translate }}</label>
+  <input nz-input id="widget-title" maxlength="60" [ngModel]="tile.title" (ngModelChange)="alter({title: $event.trim() || null})" [placeholder]="auto"/>
+  @if (tile.config?.filters) {
+    <p class="note">{{ 'home.widget.title.note' | translate }}</p>
+  }
+  @if (painted(widget, tile.config)) {
+    <label>{{ 'designer.type.icon' | translate }}</label>
+    <erupt-icon-picker [showColors]="false" [ngModel]="tile.icon || home.sign(widget, tile.config)" (ngModelChange)="alter({icon: $event || null})"/>
+    <label id="widget-hue">{{ 'cube.widget.color' | translate }}</label>
+    <div class="hues" role="group" aria-labelledby="widget-hue">
+      @for (it of hues; track it) {
+        <button type="button" [style.background]="colors[it]" [attr.aria-label]="it" [attr.aria-pressed]="tile.hue === it" (click)="alter({hue: it})"></button>
+      }
+    </div>
+  }
+  @let sizes = named;
+  @if (sizes.length) {
+    <label id="widget-size">{{ 'home.widget.size' | translate }}</label>
+    <div class="choices" role="group" aria-labelledby="widget-size">
+      @for (it of sizes; track it.name) {
+        <button type="button" [disabled]="it.off" [attr.aria-pressed]="tile.cols === it.cols && tile.rows === it.rows" [title]="it.off ? ('home.widget.size.off' | translate) : ''"
+                (click)="alter({cols: it.cols, rows: it.rows})">{{ it.name | translate }}</button>
+      }
+    </div>
+    <p class="note by-pointer">{{ 'home.widget.size.note' | translate }}</p>
+  }
+  <label id="widget-refresh">{{ 'home.widget.refresh' | translate }}</label>
+  <nz-select [ngModel]="refresh" (ngModelChange)="alter({refresh: $event})" aria-labelledby="widget-refresh">
+    @for (it of refreshes; track it) {
+      <nz-option [nzValue]="it" [nzLabel]="'home.widget.refresh.' + it | translate"/>
+    }
+  </nz-select>
+</div>
+<footer>
+  @if (!widget.once && !denied) {
+    <button nz-button (click)="doubled.emit()">{{ 'home.widget.copy' | translate }}</button>
+  }
+  <button nz-button nzDanger class="last" (click)="remove.emit()">{{ 'global.delete' | translate }}</button>
+</footer>

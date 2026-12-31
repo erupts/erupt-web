@@ -12,7 +12,7 @@ import {
     ReportDSL,
     ReportType
 } from "../../model/dashboard.model";
-import {BaseField, CubeMeta} from "../../model/cube.model";
+import {CubeMeta, indexMeta} from "../../model/cube.model";
 import {CubeOperator} from "../../model/cube-query.model";
 
 /**
@@ -106,7 +106,7 @@ export class CubeVisComponent implements OnInit, OnChanges {
                     this.unavailable = true;
                     return;
                 }
-                this.cubeMeta = CubeVisComponent.indexMeta(res.data);
+                this.cubeMeta = indexMeta(res.data);
                 this.reports = this.vis.cubeView.charts.map(chart => this.toReport(chart));
                 this.applyFilters();
             },
@@ -115,19 +115,6 @@ export class CubeVisComponent implements OnInit, OnChanges {
                 this.unavailable = true;
             }
         });
-    }
-
-    // the report component looks fields up through these maps (titles, types, drill)
-    private static indexMeta(meta: CubeMeta): CubeMeta {
-        const fieldTitleMap = new Map<string, string>();
-        const fieldMap = new Map<string, BaseField>();
-        for (const it of [...(meta.dimensions || []), ...(meta.measures || []), ...(meta.parameters || [])]) {
-            fieldTitleMap.set(it.code, it.title);
-            fieldMap.set(it.code, it);
-        }
-        meta.fieldTitleMap = fieldTitleMap;
-        meta.fieldMap = fieldMap;
-        return meta;
     }
 
     // cube field codes are "Cube.field"; the annotation may name the field alone

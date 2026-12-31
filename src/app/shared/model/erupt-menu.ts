@@ -108,6 +108,7 @@ export enum MenuTypeEnum {
     cube = "cube",
     form = "form",
     aiCanvas = "aiCanvas",
+    board = "board",
     // a page of tabs: its child menus are the tabs (TabsPageComponent)
     tabs = "tabs",
 }

@@ -1,0 +1,49 @@
+<div class="figure"><b>{{ answer.goals | number }}</b><span>{{ say('goals_n', {goal: event(asked.steps[asked.steps.length - 1].event)}) }}@if (asked.value) { · {{ property(asked.value) }} {{ number(answer.value, 2) }} }</span>
+  <b><insight-count [users]="answer.users" [pick]="{}" [name]="say('who_did', {name: event(asked.steps[asked.steps.length - 1].event)})"></insight-count></b><span>{{ 'insight.users' | translate }}</span>
+  <b>{{ answer.touched / answer.goals | percent:'1.0-1' }}</b><span>{{ say('touched', {n: asked.days}) }}</span></div>
+<div class="panel">
+  <div class="cap"><h3>{{ title }}</h3>
+    @if (asked.value) {
+      <nz-radio-group [(ngModel)]="by" (ngModelChange)="sort()" nzSize="small" nzButtonStyle="solid">
+        <label nz-radio-button nzValue="goals">{{ 'insight.times' | translate }}</label>
+        <label nz-radio-button nzValue="value">{{ 'insight.amount' | translate }}</label>
+      </nz-radio-group>
+    }
+  </div>
+  <div class="scroll">
+    <table>
+      <thead>
+      <tr>
+        <th>{{ asked.group ? property(asked.group) : ('insight.touch' | translate) }}</th>
+        @for (it of models; track it.id) {
+          <th [class.on]="it.id === model" [attr.aria-sort]="it.id === model ? 'descending' : 'none'">
+            <button type="button" (click)="sort(it.id)"><b>{{ it.key | translate }}{{ it.id === model ? ' ↓' : '' }}</b>{{ it.key + '.how' | translate }}</button>
+          </th>
+        }
+      </tr>
+      </thead>
+      <tbody>
+      @for (row of rows; track row) {
+        <tr>
+          <td>{{ row.name }}@if (row.unknown) {<small>{{ 'insight.no_value' | translate }}</small>}</td>
+          @for (share of row.shares; track $index) {
+            <td [class.on]="$index === model" [title]="number(share[by], 2)">
+              <span class="value"><span>{{ number(share[by]) }}</span><small>{{ this.share(share[by]) | percent:'1.0-1' }}</small></span>
+              <span class="track"><i [style.width.%]="share[by] / most * 100"></i></span>
+            </td>
+          }
+        </tr>
+      }
+      <tr class="none">
+        <td>{{ 'insight.untouched' | translate }}</td>
+        @for (it of models; track it.id) {
+          <td [title]="number(untouched[by], 2)"><span class="value"><span>{{ number(untouched[by]) }}</span><small>{{ share(untouched[by]) | percent:'1.0-1' }}</small></span></td>
+        }
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+@if (cut) {
+  <p class="note">{{ 'insight.touch_cut' | translate }}</p>
+}

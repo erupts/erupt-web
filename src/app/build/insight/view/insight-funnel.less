@@ -1,0 +1,133 @@
+.funnel {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 24px;
+
+    .head {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    .track {
+        height: 28px;
+        border-radius: 6px;
+
+        i {
+            min-width: 2px;
+            border-radius: 6px;
+        }
+    }
+
+    .stopped {
+        margin-left: 12px;
+    }
+
+    small {
+        display: block;
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+    }
+}
+
+.insight-no {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border-radius: 50%;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+    color: var(--insight-ink);
+    background: color-mix(in srgb, var(--ant-primary-color) 10%, transparent);
+}
+
+:host-context(insight-tile) .funnel {
+    justify-content: space-around;
+    gap: 12px;
+    padding: 4px 0;
+
+    .track {
+        height: 14px;
+    }
+
+    .gap, small {
+        display: none;
+    }
+}
+
+.gap {
+    margin: -8px 0 12px 8px;
+    padding: 4px 0 4px 16px;
+    font-size: 12px;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+    border-left: 2px solid color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+
+    i {
+        margin-right: 6px;
+    }
+}
+
+// a group on each row, a step in each column
+.split {
+    th button {
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+
+        i {
+            margin-left: 4px;
+
+            &.off {
+                visibility: hidden;
+            }
+        }
+    }
+
+    th[aria-sort] {
+        font-weight: 600;
+        color: var(--erupt-text, #000000d9);
+    }
+
+    // above the rate, not the number of people
+    th:not(:first-child, :nth-child(2), :last-child) {
+        text-align: left;
+    }
+
+    td div {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 5px;
+    }
+
+    td small {
+        font-weight: 400;
+    }
+
+    // the steps share what room there is
+    td:not(:first-child, :nth-child(2), .total) {
+        width: 20%;
+        min-width: 130px;
+    }
+
+    .track {
+        height: 6px;
+    }
+
+    .best, .best div > span {
+        font-weight: 700;
+    }
+}
+
+.foot {
+    margin: 0;
+    padding: 8px 16px 12px;
+}

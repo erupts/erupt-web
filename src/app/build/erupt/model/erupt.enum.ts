@@ -20,6 +20,7 @@ export class RestPath {
     public static revision: string = RestPath.erupt + "/revision";
     public static share: string = RestPath.erupt + "/share";
     public static tableView: string = RestPath.erupt + "/table-view";
+    public static widget: string = RestPath.erupt + "/widget";
 }
 
 export enum EditType {

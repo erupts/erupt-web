@@ -1,0 +1,231 @@
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@primary: var(--ant-primary-color);
+@or: var(--ant-warning-color, #b45309);
+
+:host {
+    display: block;
+    padding: 12px 16px;
+}
+
+.rule-empty {
+    padding: 8px 0 12px;
+    font-size: 12px;
+    color: @dim;
+}
+
+// a rail to the left of the conditions it joins
+.rule-group {
+    position: relative;
+    padding-left: 46px;
+
+    &.one {
+        padding-left: 0;
+    }
+}
+
+.rule-rail {
+    position: absolute;
+    top: 24px;
+    bottom: 24px;
+    left: 16px;
+    width: 14px;
+    border: 1.5px solid @primary;
+    border-right: 0;
+    opacity: .55;
+
+    .any > & {
+        border-color: @or;
+    }
+}
+
+.rule-join {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 1px;
+    translate: 0 -50%;
+    min-width: 32px;
+    height: 26px;
+    padding: 0 4px;
+    font-weight: 600;
+    color: var(--insight-ink);
+    background: var(--erupt-bg-container, #fff);
+    border: 1px solid @primary;
+    border-radius: 4px;
+    cursor: pointer;
+
+    .any > & {
+        color: var(--raft-ink, @or);
+        border-color: @or;
+    }
+}
+
+.rule-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 0;
+
+    & + & {
+        border-top: 1px solid @line;
+    }
+
+    > button {
+        flex: none;
+        margin-top: 4px;
+    }
+}
+
+// what kind of condition it is, in a column of its own
+.rule-type {
+    display: flex;
+    flex: 0 0 84px;
+    align-items: baseline;
+    gap: 6px;
+    padding-top: 7px;
+    font-size: 12px;
+    line-height: 18px;
+    color: @dim;
+    overflow-wrap: anywhere;
+
+    i {
+        flex: none;
+        width: 14px;
+        text-align: center;
+        color: var(--insight-ink, @primary);
+    }
+}
+
+.rule-say, .rule-step {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rule-say {
+    flex: 1;
+}
+
+.rule-nest {
+    flex: 1;
+    min-width: 0;
+}
+
+.rule-name {
+    width: 160px;
+}
+
+.rule-short {
+    width: auto;
+    min-width: 100px;
+}
+
+.rule-unit {
+    width: auto;
+    min-width: 76px;
+}
+
+.rule-count {
+    width: 70px;
+}
+
+.rule-number {
+    width: 120px;
+}
+
+.rule-values {
+    flex: 0 1 auto;
+    min-width: 200px;
+    max-width: 100%;
+}
+
+.rule-arrow {
+    color: @dim;
+}
+
+// a behavior's own conditions, below the sentence it is in
+.rule-own {
+    flex-basis: 100%;
+    padding-left: 14px;
+    border-left: 2px solid @line;
+}
+
+.rule-add {
+    margin: 0;
+    padding: 0;
+}
+
+.rule-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 18px;
+    margin: 4px -16px -12px;
+    padding: 10px 16px;
+    border-top: 1px solid @line;
+}
+
+.rule-nest .rule-add {
+    margin-right: 18px;
+}
+
+@media (max-width: 760px) {
+    :host {
+        padding: 8px 10px;
+    }
+
+    .rule-group {
+        padding-left: 38px;
+    }
+
+    // the type and the delete button on one line, the sentence below them
+    .rule-item {
+        flex-wrap: wrap;
+        align-items: center;
+
+        > button {
+            order: -1;
+            margin-top: 0;
+        }
+
+        > .rule-say {
+            flex: 1 0 100%;
+        }
+
+        // a group has no type to share the line with
+        > .rule-say:first-child {
+            flex: 1;
+        }
+
+        > .rule-say:first-child + button {
+            order: 0;
+        }
+    }
+
+    .rule-type {
+        flex-basis: calc(100% - 40px);
+        order: -2;
+        padding-top: 0;
+    }
+
+    .rule-rail {
+        left: 12px;
+    }
+
+    .rule-join {
+        left: -3px;
+    }
+
+    .rule-values {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .rule-foot {
+        margin: 4px -10px -8px;
+        padding: 8px 10px;
+    }
+}

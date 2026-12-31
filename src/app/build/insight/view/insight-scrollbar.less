@@ -1,0 +1,20 @@
+// always seen: a thin one is hidden by macOS until something scrolls
+.seen-scrollbar() {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+
+    &::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: none;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        border: 2px solid transparent;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--erupt-text, #000000d9) 32%, transparent) content-box;
+    }
+}

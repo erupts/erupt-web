@@ -42,3 +42,11 @@ export enum FieldType {
     STRING = "STRING",
     DATE = "DATE",
 }
+
+/** Charts look the fields of a model up through these maps: titles, types, drill-down */
+export function indexMeta(meta: CubeMeta): CubeMeta {
+    const fields: BaseField[] = [...(meta.dimensions || []), ...(meta.measures || []), ...(meta.parameters || [])];
+    meta.fieldTitleMap = new Map(fields.map(it => [it.code, it.title]));
+    meta.fieldMap = new Map(fields.map(it => [it.code, it]));
+    return meta;
+}

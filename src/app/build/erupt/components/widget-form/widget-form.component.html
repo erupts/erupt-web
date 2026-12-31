@@ -1,0 +1,48 @@
+@if (build) {
+  <erupt-edit-type [eruptBuildModel]="build" [col]="col" size="default"/>
+} @else if (data) {
+  <label id="widget-table">{{ 'home.widget.table' | translate }}</label>
+  <nz-select nzShowSearch [ngModel]="data.erupt" (ngModelChange)="pick($event)" [nzOptions]="tables" aria-labelledby="widget-table"/>
+  @if (data.erupt) {
+    <label id="widget-show">{{ 'home.widget.show' | translate }}</label>
+    <div class="choices" role="group" aria-labelledby="widget-show">
+      @for (it of shows; track it) {
+        <button type="button" [attr.aria-pressed]="data.show === it" (click)="data.show = it">{{ 'home.widget.show.' + it | translate }}</button>
+      }
+    </div>
+  }
+  @if (model) {
+    @if (data.show === show.NUMBER && totals.length) {
+      <label id="widget-total">{{ 'home.widget.count' | translate }}</label>
+      <nz-select [(ngModel)]="data.total" [nzPlaceHolder]="'home.widget.count.rows' | translate" aria-labelledby="widget-total">
+        <nz-option [nzValue]="null" [nzLabel]="'home.widget.count.rows' | translate"/>
+        @for (it of totals; track it.value) {
+          <nz-option [nzValue]="it.value" [nzLabel]="it.label"/>
+        }
+      </nz-select>
+    }
+    <label>{{ 'home.widget.where' | translate }}</label>
+    <erupt-search [searchEruptModel]="model" [col]="col" size="default"/>
+    @for (date of dates; track date.field.fieldName) {
+      <erupt-search-se [field]="date.field">
+        <nz-select [(ngModel)]="date.days" [nzPlaceHolder]="'home.widget.all' | translate">
+          <nz-option [nzValue]="null" [nzLabel]="'home.widget.all' | translate"/>
+          @for (it of spans; track it) {
+            <nz-option [nzValue]="it" [nzLabel]="it === 1 ? ('global.today' | translate) : ('home.widget.days' | translate).replace('{n}', '' + it)"/>
+          }
+        </nz-select>
+      </erupt-search-se>
+    }
+    <p class="note">{{ ('home.widget.where.note' | translate).replace('{name}', table ?? '') }}</p>
+    @if (data.show === show.LIST) {
+      <label id="widget-columns">{{ 'home.widget.columns' | translate }}</label>
+      <nz-select nzMode="multiple" [ngModel]="data.columns ?? first" (ngModelChange)="choose($event)" [nzOptions]="columns" aria-labelledby="widget-columns"/>
+      <label id="widget-rows">{{ 'home.widget.rows' | translate }}</label>
+      <div class="choices" role="group" aria-labelledby="widget-rows">
+        @for (it of rows; track it) {
+          <button type="button" [attr.aria-pressed]="data.rows === it" (click)="data.rows = it">{{ it }}</button>
+        }
+      </div>
+    }
+  }
+}

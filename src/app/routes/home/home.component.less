@@ -1,0 +1,325 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+// the shell's divider colour is made for table grids; around and inside a card it reads heavy
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+:host {
+    display: block;
+    height: 100%;
+    overflow: auto;
+}
+
+.page-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+// the way into customizing stays out of the page's way until the pointer is on it
+.home-customize {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity .2s;
+
+    :host:hover &, &:focus-visible {
+        opacity: 1;
+    }
+}
+
+// the editing bar of the cube dashboard: stays while the page scrolls under it
+.home-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 50px;
+    padding: 0 12px;
+    background: @card;
+    border-bottom: 1px solid @line;
+
+    // ant-design indents a button that follows another
+    .ant-btn {
+        flex: none;
+        margin-left: 0;
+    }
+
+    .open {
+        color: var(--erupt-picked, color-mix(in srgb, @primary 60%, var(--erupt-text, #000)));
+        border-color: @primary;
+        background: @tint;
+    }
+}
+
+.home-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 18px;
+    font-weight: 600;
+    color: @text;
+}
+
+// the page and, while it is edited, the list of widgets beside it
+.home-body {
+    position: relative;
+    flex: 1;
+    display: flex;
+    min-height: 0;
+}
+
+.home-grid {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+
+    // the room under the last tile
+    &::after {
+        content: "";
+        position: absolute;
+        top: var(--foot);
+        width: 1px;
+        height: 24px;
+    }
+
+    // the surface tiles are arranged on
+    &.editing {
+        background-image: radial-gradient(color-mix(in srgb, @text 14%, transparent) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+
+    gridster-item {
+        background: @card;
+        border: 1px solid @line;
+        border-radius: 8px;
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .03), 0 1px 6px -1px rgba(0, 0, 0, .02), 0 2px 4px 0 rgba(0, 0, 0, .02);
+
+        &.plain {
+            background: transparent;
+            border-color: transparent;
+            box-shadow: none;
+        }
+
+        &.picked {
+            border-color: @primary;
+            box-shadow: 0 0 0 2px @primary;
+        }
+
+        // where a widget dragged out of the list will land
+        &.landing {
+            background: @tint;
+            border: 2px dashed var(--ant-primary-color-hover);
+            box-shadow: none;
+        }
+
+        &.gridster-item-moving, &.gridster-item-resizing {
+            z-index: 1000;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, .12);
+        }
+    }
+
+    // a tile without a card still has edges to take hold of
+    &.editing gridster-item.plain {
+        border: 1px dashed @line;
+    }
+}
+
+// where a dragged tile will land; the element is the grid's own
+:host ::ng-deep gridster .gridster-preview {
+    background: @tint !important;
+    border: 2px dashed var(--ant-primary-color-hover) !important;
+    border-radius: 8px;
+    // over the tiles it will move aside, under the one being dragged
+    z-index: 2;
+}
+
+// it comes up on the upper edge once the pointer or the focus is on the tile
+.drag-handler {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 24px;
+    margin-left: -16px;
+    color: @dim;
+    background: var(--erupt-bg-elevated, #fff);
+    border: 1px solid @line;
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .05);
+    cursor: move;
+    opacity: 0;
+    transition: opacity .2s;
+
+    gridster-item:hover &, gridster-item:focus-visible & {
+        opacity: 1;
+    }
+
+    i {
+        transform: rotate(90deg);
+        // the handle is what is grabbed, not the icon in it
+        pointer-events: none;
+    }
+}
+
+@media (hover: none) {
+    .drag-handler {
+        opacity: 1;
+    }
+}
+
+// no pointer to hover with, or no room beside the first tile: the way in is simply there,
+// not on the head of the first tile
+@media (hover: none), (max-width: 640px) {
+    .home-customize {
+        position: static;
+        align-self: flex-end;
+        margin: 4px 12px -8px 0;
+        opacity: 1;
+    }
+}
+
+// what can be added, or the settings of a tile, beside the page
+.home-panel {
+    flex: none;
+    width: 396px;
+    background: @card;
+    border-left: 1px solid @line;
+}
+
+.home-undo {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    z-index: 30;
+    display: flex;
+    gap: 12px;
+    max-width: calc(100% - 24px);
+    padding: 9px 16px;
+    transform: translateX(-50%);
+    border-radius: 6px;
+    color: #fff;
+    background: #262626;
+
+    button {
+        flex: none;
+        padding: 0;
+        border: 0;
+        color: #adc6ff;
+        background: none;
+        cursor: pointer;
+    }
+}
+
+// an emptied page says how to fill it
+.home-drop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    text-align: center;
+    color: @dim;
+    pointer-events: none;
+
+    i {
+        font-size: 32px;
+        opacity: .25;
+    }
+}
+
+.phone {
+    display: none;
+}
+
+// no room to give away: the panel lies over the page instead of narrowing it into its phone layout
+@media (max-width: 1130px) {
+    .home-panel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 9;
+        max-width: 100%;
+        box-shadow: -6px 0 24px rgba(0, 0, 0, .12);
+    }
+}
+
+@media (max-width: 640px) {
+    .home-header {
+        gap: 6px;
+        padding: 0 10px;
+
+        .ant-btn {
+            padding: 0 10px;
+        }
+    }
+
+    .home-title {
+        font-size: 16px;
+    }
+
+    .spare {
+        display: none;
+    }
+
+    .phone {
+        display: inline-block;
+    }
+
+    // small tiles stand two in a row, the rest take one each
+    :host ::ng-deep gridster.mobile {
+        &::after {
+            display: none;
+        }
+
+        display: flex;
+        flex-wrap: wrap;
+        align-content: flex-start;
+        column-gap: 12px;
+        // the last tile keeps the gap of the others under it
+        padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+
+        gridster-item {
+            width: 100%;
+
+            &.half {
+                width: calc(50% - 6px);
+            }
+        }
+    }
+
+    // no room beside the page either: it comes up from the bottom
+    .home-panel {
+        position: fixed;
+        top: auto;
+        left: 0;
+        z-index: 20;
+        width: auto;
+        height: 70%;
+        border: 0;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -6px 24px rgba(0, 0, 0, .16);
+    }
+
+    .home-undo {
+        position: fixed;
+        width: max-content;
+    }
+}

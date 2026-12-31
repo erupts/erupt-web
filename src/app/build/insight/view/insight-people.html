@@ -1,0 +1,72 @@
+<header>
+  <div>
+    <h3><b>{{ crowd.users | number }}</b> {{ 'insight.users' | translate }} · {{ crowd.title }}</h3>
+    <p>{{ about }}</p>
+  </div>
+  @if (crowd.asked && crowd.users && crowds.editable.cohort && name == null) {
+    <button nz-button nzType="primary" (click)="keep()">{{ 'insight.people_keep' | translate }}</button>
+  }
+  <ng-content></ng-content>
+</header>
+@if (name != null) {
+  <form class="keep" (ngSubmit)="save()">
+    <label for="insight-keep">{{ 'insight.cohort_name' | translate }}</label>
+    <div>
+      <input nz-input #named id="insight-keep" name="name" [(ngModel)]="name" maxlength="255">
+      <button nz-button nzType="primary" [disabled]="!name.trim()" [nzLoading]="saving">{{ 'global.save' | translate }}</button>
+      <button nz-button type="button" (click)="name = null">{{ 'global.cancel' | translate }}</button>
+    </div>
+    <p>{{ say('people_keep_note', {n: number(crowd.users)}) }}</p>
+  </form>
+}
+@if (!crowds.editable.people) {
+  <p class="note bars">{{ 'insight.people_closed' | translate }}</p>
+} @else if (people?.people.length) {
+  <div class="who" [class.inside]="inside">
+    <div class="list">
+      @for (it of people.people; track it.user) {
+        <button type="button" [class.on]="it === person" [attr.aria-pressed]="it === person" (click)="meet(it)">
+          <b [title]="it.name ? it.name + ' · ' + it.user : it.user">{{ it.name ?? it.user }}@if (it.name) {<small>{{ it.user }}</small>}</b><em>{{ it.last.slice(5, 10) }}</em>
+          <small>{{ known(it) }}{{ known(it) && it.event ? ' · ' : '' }}{{ it.event ? event(it.event) : '' }}</small>
+        </button>
+      }
+    </div>
+    <div class="life">
+      <button nz-button nzType="link" nzSize="small" class="back" (click)="inside = false"><i nz-icon nzType="left"></i>{{ 'insight.people_back' | translate }}</button>
+      <b>{{ person.name ?? person.user }}</b>
+      @if (person.name) {
+        <small>{{ person.user }}</small>
+      }
+      <a class="whole" [routerLink]="['/insight/journey', source.id, person.user]" [state]="{people: users}" (click)="crowds.leave(crowd, person.user)">{{ 'insight.user_open' | translate }}</a>
+      <div class="facts">
+        @for (fact of facts(person); track fact[0]) {
+          <span><span>{{ fact[0] }}</span>{{ fact[1] }}</span>
+        }
+      </div>
+      @if (days) {
+        @for (it of days; track it.day) {
+          <div class="day">{{ it.day }}</div>
+          @for (moment of it.moments; track $index) {
+            <div class="moment" [class.came]="moment.stage != null">
+              <time>{{ moment.at.slice(11, 16) }}</time><i></i>
+              <p [title]="everything(moment)">{{ event(moment.event) }}@if (moment.times > 1) { ×{{ moment.times }}}@if (moment.stage != null) {<b>{{ came(moment.stage) }}</b>}<span>{{ details(moment) }}</span></p>
+            </div>
+          }
+        }
+        @if (more) {
+          <p class="note">{{ (crowd.asked ? 'insight.moments_more' : 'insight.moments_page') | translate }}</p>
+        }
+      } @else if (loading) {
+        <nz-skeleton [nzActive]="true" [nzTitle]="false" [nzParagraph]="{rows: 6}"></nz-skeleton>
+      } @else {
+        <button nz-button nzType="link" nzSize="small" (click)="meet(person)">{{ 'insight.retry' | translate }}</button>
+      }
+    </div>
+  </div>
+} @else if (people) {
+  <p class="note bars">{{ (crowd.asked ? 'insight.people_none' : 'insight.people_unseen') | translate }}</p>
+} @else if (loading) {
+  <nz-skeleton class="bars" [nzActive]="true" [nzTitle]="false" [nzParagraph]="{rows: 6}"></nz-skeleton>
+} @else {
+  <button nz-button nzType="link" (click)="look()">{{ 'insight.retry' | translate }}</button>
+}

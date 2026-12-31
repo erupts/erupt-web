@@ -41,6 +41,8 @@ function joinPath(type: string, value: string): string {
             return menuValue;
         case MenuTypeEnum.aiCanvas:
             return "/ai/canvas/" + menuValue;
+        case MenuTypeEnum.board:
+            return "/board/" + menuValue;
         case MenuTypeEnum.newWindow:
             return "/" + menuValue;
         case MenuTypeEnum.selfWindow:

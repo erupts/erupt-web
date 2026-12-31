@@ -1,0 +1,52 @@
+@import (reference) 'insight-scrollbar.less';
+
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+
+.keep {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 308px;
+    max-width: calc(100vw - 56px);
+    max-height: calc(100vh - 180px);
+    overflow: auto;
+    .seen-scrollbar();
+
+    small {
+        display: block;
+        font-size: 12px;
+        color: @dim;
+    }
+
+    nz-radio-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .ant-radio-wrapper, .ant-checkbox-wrapper {
+        margin: 0;
+        white-space: normal;
+    }
+}
+
+.title {
+    margin-top: 8px;
+    font-size: 12px;
+    color: @dim;
+
+    &:first-child {
+        margin-top: 0;
+    }
+}
+
+.end {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+
+    button {
+        margin: 0;
+    }
+}

@@ -1,0 +1,177 @@
+@if (!rule.conditions.length) {
+  <div class="rule-empty">{{ 'insight.rule_empty' | translate }}</div>
+}
+<ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{$implicit: rule, nested: false}"></ng-container>
+<div class="rule-foot">
+  <ng-container [ngTemplateOutlet]="more" [ngTemplateOutletContext]="{$implicit: rule, nested: false}"></ng-container>
+  <ng-content></ng-content>
+</div>
+
+<!-- conditions held together by a rail: how they are joined is said, and changed, on it -->
+<ng-template #group let-group let-nested="nested">
+  <div class="rule-group" [class.any]="group.any" [class.one]="group.conditions.length < 2">
+    @if (group.conditions.length > 1) {
+      <i class="rule-rail"></i>
+      <button type="button" class="rule-join" (click)="group.any = !group.any" nz-tooltip [nzTooltipTitle]="(group.any ? 'insight.any_hint' : 'insight.all_hint') | translate"
+              [attr.aria-label]="(group.any ? 'insight.any_hint' : 'insight.all_hint') | translate">{{ (group.any ? 'insight.or' : 'insight.and') | translate }}</button>
+    }
+    @for (item of group.conditions; track item; let i = $index) {
+      <div class="rule-item">
+        @for (it of types; track it[0]) {
+          @if (it[0] === item.type) {
+            <div class="rule-type"><i class="fa {{ it[1] }}" aria-hidden="true"></i>{{ it[2] | translate }}</div>
+          }
+        }
+        @if (item.type === kind.GROUP) {
+          <div class="rule-say">
+            <ng-container [ngTemplateOutlet]="group_" [ngTemplateOutletContext]="{$implicit: item, nested: true}"></ng-container>
+          </div>
+        } @else {
+          <div class="rule-say">
+            <ng-container [ngTemplateOutlet]="item.type === kind.BEHAVIOR ? did : item.type === kind.SEQUENCE ? sequence : item.type === kind.COHORT ? cohort : who" [ngTemplateOutletContext]="{$implicit: item}"></ng-container>
+          </div>
+        }
+        <button nz-button nzType="text" nzSize="small" (click)="group.conditions.splice(i, 1)" [title]="'global.delete' | translate"
+                [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #group_ let-item>
+  <div class="rule-nest">
+    <ng-container [ngTemplateOutlet]="group" [ngTemplateOutletContext]="{$implicit: item, nested: true}"></ng-container>
+    <ng-container [ngTemplateOutlet]="more" [ngTemplateOutletContext]="{$implicit: item, nested: true}"></ng-container>
+  </div>
+</ng-template>
+
+<ng-template #more let-group let-nested="nested">
+  @for (it of adds; track it[0]) {
+    @if (offered(it[0], nested)) {
+      <button nz-button nzType="link" nzSize="small" class="rule-add" (click)="add(group, it[0])"><i nz-icon nzType="plus"></i>{{ it[1] | translate }}</button>
+    }
+  }
+</ng-template>
+
+<!-- who people are -->
+<ng-template #who let-item>
+  <nz-select class="rule-name" [ngModel]="chosen(item)" (ngModelChange)="choose(item, $event)" nzShowSearch [nzPlaceHolder]="'insight.property' | translate" [nzDropdownMatchSelectWidth]="false">
+    @if (attributes.length) {
+      <nz-option-group [nzLabel]="'insight.attribute' | translate">
+        @for (it of attributes; track it.code) {
+          <nz-option [nzValue]="it.code" [nzLabel]="it.name"></nz-option>
+        }
+      </nz-option-group>
+    }
+    @if (tags.length) {
+      <nz-option-group [nzLabel]="'insight.tag' | translate">
+        @for (it of tags; track it.kept.id) {
+          <nz-option [nzValue]="it.kept.id" [nzLabel]="it.kept.name"></nz-option>
+        }
+      </nz-option-group>
+    }
+  </nz-select>
+  @if (typeOf(item) === property.BOOL) {
+    <nz-select class="rule-short" [(ngModel)]="item.filter.value">
+      <nz-option [nzValue]="true" [nzLabel]="'designer.bool.true' | translate"></nz-option>
+      <nz-option [nzValue]="false" [nzLabel]="'designer.bool.false' | translate"></nz-option>
+    </nz-select>
+  } @else if (chosen(item)) {
+    <nz-select class="rule-short" [(ngModel)]="item.filter.operator" (ngModelChange)="compare(item)" [nzDropdownMatchSelectWidth]="false">
+      @for (operator of operators(item); track operator[0]) {
+        <nz-option [nzValue]="operator[0]" [nzLabel]="operator[1] | translate"></nz-option>
+      }
+    </nz-select>
+    @if (valued(item.filter)) {
+      @if (item.type === kind.TAG) {
+        <nz-select class="rule-values" [(ngModel)]="item.filter.value" nzMode="multiple" [nzPlaceHolder]="'insight.choose' | translate">
+          @for (value of layersOf(item); track value) {
+            <nz-option [nzValue]="value" [nzLabel]="value || ('insight.no_layer' | translate)"></nz-option>
+          }
+        </nz-select>
+      } @else if (listed(item)) {
+        <insight-values class="rule-values" [filter]="item.filter" [source]="source.id" [ofUser]="true"></insight-values>
+      } @else {
+        <nz-input-number class="rule-number" [(ngModel)]="item.filter.value" [nzPlaceHolder]="'insight.value' | translate"></nz-input-number>
+      }
+    }
+  }
+</ng-template>
+
+<ng-template #days let-item>
+  <span>{{ 'insight.cohort_last' | translate }}</span>
+  <nz-input-number class="rule-count" [(ngModel)]="item.days" [nzMin]="1" [nzMax]="maxDays" [nzPrecision]="0" [attr.aria-label]="'insight.d' | translate"></nz-input-number>
+  <span>{{ 'insight.d' | translate }}</span>
+</ng-template>
+
+<!-- what they did or did not do -->
+<ng-template #did let-item>
+  <ng-container [ngTemplateOutlet]="days" [ngTemplateOutletContext]="{$implicit: item.behavior}"></ng-container>
+  <nz-select class="rule-short" [(ngModel)]="item.behavior.done" [nzDropdownMatchSelectWidth]="false">
+    <nz-option [nzValue]="true" [nzLabel]="'insight.cohort_did' | translate"></nz-option>
+    <nz-option [nzValue]="false" [nzLabel]="'insight.cohort_did_not' | translate"></nz-option>
+  </nz-select>
+  <insight-event class="rule-name" [step]="item.behavior" [source]="source"></insight-event>
+  @if (item.behavior.done) {
+    <span>{{ 'insight.cohort_least' | translate }}</span>
+    <nz-input-number class="rule-count" [(ngModel)]="item.behavior.times" [nzMin]="1" [nzPrecision]="0"></nz-input-number>
+    <nz-select class="rule-unit" [(ngModel)]="item.behavior.byDays" [nzDropdownMatchSelectWidth]="false">
+      <nz-option [nzValue]="false" [nzLabel]="'insight.cohort_times' | translate"></nz-option>
+      <nz-option [nzValue]="true" [nzLabel]="'insight.d' | translate"></nz-option>
+    </nz-select>
+  }
+  <ng-container [ngTemplateOutlet]="own" [ngTemplateOutletContext]="{$implicit: item.behavior}"></ng-container>
+</ng-template>
+
+<ng-template #own let-step>
+  @if (source.properties.length && step.event != null) {
+    <insight-filters [class.rule-own]="step.filters.length" [filters]="step.filters" [properties]="source.properties" [source]="source.id" [own]="true" [inline]="true"></insight-filters>
+  }
+</ng-template>
+
+<!-- what they did in order -->
+<ng-template #sequence let-item>
+  <ng-container [ngTemplateOutlet]="days" [ngTemplateOutletContext]="{$implicit: item.sequence}"></ng-container>
+  @for (step of item.sequence.steps; track step; let i = $index, last = $last) {
+    <div class="rule-step">
+      @if (i) {
+        <span class="rule-arrow">→</span>
+        <nz-input-number class="rule-count" [(ngModel)]="step.within" [nzMin]="1" [nzPrecision]="0"></nz-input-number>
+        <nz-select class="rule-unit" [(ngModel)]="step.unit" [nzDropdownMatchSelectWidth]="false">
+          @for (it of unit; track it) {
+            <nz-option [nzValue]="it" [nzLabel]="'insight.unit.' + it | translate"></nz-option>
+          }
+        </nz-select>
+        <!-- only the last can be one that was not done -->
+        <nz-select class="rule-short" [(ngModel)]="step.done" [nzDisabled]="!last" [nzDropdownMatchSelectWidth]="false">
+          <nz-option [nzValue]="true" [nzLabel]="'insight.then' | translate"></nz-option>
+          <nz-option [nzValue]="false" [nzLabel]="'insight.then_not' | translate"></nz-option>
+        </nz-select>
+      } @else {
+        <span>{{ 'insight.sequence_first' | translate }}</span>
+      }
+      <insight-event class="rule-name" [step]="step" [source]="source"></insight-event>
+      @if (item.sequence.steps.length > 2 && i) {
+        <button nz-button nzType="text" nzSize="small" (click)="item.sequence.steps.splice(i, 1)" [title]="'global.delete' | translate"
+                [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+      }
+      <ng-container [ngTemplateOutlet]="own" [ngTemplateOutletContext]="{$implicit: step}"></ng-container>
+    </div>
+  }
+  @if (item.sequence.steps.length < maxSteps && item.sequence.steps.at(-1).done) {
+    <button nz-button nzType="link" nzSize="small" class="rule-add" (click)="follow(item.sequence.steps)"><i nz-icon nzType="plus"></i>{{ 'insight.add_step' | translate }}</button>
+  }
+</ng-template>
+
+<!-- the cohorts they are in or not -->
+<ng-template #cohort let-item>
+  <nz-select class="rule-short" [(ngModel)]="item.not" [nzDropdownMatchSelectWidth]="false">
+    <nz-option [nzValue]="false" [nzLabel]="'insight.in' | translate"></nz-option>
+    <nz-option [nzValue]="true" [nzLabel]="'insight.out' | translate"></nz-option>
+  </nz-select>
+  <nz-select class="rule-values" [(ngModel)]="item.id" nzShowSearch [nzPlaceHolder]="'insight.cohort_kept' | translate">
+    @for (it of cohorts; track it.kept.id) {
+      <nz-option [nzValue]="it.kept.id" [nzLabel]="it.kept.name"></nz-option>
+    }
+  </nz-select>
+</ng-template>

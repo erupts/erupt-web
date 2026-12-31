@@ -1,0 +1,49 @@
+// the fields of the settings of a tile, in whichever module they are drawn
+label {
+    display: block;
+    margin: 16px 0 6px;
+    font-size: 13px;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+}
+
+nz-select {
+    width: 100%;
+}
+
+.note {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+}
+
+.choices {
+    display: flex;
+
+    button {
+        flex: 1;
+        min-width: 0;
+        height: 32px;
+        margin-left: -1px;
+        padding: 0 8px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: inherit;
+        background: none;
+        border: 1px solid var(--ant-border-color-base, #d9d9d9);
+        cursor: pointer;
+
+        &[aria-pressed=true] {
+            position: relative;
+            // leaning to the text: the primary alone is too dark in the dark theme
+            color: var(--erupt-picked, color-mix(in srgb, var(--ant-primary-color) 60%, var(--erupt-text, #000)));
+            background: color-mix(in srgb, var(--ant-primary-color) 10%, transparent);
+            border-color: var(--ant-primary-color);
+        }
+
+        &:disabled {
+            opacity: .35;
+            cursor: not-allowed;
+        }
+    }
+}
