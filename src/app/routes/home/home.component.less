@@ -32,19 +32,37 @@
     }
 }
 
-// the editing bar of the cube dashboard: stays while the page scrolls under it
+// the same height while the page is looked at and arranged: the tiles stay where they are
 .home-header {
-    position: sticky;
-    top: 0;
-    z-index: 10;
     flex: none;
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 50px;
-    padding: 0 12px;
-    background: @card;
-    border-bottom: 1px solid @line;
+    height: 48px;
+    padding: 0 12px 0 16px;
+    color: @text;
+
+    &.editing {
+        background: @card;
+        box-shadow: inset 0 -1px @line;
+    }
+
+    b, small {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    b {
+        font-size: 16px;
+        font-weight: 600;
+    }
+
+    small {
+        font-size: 13px;
+        color: @dim;
+    }
 
     // ant-design indents a button that follows another
     .ant-btn {
@@ -52,22 +70,41 @@
         margin-left: 0;
     }
 
-    .open {
-        color: var(--erupt-picked, color-mix(in srgb, @primary 60%, var(--erupt-text, #000)));
-        border-color: @primary;
-        background: @tint;
+    .ant-btn-link, .ant-btn-text {
+        padding: 0 6px;
     }
 }
 
-.home-title {
+.home-gap {
     flex: 1;
-    min-width: 0;
+}
+
+// whose home page is arranged
+.home-which {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--ant-border-color-base, #d9d9d9);
+    border-radius: var(--ant-border-radius-base, 2px);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-size: 18px;
-    font-weight: 600;
-    color: @text;
+
+    button {
+        height: 30px;
+        padding: 0 12px;
+        border: 0;
+        color: inherit;
+        background: none;
+        cursor: pointer;
+
+        &[aria-pressed=true] {
+            font-weight: 600;
+            color: var(--erupt-picked, color-mix(in srgb, @primary 60%, @text));
+            background: @tint;
+        }
+
+        & + button {
+            border-left: 1px solid var(--ant-border-color-base, #d9d9d9);
+        }
+    }
 }
 
 // the page and, while it is edited, the list of widgets beside it
@@ -78,9 +115,27 @@
     min-height: 0;
 }
 
-.home-grid {
+.home-view {
+    position: relative;
+    display: flex;
     flex: 1;
     min-width: 0;
+    overflow: hidden;
+
+    .editing > & {
+        background-image: radial-gradient(color-mix(in srgb, @text 14%, transparent) 1px, transparent 1px);
+        background-size: 20px 20px;
+    }
+}
+
+// as wide as it is when looked at, drawn smaller while the panel takes its room
+.home-grid {
+    flex: none;
+    width: calc(100% / var(--scale));
+    height: calc(100% / var(--scale));
+    transform: scale(var(--scale));
+    transform-origin: 0 0;
+    transition: transform .2s;
     background: transparent;
 
     // the room under the last tile
@@ -90,12 +145,6 @@
         top: var(--foot);
         width: 1px;
         height: 24px;
-    }
-
-    // the surface tiles are arranged on
-    &.editing {
-        background-image: radial-gradient(color-mix(in srgb, @text 14%, transparent) 1px, transparent 1px);
-        background-size: 20px 20px;
     }
 
     gridster-item {
@@ -195,7 +244,7 @@
 // what can be added, or the settings of a tile, beside the page
 .home-panel {
     flex: none;
-    width: 396px;
+    width: 320px;
     background: @card;
     border-left: 1px solid @line;
 }
@@ -244,43 +293,19 @@
     }
 }
 
-.phone {
-    display: none;
-}
-
-// no room to give away: the panel lies over the page instead of narrowing it into its phone layout
-@media (max-width: 1130px) {
-    .home-panel {
-        position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 9;
-        max-width: 100%;
-        box-shadow: -6px 0 24px rgba(0, 0, 0, .12);
-    }
-}
-
 @media (max-width: 640px) {
-    .home-header {
-        gap: 6px;
-        padding: 0 10px;
-
-        .ant-btn {
-            padding: 0 10px;
-        }
-    }
-
-    .home-title {
-        font-size: 16px;
-    }
-
-    .spare {
+    // the grid moves nothing on a phone
+    .drag-handler {
         display: none;
     }
 
-    .phone {
-        display: inline-block;
+    .home-header {
+        gap: 6px;
+        padding: 0 12px;
+
+        small {
+            display: none;
+        }
     }
 
     // small tiles stand two in a row, the rest take one each
@@ -305,21 +330,23 @@
         }
     }
 
-    // no room beside the page either: it comes up from the bottom
+    // the lower half of the screen, the page keeps the upper one
+    .home-body.editing {
+        flex-direction: column;
+    }
+
+    .home-view, .editing > .home-panel {
+        flex: 1 1 50%;
+        min-height: 0;
+    }
+
     .home-panel {
-        position: fixed;
-        top: auto;
-        left: 0;
-        z-index: 20;
         width: auto;
-        height: 70%;
         border: 0;
-        border-radius: 12px 12px 0 0;
-        box-shadow: 0 -6px 24px rgba(0, 0, 0, .16);
+        box-shadow: 0 -4px 16px rgba(0, 0, 0, .12);
     }
 
     .home-undo {
-        position: fixed;
         width: max-content;
     }
 }

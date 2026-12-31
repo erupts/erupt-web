@@ -94,16 +94,6 @@
     font-size: 18px;
     color: color-mix(in srgb, var(--hue) 82%, @text);
     background: color-mix(in srgb, var(--hue) 15%, @card);
-    transition: transform .2s;
-
-    // room for the menu that comes up in the corner of the tile
-    :host-context(widget-tile:hover) & {
-        transform: translateY(8px);
-    }
-
-    :host-context(widget-tile[inert]) & {
-        transform: none;
-    }
 
     :host-context(html.brutalist-theme) & {
         border: 2px solid var(--raft-line);
@@ -143,25 +133,5 @@
         margin-bottom: -10px;
         border-radius: 8px;
         font-size: 14px;
-
-        :host-context(widget-tile:hover) & {
-            transform: translateX(-26px);
-        }
-    }
-}
-
-// no pointer to hover with: the menu is always in the corner
-@media (hover: none), (max-width: 640px) {
-    .icon {
-        :host-context(widget-tile:not([inert])) & {
-            transform: translateY(8px);
-        }
-
-        @container (max-width: 215px) {
-            :host-context(widget-tile:not([inert])) & {
-                margin-right: 22px;
-                transform: none;
-            }
-        }
     }
 }

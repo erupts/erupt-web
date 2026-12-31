@@ -1,90 +1,76 @@
 <div class="page-container">
   @if (tiles) {
-    @if (edit) {
-      @let unshare = board.keeper && board.shared;
-      <div class="home-header">
-        <span class="home-title">{{ home ? ('home.widget.customize' | translate) : board.name }}</span>
-        <button nz-button [class.open]="panel === panels.ADD" [attr.aria-expanded]="panel === panels.ADD" (click)="beside(panel === panels.ADD ? null : panels.ADD)">
-          <i nz-icon nzType="plus"></i>{{ 'home.widget.add' | translate }}
-        </button>
-        <button nz-button (click)="cancel()">{{ 'global.cancel' | translate }}</button>
-        <!-- on a workbench its keeper arranges for everyone first, on the home page for themselves -->
-        <button nz-button [class.spare]="board.keeper && !home" [nzType]="board.keeper && !home ? 'default' : 'primary'" [nzLoading]="saving" (click)="save()">
-          {{ (board.keeper ? 'home.board.save_mine' : 'global.save') | translate }}
-        </button>
-        @if (board.keeper) {
-          <button nz-button [class.spare]="home" [nzType]="home ? 'default' : 'primary'" [disabled]="saving" (click)="share()">{{ 'home.board.share' | translate }}</button>
+    <div class="home-header" [class.editing]="edit">
+      @if (edit) {
+        @if (home && board.keeper) {
+          <div class="home-which" role="group" [attr.aria-label]="'home.widget.customize' | translate">
+            <button type="button" [attr.aria-pressed]="!everyone" (click)="turn(false)">{{ 'home.board.mine' | translate }}</button>
+            <button type="button" [attr.aria-pressed]="everyone" (click)="turn(true)">{{ 'home.board.default' | translate }}</button>
+          </div>
+        } @else {
+          <b>{{ home ? ('home.board.mine' | translate) : board.name }}</b>
         }
-        @if (board.mine || board.keeper) {
-          <button nz-button nzType="text" nz-dropdown nzTrigger="click" [class.phone]="!board.mine && !unshare" [nzDropdownMenu]="more" [title]="'global.more' | translate"
-                  [attr.aria-label]="'global.more' | translate">
-            <i nz-icon nzType="ellipsis"></i>
-          </button>
-          <nz-dropdown-menu #more="nzDropdownMenu">
-            <ul nz-menu>
-              @if (board.keeper) {
-                <!-- the second way to save has no room in the bar of a phone -->
-                <li nz-menu-item class="home-phone" (click)="home ? share() : save()">{{ (home ? 'home.board.share' : 'home.board.save_mine') | translate }}</li>
-              }
-              @if (board.mine) {
-                <li nz-menu-item (click)="reset()"><i nz-icon nzType="undo"></i> {{ 'home.widget.reset' | translate }}</li>
-              }
-              @if (unshare) {
-                <li nz-menu-item nzDanger (click)="reset(true)"><i nz-icon nzType="delete"></i> {{ 'home.board.unshare' | translate }}</li>
-              }
-            </ul>
-          </nz-dropdown-menu>
+        <small>{{ (!everyone ? 'home.board.mine_note' : home ? 'home.board.default_note' : 'home.board.note') | translate }}</small>
+        <span class="home-gap"></span>
+        <button nz-button (click)="cancel()">{{ 'global.cancel' | translate }}</button>
+        <button nz-button nzType="primary" [nzLoading]="saving" (click)="save()">{{ 'global.save' | translate }}</button>
+      } @else {
+        <b>{{ home ? ('global.home' | translate) : board.name }}</b>
+        @if (home && board.mine) {
+          <small>{{ 'home.board.arranged' | translate }}</small>
+        }
+        @if (resets) {
+          <button nz-button nzType="link" [disabled]="saving" (click)="reset()">{{ 'home.widget.reset' | translate }}</button>
+        }
+        <span class="home-gap"></span>
+        @if (tiles.length) {
+          <small>{{ ('home.widget.at' | translate).replace('{time}', (at | date:'HH:mm')) }}@if (refresh) { · {{ ('home.board.every' | translate).replace('{every}', ('home.widget.refresh.' + refresh | translate)) }}}</small>
+          <button nz-button nzType="text" (click)="reload()">{{ 'global.refresh' | translate }}</button>
+        }
+        @if (arranges) {
+          <button nz-button (click)="customize()">{{ 'home.widget.customize' | translate }}</button>
+        }
+      }
+    </div>
+    <!-- the whole window: taken off the page anywhere, the tiles go back at once -->
+    <div #body class="home-body" [class.editing]="edit" (document:dragenter)="over($event)" (document:dragover)="over($event)" (drop)="drop($event)">
+      <div class="home-view" [style.--scale]="scale" (click)="beside($event)">
+        @if (tiles.length || edit) {
+          <gridster [options]="options" class="home-grid" [class.editing]="edit">
+            @if (!tiles.length) {
+              <div class="home-drop">
+                <i class="fa fa-th-large"></i>{{ 'home.widget.drop' | translate }}
+                @if (board.keeper && !home && !board.shared) {
+                  <span>{{ 'home.board.guide' | translate }}</span>
+                }
+              </div>
+            }
+            @for (tile of tiles; track tile.id) {
+              @let name = tile.title || tile.auto || tile.widget.name;
+              <gridster-item [item]="tile" [class.plain]="tile.code === greeting" [class.half]="half(tile)" [class.picked]="picked === tile" [class.landing]="dragged?.id === tile.id"
+                             [attr.role]="edit ? 'button' : null" [attr.tabindex]="edit ? 0 : null" [attr.aria-label]="edit ? ('home.widget.setting' | translate).replace('{name}', name) : null"
+                             (click)="edit && pick(tile)" (keydown.enter)="edit && pick(tile)">
+                @if (edit) {
+                  <span class="drag-handler" [title]="'global.drag' | translate"><i nz-icon nzType="holder"></i></span>
+                }
+                @if (dragged?.id !== tile.id) {
+                  <widget-tile [widget]="tile.widget" [config]="tile.config" [title]="tile.title" [mends]="arranges" [icon]="tile.icon" [hue]="tile.hue" [still]="edit"
+                               (named)="tile.auto = $event" (setup)="setup(tile)"/>
+                }
+              </gridster-item>
+            }
+          </gridster>
+        } @else {
+          <nz-empty nzNotFoundImage="simple" style="flex: 1; margin-top: 20vh" [nzNotFoundContent]="(board.blocked ? 'home.board.blocked' : arranges ? 'home.board.empty' : 'home.board.bare') | translate"/>
         }
       </div>
-    } @else {
-      <button nz-button nzType="text" class="home-customize" (click)="customize()" [title]="'home.widget.customize' | translate"
-              [attr.aria-label]="'home.widget.customize' | translate">
-        <i nz-icon nzType="setting"></i>
-      </button>
-    }
-    <!-- the whole window: taken off the page anywhere, the tiles go back at once -->
-    <div class="home-body" (document:dragenter)="over($event)" (document:dragover)="over($event)" (drop)="drop($event)">
-      @if (tiles.length || edit) {
-        <gridster [options]="options" class="home-grid" [class.editing]="edit">
-          @if (!tiles.length) {
-            <div class="home-drop">
-              <i class="fa fa-th-large"></i>{{ 'home.widget.drop' | translate }}
-              @if (board.keeper && !home && !board.shared) {
-                <span>{{ 'home.board.guide' | translate }}</span>
-              }
-            </div>
-          }
-          @for (tile of tiles; track tile.id) {
-            @let name = tile.title || tile.auto || tile.widget.name;
-            <gridster-item [item]="tile" [class.plain]="tile.code === greeting" [class.half]="half(tile)" [class.picked]="picked === tile" [class.landing]="dragged?.id === tile.id"
-                           [attr.role]="edit ? 'button' : null" [attr.tabindex]="edit ? 0 : null" [attr.aria-label]="edit ? ('home.widget.setting' | translate).replace('{name}', name) : null"
-                           (click)="edit && pick(tile)" (keydown.enter)="edit && pick(tile)">
-              @if (edit) {
-                <span class="drag-handler" [title]="'global.drag' | translate"><i nz-icon nzType="holder"></i></span>
-              }
-              @if (dragged?.id !== tile.id) {
-                <widget-tile [widget]="tile.widget" [config]="tile.config" [title]="tile.title" [refresh]="tile.refresh" [icon]="tile.icon" [hue]="tile.hue" [still]="edit"
-                             (named)="tile.auto = $event" (setup)="setup(tile)"/>
-              }
-            </gridster-item>
-          }
-        </gridster>
-      } @else {
-        <nz-empty nzNotFoundImage="simple" style="flex: 1; margin-top: 20vh" [nzNotFoundContent]="(board.blocked ? 'home.board.blocked' : 'home.board.empty') | translate"/>
-      }
-      @if (edit && panel === panels.ADD) {
-        <widget-gallery class="home-panel" [widgets]="widgets" [tiles]="before ?? tiles" (add)="add($event)" (lifted)="drag($event)" (dragEnd)="dragEnd()" (closed)="beside(null)"/>
-      } @else if (edit && picked) {
+      @if (edit && picked) {
         @for (it of [picked]; track it.id) {
           <widget-settings class="home-panel" [widget]="it.widget" [tile]="it" [auto]="it.auto || it.widget.name" [alter]="alter"
-                           (doubled)="copy(it)" (remove)="remove(it)" (closed)="beside(null)"/>
+                           (doubled)="copy(it)" (remove)="remove(it)" (closed)="pick(null)"/>
         }
-      }
-      @if (gone) {
-        <div class="home-undo" role="status">
-          {{ ('home.widget.removed' | translate).replace('{name}', gone.tile.title || gone.tile.auto || gone.tile.widget.name) }}
-          <button type="button" (click)="undo()">{{ 'home.widget.undo' | translate }}</button>
-        </div>
+      } @else if (edit) {
+        <widget-gallery class="home-panel" [widgets]="widgets" [tiles]="before ?? tiles" [(refresh)]="refresh" (add)="add($event)" (lifted)="drag($event)" (dragEnd)="dragEnd()"/>
       }
     </div>
   } @else if (missing) {
@@ -100,5 +86,13 @@
         </iframe>
       }
     </nz-spin>
+  }
+  @if (said) {
+    <div class="home-undo" role="status">
+      {{ said.text }}
+      @if (said.undo) {
+        <button type="button" (click)="undo()">{{ 'home.widget.undo' | translate }}</button>
+      }
+    </div>
   }
 </div>

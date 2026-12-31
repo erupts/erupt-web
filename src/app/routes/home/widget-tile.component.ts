@@ -71,8 +71,8 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
     // null for the one it gives itself
     @Input() title: string;
 
-    // seconds, null for the widget's own
-    @Input() refresh: number;
+    // whether who looks at it may set it up
+    @Input() mends = false;
 
     // in the list of widgets to add, or on a page being arranged: it is looked at, not used
     @Input() still = false;
@@ -119,8 +119,6 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
     // how many icons fit whole
     private fit = Infinity;
 
-    menuOpen = false;
-
     hello = HELLO.find(([hour]) => new Date().getHours() < hour)[1];
 
     // between the greeting and the name, as the welcome page has it
@@ -137,8 +135,6 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
     private changed = false;
 
     private job: Subscription;
-
-    private timer: number;
 
     private wakes: Subscription;
 
@@ -163,6 +159,10 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
             this.due ||= this.widget.kind === WidgetKind.SHELL;
             this.wake();
         });
+        this.preview || this.wakes.add(this.loader.reload.subscribe(() => {
+            this.due = true;
+            this.wake();
+        }));
         this.sight = new IntersectionObserver(seen => {
             this.seen = seen[seen.length - 1].isIntersecting;
             this.wake();
@@ -174,18 +174,10 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
         this.widget.kind === WidgetKind.MODULE && MODULES[this.widget.module]?.().then(it => this.part = it);
     }
 
-    ngOnChanges({config, refresh}: SimpleChanges) {
+    ngOnChanges({config}: SimpleChanges) {
         if (config && !config.firstChange) {
             this.changed = this.due = true;
             this.wake();
-        }
-        if (refresh) {
-            clearInterval(this.timer);
-            const seconds = this.preview ? 0 : this.refresh ?? this.widget.refresh;
-            this.timer = seconds > 0 ? window.setInterval(() => {
-                this.due = true;
-                this.wake();
-            }, Math.max(30, seconds) * 1000) : null;
         }
     }
 
@@ -430,7 +422,6 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
     }
 
     ngOnDestroy() {
-        clearInterval(this.timer);
         this.job?.unsubscribe();
         this.wakes.unsubscribe();
         this.sight.disconnect();

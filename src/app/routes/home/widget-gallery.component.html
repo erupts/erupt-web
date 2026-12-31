@@ -1,9 +1,14 @@
 <header>
   <span>{{ 'home.widget.add' | translate }}</span>
-  <button nz-button nzType="text" (click)="closed.emit()" [title]="'home.widget.fold' | translate" [attr.aria-label]="'home.widget.fold' | translate">
-    <i nz-icon nzType="close"></i>
-  </button>
 </header>
+<div class="pace">
+  <label id="board-refresh">{{ 'home.board.refresh' | translate }}</label>
+  <nz-select [ngModel]="refresh" (ngModelChange)="refreshChange.emit($event)" aria-labelledby="board-refresh">
+    @for (it of refreshes; track it) {
+      <nz-option [nzValue]="it" [nzLabel]="'home.widget.refresh.' + it | translate"/>
+    }
+  </nz-select>
+</div>
 <div class="find">
   <nz-input-group [nzPrefix]="glass">
     <input nz-input [ngModel]="keyword" (ngModelChange)="search($event)" [placeholder]="'home.widget.search' | translate"/>

@@ -1,8 +1,6 @@
 <header>
   <span [title]="tile.title || auto">{{ ('home.widget.setting' | translate).replace('{name}', tile.title || auto) }}</span>
-  <button nz-button nzType="text" (click)="closed.emit()" [title]="'home.widget.fold' | translate" [attr.aria-label]="'home.widget.fold' | translate">
-    <i nz-icon nzType="close"></i>
-  </button>
+  <button nz-button nzType="link" (click)="closed.emit()">{{ 'home.widget.done' | translate }}</button>
 </header>
 <div class="form">
   @if (denied) {
@@ -38,12 +36,6 @@
     </div>
     <p class="note by-pointer">{{ 'home.widget.size.note' | translate }}</p>
   }
-  <label id="widget-refresh">{{ 'home.widget.refresh' | translate }}</label>
-  <nz-select [ngModel]="refresh" (ngModelChange)="alter({refresh: $event})" aria-labelledby="widget-refresh">
-    @for (it of refreshes; track it) {
-      <nz-option [nzValue]="it" [nzLabel]="'home.widget.refresh.' + it | translate"/>
-    }
-  </nz-select>
 </div>
 <footer>
   @if (!widget.once && !denied) {
