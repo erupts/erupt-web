@@ -1,12 +1,12 @@
 import {ChangeDetectorRef, Component, ElementRef, HostListener, Inject, Injector, Input, NgZone, OnDestroy, OnInit, QueryList, TemplateRef, ViewChild, ViewChildren, inject} from '@angular/core';
 import {ClipboardService} from '@shared/service/clipboard.service';
-import {ActivatedRoute, Router} from '@angular/router';
+import {ActivatedRoute, ActivatedRouteSnapshot, Router} from '@angular/router';
 import {GridsterConfig} from "angular-gridster2";
 import {CubeApiService} from "../../service/cube-api.service";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {I18NService, setReuseTabTitle} from '@core';
-import {ReuseTabMatchMode, ReuseTabService} from '@delon/abc/reuse-tab';
+import {ReuseTabService} from '@delon/abc/reuse-tab';
 import {NzDropdownMenuComponent} from 'ng-zorro-antd/dropdown';
 import {ConnectionPositionPair, createFlexibleConnectedPositionStrategy, createNoopScrollStrategy, createOverlayRef, OverlayRef} from '@angular/cdk/overlay';
 import {TemplatePortal} from '@angular/cdk/portal';
@@ -1163,11 +1163,11 @@ export class CubePuzzleDashboardComponent implements OnInit, OnDestroy {
     }
 
     /**
-     * Leaving the designer for another page with unsaved changes asks first. Not when the reuse tabs keep every
-     * page (URL mode): the edit is still there on coming back.
+     * Leaving the designer for another page with unsaved changes asks first. Not when the reuse tabs keep the
+     * page: the edit is still there on coming back.
      */
-    canLeave(): boolean | Promise<boolean> {
-        if (!this.hasUnsaved() || this.reuseTab.mode === ReuseTabMatchMode.URL) return true;
+    canLeave(route: ActivatedRouteSnapshot): boolean | Promise<boolean> {
+        if (!this.hasUnsaved() || this.reuseTab.can(route)) return true;
         return new Promise(resolve => {
             const ref = this.modal.confirm({
                 nzTitle: this.i18n.fanyi('cube.dashboard.unsaved.title'),
