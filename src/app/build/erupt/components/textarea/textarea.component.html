@@ -11,7 +11,7 @@
                       [(ngModel)]="edit.$value"
                       [maxlength]="maxLength"
                       [placeholder]="edit.placeHolder"
-                      [disabled]="readonly"></textarea>
+                      [readonly]="readonly"></textarea>
         </nz-mention>
     } @else {
         <textarea nz-input class="erupt-input"
@@ -20,12 +20,14 @@
                   [(ngModel)]="edit.$value"
                   [maxlength]="maxLength"
                   [placeholder]="edit.placeHolder"
-                  [disabled]="readonly"></textarea>
+                  [readonly]="readonly"></textarea>
     }
-    <div class="erupt-textarea-tray">
-        <div class="erupt-textarea-count">{{ (edit.$value || '').length }}@if (maxLength) { / {{ maxLength }}}</div>
-        <!-- Field-level action slot. Inside the control rather than below it, so the
-             assistant plainly belongs to this field; the textarea reserves the room. -->
-        <ng-content select="[textareaAction]"></ng-content>
-    </div>
+    @if (!readonly) {
+        <div class="erupt-textarea-tray">
+            <div class="erupt-textarea-count">{{ (edit.$value || '').length }}@if (maxLength) { / {{ maxLength }}}</div>
+            <!-- Field-level action slot. Inside the control rather than below it, so the
+                 assistant plainly belongs to this field; the textarea reserves the room. -->
+            <ng-content select="[textareaAction]"></ng-content>
+        </div>
+    }
 </div>
