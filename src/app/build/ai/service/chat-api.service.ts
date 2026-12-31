@@ -28,7 +28,7 @@ export class ChatApiService {
     }
 
     createChat(title: string): Observable<R<number>> {
-        return this._http.post<R<number>>(RestPath.erupt + '/ai/chat/create-chat?title=' + title);
+        return this._http.post<R<number>>(RestPath.erupt + '/ai/chat/create-chat', null, {title});
     }
 
     stopChat(chatId: number): Observable<R<void>> {
