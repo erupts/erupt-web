@@ -23,7 +23,7 @@ import {Subject} from 'rxjs';
 import {throttleTime} from 'rxjs/operators';
 import {ChatApiService} from '../../service/chat-api.service';
 import {MarkdownService} from '../../service/markdown.service';
-import {Agent, Chat, ChatMessage, Llm, SseMessage, SseMessageEvent} from '../../model/chat.model';
+import {Agent, AskedChange, ChangeAction, ChangeConfirm, Chat, ChatMessage, ConfirmAnswer, Llm, SseMessage, SseMessageEvent} from '../../model/chat.model';
 import {NzModalService} from 'ng-zorro-antd/modal';
 import {NzMessageService} from 'ng-zorro-antd/message';
 import {NzImageService} from 'ng-zorro-antd/image';
@@ -37,6 +37,7 @@ const CHAT_PAGE_SIZE = 20;
 
 /** Cache of ongoing SSE state for each chat session */
 interface ChatSseState {
+    chatId: number;
     eventSource: EventSource;
     /** Accumulated markdown text for the current token segment */
     accumulatedMarkdown: string;
@@ -51,6 +52,17 @@ interface ChatSseState {
     /** Previous call name; duplicates with the same name are deduplicated and not rendered */
     lastCallName: string;
 }
+/** Characters that take no room or turn the order of the text around: what is agreed to must read as it is */
+const UNSEEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]|\r(?!\n)/g;
+const seen = (char: string) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0');
+/** The mark of a tool call in the text, up to where its class ends */
+const CALL_BLOCK = '<div class="call-block-inline';
+/** ... of the one call the user is being asked about */
+const ASKED = ' is-asked">';
+/** Rows named when a change is asked about */
+const ASKED_ROWS = 3;
+/** One change may take the place of another under the pointer: a double click must not agree to it unread */
+const ASKED_LOCK_MS = 800;
 /** Buffer in px for considering the message area "at the bottom": auto-scroll to bottom only when the user is within this range */
 const BUBBLES_BOTTOM_BUFFER_PX = 300;
 
@@ -442,11 +454,13 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const existing = this.pendingSse.get(chatId);
         if (existing) {
             existing.eventSource.close();
+            this.setAsked(existing, undefined);
             this.pendingSse.delete(chatId);
         }
 
         const streamingMsg = this.messages[this.messages.length - 1];
         const state: ChatSseState = {
+            chatId,
             eventSource: null!,
             accumulatedMarkdown: '',
             streamingMsg,
@@ -559,6 +573,22 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                     if (isActive()) this.ngZone.run(() => this.scrollSubject.next());
                 });
 
+            } else if (data.event === SseMessageEvent.CONFIRM) {
+                const confirm: ChangeConfirm = JSON.parse(data.data, (_, it) => typeof it === 'string' ? it.replace(UNSEEN, seen) : it);
+                if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
+                this.ngZone.run(() => {
+                    this.markAsked(state, confirm.tool);
+                    const asked: AskedChange = {...this.askedChange(confirm), locked: true};
+                    this.setAsked(state, asked);
+                    setTimeout(() => asked.locked = false, ASKED_LOCK_MS);
+                    // the reply waits for it, wherever the page is scrolled to
+                    if (isActive()) setTimeout(() => this.scrollBubblesToBottom(), 10);
+                    else this.message.info(this.i18n.fanyi('ai.confirm.elsewhere').replace('{0}', () => this.chats.find(it => it.id === chatId)?.title ?? ''));
+                });
+            } else if (data.event === SseMessageEvent.CONFIRMED) {
+                this.ngZone.run(() => this.closeConfirm(state, data.data));
+                // the next call of the same tool is another one
+                state.lastCallName = '';
             } else if (data.event === SseMessageEvent.TITLE) {
                 // generated in the background from the first message; may arrive during or right after the reply
                 const chat = this.chats.find(c => c.id === chatId);
@@ -604,6 +634,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                 this.ngZone.run(() => {
                     if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
                     state.eventSource.close();
+                    this.setAsked(state, undefined);
                     this.pendingSse.delete(chatId);
                     if (isActive()) {
                         this.streaming = false;
@@ -620,6 +651,69 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         state.eventSource.onopen = () => {
             if (isActive()) this.sendDisabled = true;
         };
+    }
+
+    /** What is asked, in a few words: the rows by name, never the values they get. Those go to the operation log */
+    private askedChange({id, action, title, change}: ChangeConfirm): AskedChange {
+        const {rows, fields} = change, count = rows.length;
+        const names = rows.slice(0, ASKED_ROWS).map(it => [it.id && '#' + it.id, it.label].filter(Boolean).join(' ')).filter(Boolean).join(', ');
+        const agree = action === ChangeAction.OPERATE && change.operation ? change.operation : this.i18n.fanyi('ai.confirm.agree.' + action);
+        return {
+            id,
+            title: title || this.i18n.fanyi('ai.confirm.title.' + action),
+            target: [change.model, change.operation, names + (names && count > ASKED_ROWS ? ' …' : '')].filter(Boolean).join(' · '),
+            // a record the model sent without a field loses what the field held, and nothing else here would tell
+            emptied: action === ChangeAction.EDIT ? [...new Set(fields.filter(it => it.before != null && it.after == null).map(it => it.title))].join(', ') : undefined,
+            note: change.note,
+            args: title ? fields.map(it => ({title: it.title, value: it.after})) : [],
+            command: action === ChangeAction.COMMAND,
+            danger: action === ChangeAction.DELETE || action === ChangeAction.COMMAND,
+            agree: count > 1 ? `${agree} (${count})` : agree
+        };
+    }
+
+    /** The server holds the tool until the answer, and says when it has it */
+    answerChange(item: ChatMessage, agree: boolean): void {
+        const asked = item.asked!;
+        if (asked.locked) return;
+        asked.locked = true;
+        this.chatApi.confirmChange(this.selectChat!, asked.id, agree).subscribe({error: () => asked.locked = false});
+    }
+
+    private setAsked(state: ChatSseState, asked?: AskedChange): void {
+        state.streamingMsg.asked = asked;
+        // the list of chats tells which one waits; it looks only when the list is another one
+        this.chats = this.chats.map(it => it.id === state.chatId ? {...it, asking: !!asked} : it);
+    }
+
+    /** Nothing waits any more; a call that did not run says so on its mark, rather than the check of one that did */
+    private closeConfirm(state: ChatSseState, answer: ConfirmAnswer): void {
+        this.setAsked(state, undefined);
+        const call = CALL_BLOCK + ASKED, at = state.accumulatedMarkdown.lastIndexOf(call);
+        if (at < state.frozenEndPos) return;
+        const tail = state.accumulatedMarkdown.slice(at);
+        this.renderTail(state, state.accumulatedMarkdown.slice(0, at) + (answer === ConfirmAnswer.AGREED ? tail.replace(call, CALL_BLOCK + ' is-agreed">')
+            : tail.replace(call, CALL_BLOCK + ' is-skipped">').replace('</div>', () => ` · ${this.escapeHtml(this.i18n.fanyi('ai.confirm.skipped.' + answer))}</div>`)));
+    }
+
+    /**
+     * Each call that is asked about has a mark of its own. The names of a reply's calls come all at once and the same
+     * one only once, so the marks they left cannot tell which call is which: they make room for it
+     */
+    private markAsked(state: ChatSseState, tool: string): void {
+        const named = this.callBlockHtml(tool);
+        this.renderTail(state, state.accumulatedMarkdown.slice(0, state.frozenEndPos) + state.accumulatedMarkdown.slice(state.frozenEndPos).replaceAll(named, '')
+            + '\n\n' + named.replace(CALL_BLOCK + '">', () => CALL_BLOCK + ASKED) + '\n\n');
+    }
+
+    private renderTail(state: ChatSseState, markdown: string): void {
+        state.accumulatedMarkdown = markdown;
+        state.streamingMsg.loading = false;
+        this.markdown.render(markdown.slice(state.frozenEndPos)).then(html => this.ngZone.run(() => {
+            state.streamingMsg.contentHtml = html;
+            state.streamingMsg.content = markdown;
+            this.scrollSubject.next();
+        }));
     }
 
     /** Fill the user message back into the input box and truncate subsequent messages, supporting back-editing */
@@ -799,7 +893,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
     }
 
     private callBlockHtml(name: string): string {
-        return `<div class="call-block-inline">${this.escapeHtml(name)}</div>`;
+        return `${CALL_BLOCK}">${this.escapeHtml(name)}</div>`;
     }
 
     private escapeHtml(s: string): string {
@@ -996,6 +1090,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const state = this.pendingSse.get(this.selectChat);
         if (state) {
             state.eventSource.close();
+            if (state.streamingMsg.asked) this.closeConfirm(state, ConfirmAnswer.STOPPED);
             this.pendingSse.delete(this.selectChat);
         }
         this.streaming = false;
