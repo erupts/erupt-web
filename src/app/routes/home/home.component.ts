@@ -518,8 +518,9 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.modal.confirm({
             nzTitle: this.i18n.fanyi(everyone ? "home.board.unshare_hint" : "home.widget.reset_hint"),
             nzOkDanger: true,
-            nzOnOk: () => this.dataService.boardSave(this.code, null, everyone).subscribe(() => {
-                this.board[everyone ? "shared" : "mine"] = null;
+            // a workbench a module brings goes back to the layout it came with, which the server knows
+            nzOnOk: () => this.dataService.boardSave(this.code, null, everyone).pipe(switchMap(() => this.dataService.board(this.code))).subscribe(res => {
+                this.board = res.data;
                 // the keeper's own layout stays on the page while the one of everyone goes
                 if (!this.board.mine) {
                     this.editing(false);
