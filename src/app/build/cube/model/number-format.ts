@@ -22,6 +22,8 @@ export interface NumberFormat {
     decimals?: number | null;   // fixed number of decimals; unset = as the value has them (two at most after a unit)
     prefix?: string;
     suffix?: string;
+    // groups the digits as this language does, unset by commas
+    locale?: string;
 }
 
 /** Writes a value by a format. Without one, and for anything that is not a number, the value is shown as it is */
@@ -37,7 +39,8 @@ export function formatNumber(value: any, format?: NumberFormat | null): string {
             : String(scaled);
     if (format.thousands) {
         const [whole, fraction] = text.split('.');
-        text = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
+        text = format.locale ? Number(text).toLocaleString(format.locale, {minimumFractionDigits: fraction?.length ?? 0, maximumFractionDigits: fraction?.length ?? 0})
+            : whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (fraction ? '.' + fraction : '');
     }
     return (format.prefix || '') + text + (unit ? unit.mark : '') + (format.suffix || '');
 }

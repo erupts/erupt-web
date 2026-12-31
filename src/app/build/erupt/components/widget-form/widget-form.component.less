@@ -1,0 +1,18 @@
+:host {
+    display: block;
+}
+
+@import "./widget-fields.less";
+
+// a form the widget declares starts as far below the head as the labels of the others
+erupt-edit-type {
+    display: block;
+    margin-top: 16px;
+}
+
+// options are as wide as they read: a sixth of the panel is less than a word
+:host ::ng-deep erupt-multi-choice nz-col {
+    flex: none;
+    max-width: none;
+    margin-right: 16px;
+}

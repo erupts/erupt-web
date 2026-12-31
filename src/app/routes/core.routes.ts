@@ -8,7 +8,9 @@ let tplLoad = import( "../build/tpl/tpl.module");
 
 // layout
 export const coreRouter: Routes = [
-    {path: "", component: HomeComponent, data: {title: "Home"}},
+    {path: "", component: HomeComponent, data: {title: "Home"}, canDeactivate: [(home: HomeComponent) => home.mayLeave()]},
+    // a workbench: the home page's widgets on a page of its own (EruptBoard in erupt-upms)
+    {path: "board/:code", component: HomeComponent, canDeactivate: [(home: HomeComponent) => home.mayLeave()]},
     {path: "exception", loadChildren: () => import( "./exception/exception.module").then(m => m.ExceptionModule)},
     {path: "site/:url", component: SiteComponent},
     // Same component, micro-frontend container instead of an iframe. Useful when the
@@ -21,6 +23,10 @@ export const coreRouter: Routes = [
     {
         path: "cube",
         loadChildren: () => import( "../build/cube/cube.module").then(m => m.CubeModule)
+    },
+    {
+        path: "insight",
+        loadChildren: () => import( "../build/insight/insight.module").then(m => m.InsightModule)
     },
     {
         path: "iam",

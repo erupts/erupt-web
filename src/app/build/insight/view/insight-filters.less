@@ -1,0 +1,57 @@
+:host {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+}
+
+.insight-step {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    nz-select {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+// a condition: the property, then how it is compared and what with
+.insight-filter {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    .insight-operator {
+        flex: none;
+        width: 104px;
+    }
+
+    nz-input-number, input, insight-values {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+// all of it on one line, the way out at its end
+.inline {
+    flex-flow: row wrap;
+    align-items: center;
+
+    .insight-step {
+        display: contents;
+    }
+
+    nz-select, nz-input-number, input {
+        flex: 0 1 140px;
+    }
+
+    insight-values {
+        flex: 0 1 200px;
+    }
+
+    button {
+        order: 1;
+    }
+}

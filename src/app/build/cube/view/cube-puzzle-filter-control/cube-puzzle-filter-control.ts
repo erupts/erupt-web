@@ -1,5 +1,5 @@
 import {Component, HostBinding, Input, OnInit} from '@angular/core';
-import {Dashboard, DashboardDSL, FilterDSL, parseRelativeDefault} from "../../model/dashboard.model";
+import {Dashboard, DashboardDSL, FilterDSL, parseRelativeDefault, relativeRange} from "../../model/dashboard.model";
 import {CubeMeta, FieldType} from "../../model/cube.model";
 import {CubeOperator} from "../../model/cube-query.model";
 import {CubeApiService} from "../../service/cube-api.service";
@@ -7,8 +7,7 @@ import {VL} from "../../../erupt/model/erupt-field.model";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {I18NService} from '@core';
 import {PresetRanges} from "ng-zorro-antd/date-picker";
-import {addDays, endOfDay, startOfDay, subDays} from 'date-fns';
-import {localDateTime, quickDateRanges} from "@shared/util/date.util";
+import {quickDateRanges} from "@shared/util/date.util";
 
 @Component({
     selector: 'cube-puzzle-filter-control',
@@ -63,7 +62,7 @@ export class CubePuzzleFilterControl implements OnInit {
             const rd = parseRelativeDefault(this.filter.defaultValue);
             if (rd && this.filter.operator === CubeOperator.BETWEEN) {
                 if (!this.filter.value || (Array.isArray(this.filter.value) && this.filter.value.every((v: any) => v === null))) {
-                    this.filter.value = this.computeRelativeDateRange(rd);
+                    this.filter.value = relativeRange(rd);
                 }
             } else if (this.filter.defaultValue !== null && this.filter.defaultValue !== undefined
                 && (this.filter.value === null || this.filter.value === undefined)) {
@@ -143,13 +142,6 @@ export class CubePuzzleFilterControl implements OnInit {
             }
         }
         return FieldType.STRING;
-    }
-
-    computeRelativeDateRange(rd: {type: 'PAST' | 'FUTURE'; days: number}): [string, string] {
-        const now = new Date();
-        return rd.type === 'PAST'
-            ? [localDateTime(startOfDay(subDays(now, rd.days))), localDateTime(endOfDay(now))]
-            : [localDateTime(startOfDay(now)), localDateTime(endOfDay(addDays(now, rd.days)))];
     }
 
     clean() {

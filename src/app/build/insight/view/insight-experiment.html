@@ -1,0 +1,82 @@
+<div class="figure"><b class="conclusion">{{ conclusion }}</b>
+  @if (best) {
+    <span>{{ say('ab_from_to', {goal: event(asked.steps[1].event), from: number(rate(control) * 100, 2) + '%', to: number(rate(best) * 100, 2) + '%'}) }}</span>
+  }
+</div>
+@if (answer.unfinished) {
+  <nz-alert nzType="info" nzShowIcon [nzMessage]="say('unfinished', {day: answer.unfinished, n: asked.days})"></nz-alert>
+}
+<div class="panel">
+  <div class="cap"><h3>{{ say('ab_beside', {name: control.name}) }}</h3>@if (ticks.length) {<span class="note">{{ 'insight.ab_range' | translate }}</span>}</div>
+  <div class="scroll">
+    <table>
+      <thead>
+      <tr>
+        <th>{{ 'insight.variant' | translate }}</th><th class="verdict">{{ 'insight.verdict' | translate }}</th><th>{{ 'insight.size' | translate }}</th>
+        <th>{{ 'insight.converted' | translate }}</th><th>{{ 'insight.rate' | translate }}</th><th>{{ 'insight.lift' | translate }}</th>
+        @if (ticks.length) {
+          <th class="range">{{ 'insight.off' | translate }}
+            <svg class="axis" aria-hidden="true">
+              @for (tick of ticks; track tick) {
+                <text [attr.x]="x(tick)" y="13" text-anchor="middle">{{ points(tick) }}</text>
+              }
+            </svg>
+          </th>
+        }
+      </tr>
+      </thead>
+      <tbody>
+      @for (it of answer.variants; track it.name) {
+        <tr>
+          <td>{{ it.name }}</td>
+          <td class="verdict">
+            @if (it.verdict === verdict.CONTROL) {
+              <span class="note">{{ 'insight.control' | translate }}</span>
+            } @else {
+              <span class="tag" [class.up]="it.verdict === verdict.BETTER" [class.down]="it.verdict === verdict.WORSE">{{ 'insight.verdict.' + it.verdict | translate }}</span>
+              @if (it.p != null) {
+                <small>{{ chance(it.p) }}</small>
+              }
+            }
+          </td>
+          <td><insight-count [users]="it.users" [pick]="{group: it.name}" [name]="property(asked.group) + ' · ' + it.name"></insight-count></td>
+          <td><insight-count [users]="it.converted" [pick]="{group: it.name, converted: true}" [name]="property(asked.group) + ' · ' + it.name + ' · ' + say('who_did', {name: event(asked.steps[1].event)})"></insight-count></td>
+          <td>{{ rate(it) | percent:'1.2-2' }}</td>
+          <td>
+            @if (it.lift != null) {
+              {{ points(it.lift) }}%<small>{{ points(off(it)) }} {{ 'insight.points' | translate }}</small>
+            } @else if (it.verdict !== verdict.CONTROL) {
+              –
+            }
+          </td>
+          @if (ticks.length) {
+            <td class="range">
+              <svg [class.up]="it.verdict === verdict.BETTER" [class.down]="it.verdict === verdict.WORSE" role="img" [attr.aria-label]="it.low == null ? it.name : it.name + ' ' + points(it.low) + ' – ' + points(it.high)">
+                @for (tick of ticks; track tick) {
+                  <line class="tick" [class.zero]="!tick" [attr.x1]="x(tick)" [attr.x2]="x(tick)" y1="0" y2="100%"></line>
+                }
+                @if (it.low != null) {
+                  <line class="reach" [attr.x1]="x(it.low)" [attr.x2]="x(it.high)" y1="15" y2="15"></line>
+                  <line class="reach" [attr.x1]="x(it.low)" [attr.x2]="x(it.low)" y1="9" y2="21"></line>
+                  <line class="reach" [attr.x1]="x(it.high)" [attr.x2]="x(it.high)" y1="9" y2="21"></line>
+                  <circle [attr.cx]="x(off(it))" cy="15" r="5"></circle>
+                  <title>{{ points(it.low) }} – {{ points(it.high) }} {{ 'insight.points' | translate }}</title>
+                }
+              </svg>
+            </td>
+          }
+        </tr>
+      }
+      </tbody>
+    </table>
+  </div>
+</div>
+@if (answer.mixed) {
+  <p class="note">{{ say('ab_mixed', {n: number(answer.mixed)}) }}</p>
+}
+@if (others.length > 1) {
+  <p class="note">{{ say('ab_many', {n: others.length}) }}</p>
+}
+@if (few) {
+  <p class="note">{{ 'insight.ab_few_note' | translate }}</p>
+}

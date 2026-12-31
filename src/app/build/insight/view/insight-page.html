@@ -1,0 +1,336 @@
+<div class="insight" [class.folded]="folded && answer">
+  <aside class="insight-setup">
+    <div class="insight-head">
+      <h2 class="insight-title">{{ 'insight.page.' + type | translate }}
+        @if (type === types.RFM || type === types.LTV) {
+          <small>{{ type }}</small>
+        }
+      </h2>
+      @if (saves.length) {
+        <button nz-button nzType="link" nzSize="small" nz-popover nzPopoverTrigger="click" nzPopoverPlacement="bottomRight"
+                [nzPopoverContent]="savedList" [(nzPopoverVisible)]="listed">{{ 'insight.saved' | translate }} {{ saves.length }}<i nz-icon nzType="down"></i></button>
+      }
+      @if (answer) {
+        <button #folder nz-button nzType="text" nzSize="small" aria-expanded="true" (click)="fold(true)"><i nz-icon nzType="double-left"></i>{{ 'global.collapse' | translate }}</button>
+      }
+    </div>
+
+    <label class="insight-label">{{ 'insight.source' | translate }}</label>
+    @if (catalog && !catalog.length) {
+      <nz-alert nzType="info" [nzMessage]="'insight.no_source' | translate"></nz-alert>
+    } @else {
+      <nz-select [(ngModel)]="shared.source" (ngModelChange)="away(() => pick(true))" nzShowSearch [nzPlaceHolder]="'insight.source_hint' | translate">
+        @for (source of catalog; track source.id) {
+          <nz-option [nzValue]="source.id" [nzLabel]="source.name"></nz-option>
+        }
+      </nz-select>
+    }
+    @if (source && !source.events.length) {
+      <nz-alert nzType="info" [nzMessage]="'insight.no_event' | translate"></nz-alert>
+    }
+
+    @if (people) {
+      @if (source) {
+        <div class="insight-label insight-kept-head">{{ (tagging ? 'insight.tag' : 'insight.cohort_kept') | translate }}
+          <button nz-button nzType="link" nzSize="small" (click)="away(() => open(null))"><i nz-icon nzType="plus"></i>{{ 'insight.make' | translate }}</button>
+        </div>
+        <div class="insight-kept">
+          @for (item of keeps; track item.kept.id) {
+            <div class="insight-item" [class.on]="item.kept.id === opened?.id">
+              <button type="button" [attr.aria-pressed]="item.kept.id === opened?.id" (click)="away(() => open(item.kept.id))">
+                <b [title]="item.kept.name">{{ item.kept.name }}</b>
+                <span>{{ tagging ? layersOf(item) + ' ' + ('insight.layers' | translate) : (item.kept.users | number) }}</span>
+                @if (counting.has(item.kept.id)) {
+                  <small role="status"><i nz-icon nzType="loading"></i> {{ 'insight.counting' | translate }}</small>
+                } @else if (item.kept.failed) {
+                  <small class="bad">{{ fill('insight.failed_since' | translate, {day: item.kept.failed | date:'MM-dd'}) }}</small>
+                } @else {
+                  <small>{{ fixed(item) ? ('insight.fixed' | translate) : item.kept.autoTime ? fill('insight.daily' | translate, {at: item.kept.autoTime}) : ('insight.by_hand' | translate) }} · {{ item.kept.countTime | date:'MM-dd HH:mm' }}</small>
+                }
+                <div class="insight-uses">
+                  @for (it of usesOf(item); track it[0]) {
+                    <em><i class="fa {{ it[1] }}" aria-hidden="true"></i>{{ it[2] | translate }}</em>
+                  }
+                </div>
+              </button>
+              @if (keepable || removable || !tagging && editable.people) {
+                <button nz-button nzType="text" class="insight-more" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click" nzPlacement="bottomRight"
+                        [title]="'global.more' | translate" [attr.aria-label]="item.kept.name + ' ' + ('global.more' | translate)"><i nz-icon nzType="more"></i></button>
+              }
+              <nz-dropdown-menu #menu="nzDropdownMenu">
+                <ul nz-menu>
+                  @if (!tagging && editable.people) {
+                    <li nz-menu-item [nzDisabled]="!item.kept.users" (click)="item.kept.users && seeKept(item.kept)">{{ 'insight.people' | translate }}</li>
+                  }
+                  @if (keepable) {
+                    @if (!fixed(item)) {
+                      <li nz-menu-item [nzDisabled]="counting.has(item.kept.id)" (click)="counting.has(item.kept.id) || recount(item.kept)">{{ 'insight.recount' | translate }}</li>
+                    }
+                    <li nz-menu-item (click)="rename(item.kept, renaming)">{{ 'insight.rename' | translate }}</li>
+                  }
+                  @if (removable) {
+                    @if (keepable || !tagging && editable.people) {
+                      <li nz-menu-divider></li>
+                    }
+                    <li nz-menu-item nzDanger (click)="remove(item.kept)">{{ 'global.delete' | translate }}</li>
+                  }
+                </ul>
+              </nz-dropdown-menu>
+            </div>
+          } @empty {
+            <div class="insight-note">{{ (tagging ? 'insight.tag_use' : 'insight.cohort_use') | translate }}</div>
+          }
+        </div>
+      }
+    } @else {
+      @switch (type) {
+        @case (types.ATTRIBUTION) {
+          <label class="insight-label">{{ 'insight.touches' | translate }}</label>
+          <insight-event [picked]="setup.many[0].events" (pickedChange)="setup.many[0].events = $event" [source]="source" [needs]="setup.group" [most]="7" hint="insight.touches_hint"></insight-event>
+        }
+        @case (types.JOURNEY) {
+          <label class="insight-label">{{ 'insight.stages' | translate }}</label>
+          @for (stage of setup.many; track stage; let i = $index) {
+            <div class="insight-stage">
+              <div class="insight-step">
+                <input nz-input [(ngModel)]="stage.name" maxlength="20" [placeholder]="fill('insight.stage_n' | translate, {n: i + 1})" [attr.aria-label]="'insight.stage_name' | translate">
+                @if (setup.many.length > 2) {
+                  <button nz-button nzType="text" nzSize="small" (click)="setup.many.splice(i, 1)" [title]="'global.delete' | translate"
+                          [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+                }
+              </div>
+              <insight-event [picked]="stage.events" (pickedChange)="stage.events = $event" [source]="source" [most]="10" hint="insight.stage_hint"></insight-event>
+            </div>
+          }
+          @if (setup.many.length < 8) {
+            <button nz-button nzType="dashed" nzBlock (click)="setup.many.push({name: '', events: []})"><i nz-icon nzType="plus"></i>{{ 'insight.add_stage' | translate }}</button>
+          }
+        }
+        @case (types.PATH) {
+          <label class="insight-label">{{ 'insight.anchor' | translate }}</label>
+          <nz-radio-group [(ngModel)]="setup.anchor" nzButtonStyle="solid" class="insight-type">
+            @for (it of anchors; track it) {
+              <label nz-radio-button [nzValue]="it">{{ 'insight.anchor.' + it | translate }}</label>
+            }
+          </nz-radio-group>
+          @if (setup.anchor === anchor.ANY) {
+            <div class="insight-note">{{ 'insight.anchor_any' | translate }}</div>
+          }
+        }
+        @case (types.DISTRIBUTION) {
+          <label class="insight-label">{{ 'insight.measure' | translate }}</label>
+          <nz-radio-group [(ngModel)]="setup.measure" nzButtonStyle="solid" class="insight-type">
+            @for (it of measures; track it) {
+              <label nz-radio-button [nzValue]="it">{{ 'insight.measure.' + it | translate }}</label>
+            }
+          </nz-radio-group>
+        }
+      }
+
+      @if (type !== types.PATH || setup.anchor !== anchor.ANY) {
+        @for (step of setup.steps; track step; let i = $index) {
+          @if (kind.most) {
+            @if (!i) {
+              <label class="insight-label">{{ (type === types.EVENT ? 'insight.events' : 'insight.steps') | translate }}</label>
+            }
+          } @else {
+            <label class="insight-label">{{ kind.roles[i] | translate }}</label>
+          }
+          <div class="insight-step">
+            @if (kind.most) {
+              <span class="insight-no">{{ i + 1 }}</span>
+            }
+            <insight-event [step]="step" [source]="source" [needs]="needs(i)"></insight-event>
+            @if (setup.steps.length > kind.roles.length) {
+              <button nz-button nzType="text" nzSize="small" (click)="setup.steps.splice(i, 1)" [title]="'global.delete' | translate"
+                      [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+            }
+          </div>
+          @if (properties.length && step.event != null) {
+            <insight-filters [class.insight-own]="kind.most" [filters]="step.filters" [properties]="properties" [source]="source.id" [catalog]="source" [events]="[step.event]" [own]="true"></insight-filters>
+          }
+        }
+        @if (setup.steps.length < kind.most) {
+          <button nz-button nzType="dashed" nzBlock (click)="setup.steps.push(blank())">
+            <i nz-icon nzType="plus"></i>{{ (type === types.EVENT ? 'insight.add_event' : 'insight.add_step') | translate }}
+          </button>
+        }
+      }
+
+      @if (kind.value && (type !== types.DISTRIBUTION || setup.measure === measure.VALUE)) {
+        <label class="insight-label">{{ (kind.paid || type === types.DISTRIBUTION ? 'insight.amount' : 'insight.amount_any') | translate }}</label>
+        @if (source && !numbers.length) {
+          <div class="insight-note">{{ 'insight.no_number' | translate }}</div>
+        } @else {
+          <nz-select [(ngModel)]="setup.value" nzShowSearch [nzAllowClear]="!kind.paid" [nzPlaceHolder]="'insight.property' | translate">
+            @for (item of numbers; track item.code) {
+              <nz-option [nzValue]="item.code" [nzLabel]="item.name"></nz-option>
+            }
+          </nz-select>
+        }
+      }
+      @if (kind.group) {
+        <label class="insight-label">{{ kind.group | translate }}</label>
+        <insight-property [code]="setup.group" [ofUser]="setup.groupOfUser" [items]="properties" [attributes]="attributes" [source]="source" [events]="splits"
+                          [clear]="!kind.grouped" [hint]="kind.grouped ? 'insight.property' : 'insight.no_split'" (picked)="regroup($event)"></insight-property>
+      }
+      @if (kind.grouped) {
+        <label class="insight-label">{{ 'insight.control' | translate }}</label>
+        <nz-select [(ngModel)]="setup.control" nzAllowClear [nzPlaceHolder]="(variants.length ? 'insight.control_first' : 'insight.control_later') | translate" [nzDisabled]="!variants.length && !setup.control">
+          @for (name of variants.length ? variants : setup.control ? [setup.control] : []; track name) {
+            <nz-option [nzValue]="name" [nzLabel]="name"></nz-option>
+          }
+        </nz-select>
+      }
+      @if (type === types.PATH) {
+        <label class="insight-label">{{ 'insight.gap' | translate }}</label>
+        <div class="insight-count"><nz-input-number [(ngModel)]="setup.gap" [nzMin]="1" [nzMax]="1440" [nzPrecision]="0"></nz-input-number>{{ 'insight.unit.MINUTES' | translate }}</div>
+        <label class="insight-label">{{ 'insight.depth' | translate }}</label>
+        <div class="insight-count"><nz-input-number [(ngModel)]="setup.depth" [nzMin]="2" [nzMax]="6" [nzPrecision]="0"></nz-input-number>{{ 'insight.depth_most' | translate }}</div>
+      }
+      @if (kind.days) {
+        <label class="insight-label">{{ kind.days | translate }}</label>
+        <div class="insight-count"><nz-input-number [(ngModel)]="setup.days" [nzMin]="1" [nzMax]="maxDays" [nzPrecision]="0"></nz-input-number>{{ 'insight.unit.DAYS' | translate }}</div>
+      }
+
+      @if (properties.length) {
+        <label class="insight-label">{{ 'insight.filters' | translate }}</label>
+        <insight-filters [filters]="shared.filters" [properties]="properties" [source]="source.id" [catalog]="source" [events]="asksOf"></insight-filters>
+      }
+
+      @if (source?.cohorts.length) {
+        <label class="insight-label">{{ 'insight.cohort_only' | translate }}</label>
+        <nz-select [(ngModel)]="shared.cohort" nzShowSearch nzAllowClear [nzPlaceHolder]="'insight.cohort_everyone' | translate">
+          @for (item of source.cohorts; track item.kept.id) {
+            <nz-option [nzValue]="item.kept.id" [nzLabel]="item.kept.name"></nz-option>
+          }
+        </nz-select>
+      }
+
+      <div class="insight-go">
+        @if (over) {
+          <div class="insight-over" role="alert">{{ fill((kind.days ? 'insight.over' : 'insight.over_range') | translate, {n: maxDays, m: reads}) }}</div>
+        }
+        <button nz-button nzType="primary" nzBlock class="insight-run" [disabled]="!ready" [nzLoading]="loading" (click)="run()">
+          {{ 'insight.run' | translate }}
+        </button>
+      </div>
+    }
+  </aside>
+
+  <main class="insight-result" #result>
+    @if (folded && answer) {
+      <button #unfolder type="button" class="insight-sum" aria-expanded="false" (click)="fold(false)">
+        <i nz-icon nzType="double-right"></i>
+        <span>
+          @for (it of summary; track $index) {
+            <span>@if (it.label) {<small>{{ it.label }}</small>}{{ it.text }}</span>
+          }
+        </span>
+        <em>{{ 'insight.unfold' | translate }}</em>
+      </button>
+    }
+    @if (stale && !loading) {
+      <nz-alert class="insight-stale" nzType="warning" nzShowIcon [nzMessage]="'insight.stale' | translate" [nzAction]="rerun"></nz-alert>
+      <ng-template #rerun><button nz-button nzType="primary" nzSize="small" [disabled]="!ready" (click)="run(false)">{{ 'insight.rerun' | translate }}</button></ng-template>
+    }
+    @if (kind && source) {
+      <div class="insight-bar">
+        <insight-dates [range]="range" [besides]="kind.days ? setup.days : 0" [most]="maxDays" (rangeChange)="redate($event)"></insight-dates>
+        @if (type === types.EVENT) {
+          <nz-radio-group [(ngModel)]="setup.unit" (ngModelChange)="again()" nzButtonStyle="solid" [attr.aria-label]="'insight.unit' | translate">
+            @for (it of units; track it) {
+              <label nz-radio-button [nzValue]="it" [nzDisabled]="it === units[0] && !hourly" [title]="it === units[0] && !hourly ? ('insight.hourly' | translate) : ''">{{ 'insight.unit.' + it | translate }}</label>
+            }
+          </nz-radio-group>
+        }
+        @if (loading && answer) {
+          <span role="status"><i nz-icon nzType="loading"></i> {{ 'insight.updating' | translate }}</span>
+        }
+        @if (answer) {
+          <div class="insight-save">
+            @if (saved && (changed || !saved.mine)) {
+              <insight-keep label="insight.save_as" [disabled]="stale || loading" [asked]="asked" [setup]="keeping" [like]="saved" (kept)="keptAs($event)" (placed)="boards = $event"></insight-keep>
+            }
+            @if (!saved || saved.mine) {
+              <insight-keep label="global.save" [disabled]="stale || loading" [asked]="asked" [setup]="keeping" [saved]="saved" [like]="saved" (kept)="keptAs($event)" (placed)="boards = $event"></insight-keep>
+            }
+          </div>
+        }
+      </div>
+      @if (over && folded && answer) {
+        <div class="insight-over" role="alert">{{ fill((kind.days ? 'insight.over' : 'insight.over_range') | translate, {n: maxDays, m: reads}) }}</div>
+      }
+    }
+    <div class="insight-body" [class.old]="answer && (stale || loading)">
+    @if (people) {
+      @if (source) {
+        <!-- another one opened starts over -->
+        @for (it of [opened]; track it) {
+          <insight-audience [source]="source" [tag]="tagging" [id]="it?.id" [maxDays]="maxDays" [configurable]="editable.source"
+                            [editable]="tagging ? editable.tag : editable.cohort" (saved)="remember($event)"></insight-audience>
+        }
+      } @else if (catalog) {
+        <insight-sample [type]="type"></insight-sample>
+      }
+    } @else if (answer && !empty) {
+      <!-- another answer starts over: what was picked in the old one is of it -->
+      @for (it of [answer]; track it) {
+        <insight-answered [answer]="it" [asked]="asked" [source]="source" [stages]="setup.many"></insight-answered>
+      }
+    } @else if (!answer && saved && loading) {
+      <div class="insight-hint" role="status"><nz-spin></nz-spin></div>
+    } @else if (!answer) {
+      <insight-sample [type]="type"></insight-sample>
+    } @else {
+      @if (answer.mixed) {
+        <div class="insight-hint"><i class="fa fa-filter"></i>{{ 'insight.none_variant' | translate }}</div>
+      } @else {
+        @for (it of [answer]; track it) {
+          <insight-why [asked]="asked" [source]="source" [besides]="kind.days ? setup.days : 0" [most]="maxDays" [disabled]="stale || loading" (mend)="mend($event)"></insight-why>
+        }
+      }
+    }
+    </div>
+  </main>
+</div>
+
+<nz-drawer [nzVisible]="!!crowd" nzPlacement="right" nzWidth="min(860px, 100vw)" [nzClosable]="false" [nzBodyStyle]="{padding: 0, overflow: 'hidden'}" (nzOnClose)="crowd = null">
+  <ng-container *nzDrawerContent>
+    @if (crowd) {
+      <div class="insight-crowd" role="dialog" aria-modal="true" [attr.aria-label]="crowd.title">
+        <insight-people [source]="source" [crowd]="crowd" [user]="met">
+          <button nz-button (click)="crowd = null" [title]="'insight.close' | translate" [attr.aria-label]="'insight.close' | translate"><i nz-icon nzType="close"></i></button>
+        </insight-people>
+      </div>
+    }
+  </ng-container>
+</nz-drawer>
+
+<ng-template #renaming>
+  <input nz-input [(ngModel)]="naming" (ngModelChange)="renamer.updateConfig({nzOkDisabled: !$event.trim()})" maxlength="255" [attr.aria-label]="'insight.rename' | translate" cdkFocusInitial>
+</ng-template>
+
+<ng-template #savedList>
+  <div class="insight-kept insight-saves" (keydown.escape)="listed = false">
+    @for (it of saves; track it.id) {
+      @let on = placesOf(it);
+      <div class="insight-item" [class.on]="it.id === saved?.id">
+        <button type="button" [attr.aria-pressed]="it.id === saved?.id" (click)="use(it)">
+          <b [title]="it.name">{{ it.name }}</b>
+          <small>{{ it.days ? fill('insight.user_days' | translate, {n: it.days}) : days(it.from, it.to) }}@if (on) { · {{ fill('insight.saved_in' | translate, {name: on}) }} }</small>
+        </button>
+        @if (it.mine) {
+          <button nz-button nzType="text" class="insight-more" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click" nzPlacement="bottomRight"
+                  [title]="'global.more' | translate" [attr.aria-label]="it.name + ' ' + ('global.more' | translate)"><i nz-icon nzType="more"></i></button>
+        }
+        <nz-dropdown-menu #menu="nzDropdownMenu">
+          <ul nz-menu>
+            <li nz-menu-item (click)="renameSaved(it, renaming)">{{ 'insight.rename' | translate }}</li>
+            <li nz-menu-item nzDanger (click)="removeSaved(it)">{{ 'global.delete' | translate }}</li>
+          </ul>
+        </nz-dropdown-menu>
+      </div>
+    }
+  </div>
+</ng-template>

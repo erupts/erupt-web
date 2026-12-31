@@ -1,0 +1,69 @@
+table {
+    min-width: 760px;
+}
+
+th, td {
+    &:not(:first-child) {
+        width: 16.5%;
+        text-align: left;
+    }
+}
+
+th button {
+    width: 100%;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    color: inherit;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    b {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--erupt-text, #000000d9);
+    }
+}
+
+th.on {
+    box-shadow: inset 0 -2px 0 var(--insight-mark);
+
+    b {
+        font-weight: 700;
+    }
+}
+
+.value {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+
+    small {
+        display: inline;
+    }
+}
+
+.track {
+    height: 8px;
+    margin-top: 4px;
+
+    i {
+        opacity: .45;
+    }
+}
+
+.on {
+    .value {
+        font-weight: 600;
+    }
+
+    .track i {
+        opacity: 1;
+    }
+}
+
+.none td {
+    color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+}

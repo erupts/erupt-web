@@ -27,9 +27,9 @@ export class SearchComponent implements OnInit, OnDestroy, DoCheck {
     editType = EditType;
 
     // three conditions a row, four once the page is wide (xxl): a quarter of a common screen is too narrow for a range
-    col = {...colRules[4], xl: 8};
+    @Input() col = {...colRules[4], xl: 8};
 
-@Input() collapsed: boolean = true;
+    @Input() collapsed: boolean = true;
 
     @Output() collapsedChange = new EventEmitter<boolean>();
 

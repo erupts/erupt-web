@@ -1,0 +1,47 @@
+@import "./widget-panel.less";
+
+.form {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 16px 20px;
+    overflow: auto;
+}
+
+@import "../../build/erupt/components/widget-form/widget-fields.less";
+
+.hues {
+    display: flex;
+    gap: 12px;
+
+    button {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        cursor: pointer;
+
+        &[aria-pressed=true] {
+            box-shadow: 0 0 0 2px @card, 0 0 0 4px @text;
+        }
+    }
+}
+
+footer {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid @line;
+
+    .last {
+        margin-left: auto;
+    }
+}
+
+// a tile is not dragged by a finger
+@media (max-width: 640px) {
+    .by-pointer {
+        display: none;
+    }
+}

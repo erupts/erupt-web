@@ -67,6 +67,7 @@ import {TextareaComponent} from "./components/textarea/textarea.component";
 import {CardComponent} from './vis/card/card.component';
 import {BoardComponent} from './vis/board/board.component';
 import {NzCodeEditorModule} from "ng-zorro-antd/code-editor";
+import {WidgetFormComponent} from "./components/widget-form/widget-form.component";
 import {SearchComponent} from './components/search/search.component';
 import {AutoCompleteComponent} from './components/auto-complete/auto-complete.component';
 import {ReferenceComponent} from './components/reference/reference.component';
@@ -199,6 +200,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         CardComponent,
         BoardComponent,
         SearchComponent,
+        WidgetFormComponent,
         AutoCompleteComponent,
         ReferenceComponent,
         SearchSeComponent,

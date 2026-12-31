@@ -1,0 +1,58 @@
+@text: var(--erupt-text, #000000d9);
+@card: var(--erupt-bg-container, #fff);
+
+:host {
+    display: block;
+}
+
+.head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+    margin-bottom: 20px;
+
+    b {
+        font-size: 20px;
+        line-height: 1.4;
+        font-weight: 600;
+        color: @text;
+    }
+
+    span {
+        color: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+    }
+}
+
+// grey, hatched and dashed: only real answers have color
+.sample {
+    position: relative;
+    padding: 36px 24px 16px;
+    border: 2px dashed color-mix(in srgb, @text 38%, transparent);
+    background: repeating-linear-gradient(135deg, color-mix(in srgb, @text 5%, transparent) 0 1px, transparent 1px 10px);
+
+    > em {
+        position: absolute;
+        top: -2px;
+        left: -2px;
+        padding: 0 12px;
+        font-size: 13px;
+        font-style: normal;
+        font-weight: 600;
+        line-height: 28px;
+        color: @card;
+        background: color-mix(in srgb, @text 80%, @card);
+    }
+
+    > div {
+        filter: grayscale(1);
+        opacity: .6;
+        user-select: none;
+    }
+}
+
+@media (max-width: 760px) {
+    .sample {
+        padding: 40px 12px 16px;
+    }
+}

@@ -1,0 +1,167 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@card: var(--erupt-bg-container, #fff);
+
+:host {
+    display: block;
+    height: 100%;
+    container-type: inline-size;
+}
+
+.number {
+    display: grid;
+    grid-template: 18px 36px 18px / minmax(0, 1fr) auto;
+    align-content: center;
+    gap: 2px 12px;
+    height: 100%;
+    padding: 0 16px;
+    color: @text;
+
+    &.two {
+        grid-template-rows: 18px 36px;
+    }
+}
+
+.name, .value, .note {
+    grid-column: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.name {
+    font-size: 13px;
+    line-height: 18px;
+    color: @dim;
+}
+
+.value {
+    font-size: 30px;
+    font-weight: 650;
+    line-height: 36px;
+    letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums;
+
+    &.words {
+        font-size: 22px;
+        letter-spacing: 0;
+    }
+}
+
+.note {
+    font-size: 12px;
+    line-height: 18px;
+    color: @dim;
+
+    b {
+        font-weight: 600;
+        color: @text;
+    }
+
+    &.warn {
+        font-weight: 600;
+        // the warning color alone is too pale to read at this size, on white or on dark
+        color: color-mix(in srgb, var(--ant-warning-color, #faad14) 60%, @text);
+    }
+}
+
+.side {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: center;
+}
+
+.ring {
+    width: 56px;
+    height: 56px;
+    fill: none;
+    stroke-width: 6;
+    stroke: color-mix(in srgb, @text 8%, transparent);
+
+    :last-child {
+        stroke: var(--ant-primary-color);
+        transform: rotate(-90deg);
+        transform-origin: center;
+    }
+}
+
+.icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    font-size: 18px;
+    color: color-mix(in srgb, var(--hue) 82%, @text);
+    background: color-mix(in srgb, var(--hue) 15%, @card);
+    transition: transform .2s;
+
+    // room for the menu that comes up in the corner of the tile
+    :host-context(widget-tile:hover) & {
+        transform: translateY(8px);
+    }
+
+    :host-context(widget-tile[inert]) & {
+        transform: none;
+    }
+
+    :host-context(html.brutalist-theme) & {
+        border: 2px solid var(--raft-line);
+        border-radius: 0;
+        color: var(--raft-on-candy);
+        background: color-mix(in srgb, var(--hue) 55%, #fff);
+    }
+}
+
+// two beside each other on a phone: the number has the whole width
+@container (max-width: 215px) {
+    .number {
+        padding: 0 14px;
+    }
+
+    .value, .note {
+        grid-column: 1 / 3;
+    }
+
+    .value {
+        font-size: 26px;
+
+        &.words {
+            font-size: 20px;
+        }
+    }
+
+    .ring {
+        display: none;
+    }
+
+    .icon {
+        grid-row: 1;
+        align-self: start;
+        width: 28px;
+        height: 28px;
+        margin-bottom: -10px;
+        border-radius: 8px;
+        font-size: 14px;
+
+        :host-context(widget-tile:hover) & {
+            transform: translateX(-26px);
+        }
+    }
+}
+
+// no pointer to hover with: the menu is always in the corner
+@media (hover: none), (max-width: 640px) {
+    .icon {
+        :host-context(widget-tile:not([inert])) & {
+            transform: translateY(8px);
+        }
+
+        @container (max-width: 215px) {
+            :host-context(widget-tile:not([inert])) & {
+                margin-right: 22px;
+                transform: none;
+            }
+        }
+    }
+}

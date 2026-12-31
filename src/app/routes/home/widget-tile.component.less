@@ -1,0 +1,450 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+// the shell's divider colour is made for table grids; inside a card it reads heavy
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+// what fits is asked of the tile's own width, never of the screen's
+:host {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: @text;
+    container-type: inline-size;
+}
+
+.dim, .head small, .greeting-date {
+    color: @dim;
+}
+
+.head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 16px;
+    border-bottom: 1px solid @line;
+
+    b {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    small {
+        font-size: 12px;
+        white-space: nowrap;
+    }
+}
+
+.old.old {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ant-warning-color-active, #b45309);
+}
+
+// a module draws its own head: the age of what it shows lies in the corner of it
+.module + .old {
+    position: absolute;
+    right: 40px;
+    top: 11px;
+    padding: 0 4px;
+    background: var(--erupt-bg-container, #fff);
+}
+
+.body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 16px 8px;
+    overflow: auto;
+}
+
+.module {
+    flex: 1;
+    min-height: 0;
+}
+
+// a click on a tile being arranged is for the page
+.still {
+    pointer-events: none;
+}
+
+.more {
+    position: absolute;
+    top: 7px;
+    right: 8px;
+    z-index: 2;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    color: @dim;
+    background: var(--erupt-bg-container, #fff);
+    cursor: pointer;
+    opacity: 0;
+
+    :host:hover &, &:focus-visible, &.on {
+        opacity: 1;
+    }
+
+    &:hover {
+        color: @primary;
+        background: @tint;
+    }
+}
+
+// it comes up where the count is
+:host:hover .head small:not(.old), .head:has(~ .more.on) small:not(.old), .head:has(~ .more:focus-visible) small:not(.old) {
+    visibility: hidden;
+}
+
+:host:hover .head:has(~ .more) .old {
+    margin-right: 26px;
+}
+
+.menu-note {
+    padding: 5px 12px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.hint {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    height: 100%;
+    font-size: 13px;
+    text-align: center;
+    color: @dim;
+
+    i {
+        font-size: 28px;
+        opacity: .3;
+    }
+}
+
+// what is on its way, in the shape it will have
+.bones i {
+    display: block;
+    height: 12px;
+    margin-top: 20px;
+    border-radius: 3px;
+    background: color-mix(in srgb, @text 7%, transparent);
+    animation: bones 1.2s infinite alternate;
+
+    &:nth-child(2) { width: 85%; }
+    &:nth-child(3) { width: 92%; }
+    &:nth-child(4) { width: 60%; }
+}
+
+@keyframes bones {
+    to { opacity: .4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bones i { animation: none; }
+}
+
+.greeting {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 100%;
+    padding: 0 8px;
+}
+
+.greeting-hello {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+widget-number {
+    &.link {
+        cursor: pointer;
+    }
+
+    small {
+        margin-left: 4px;
+        font-size: 13px;
+        font-weight: 400;
+        letter-spacing: 0;
+        color: @dim;
+    }
+
+    .hint {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 0;
+        height: 36px;
+        font-weight: 400;
+        letter-spacing: 0;
+
+        span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
+    .bones i {
+        width: 45%;
+        height: 24px;
+        margin: 6px 0;
+    }
+}
+
+.bars {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 100%;
+}
+
+.bar-text {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: @dim;
+
+    // a long label gives way to the number
+    span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    b {
+        flex: none;
+        font-weight: 600;
+        color: @text;
+    }
+}
+
+.shortcuts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    padding-top: 8px;
+}
+
+.shortcut {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    color: @text;
+    background: color-mix(in srgb, currentColor 4%, transparent);
+
+    &:hover {
+        color: @primary;
+        background: @tint;
+    }
+
+    i {
+        flex: none;
+        width: 16px;
+        text-align: center;
+        color: @primary;
+    }
+
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+// each in the color it is known by
+.links {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 16px 8px;
+    padding: 16px 0 8px;
+
+    a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        color: @text;
+
+        &:hover {
+            color: @primary;
+        }
+    }
+
+    i {
+        width: 36px;
+        border-radius: 8px;
+        font-size: 16px;
+        line-height: 36px;
+        text-align: center;
+        color: #fff;
+        background: @primary;
+    }
+
+    .rest i {
+        display: block;
+        color: @dim;
+        background: color-mix(in srgb, @text 6%, transparent);
+    }
+
+    // with the icon and the gap 66 high (LINK)
+    span {
+        max-width: 100%;
+        line-height: 22px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.list {
+    display: flex;
+    flex-flow: column wrap;
+    height: 100%;
+    overflow: hidden;
+}
+
+.row {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    height: 35px;
+
+    // a line between rows, none under the last one in sight
+    & + & {
+        border-top: 1px solid @line;
+    }
+
+    > span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    > .time {
+        flex: none;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    > .late {
+        // the warning color alone is too pale to read at this size, on white or on dark
+        color: color-mix(in srgb, var(--ant-warning-color, #faad14) 60%, @text);
+    }
+
+    > i {
+        flex: none;
+        width: 16px;
+        text-align: center;
+    }
+
+    > .content {
+        display: none;
+    }
+
+    &.link {
+        cursor: pointer;
+
+        &:hover .row-title {
+            color: @primary;
+        }
+    }
+}
+
+// who a row is of stands right after what it is
+.told .row-title {
+    flex: 0 1 auto;
+}
+
+.table {
+    .figure {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .heads {
+        height: 32px;
+        font-size: 12px;
+        color: @dim;
+    }
+
+    // what a row is about, a name mostly, needs more room than the rest
+    .row > :first-child {
+        flex-grow: 2;
+    }
+}
+
+.dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 6px;
+    border-radius: 50%;
+}
+
+// room for what a row is about, each in a column of its own
+@container (min-width: 620px) {
+    .told:has(.content:not(:empty)) .row {
+        > .row-title {
+            flex: 1;
+        }
+
+        > .content {
+            display: block;
+            flex: 2;
+        }
+    }
+}
+
+// Narrow: the first columns say it, and what they are is plain
+@container (max-width: 560px) {
+    .table .heads {
+        display: none;
+
+        & + .row {
+            border-top: 0;
+        }
+    }
+
+    .table .row > :nth-child(n + 4) {
+        display: none;
+    }
+}
+
+@container (max-width: 260px) {
+    .table .row > :nth-child(n + 3) {
+        display: none;
+    }
+}
+
+// no pointer to hover with: the way in is simply there, beside the count
+@media (hover: none), (max-width: 640px) {
+    .more {
+        opacity: 1;
+    }
+
+    .head:has(~ .more) small {
+        visibility: visible !important;
+        margin-right: 26px;
+    }
+}

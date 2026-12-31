@@ -1,0 +1,37 @@
+@for (filter of filters; track filter; let i = $index) {
+  <div class="insight-filter" [class.inline]="inline">
+    <div class="insight-step">
+      <insight-property [code]="filter.field" [items]="items" [source]="catalog" [events]="events" (picked)="filter.field = $event.code; refilter(filter)"></insight-property>
+      <button nz-button nzType="text" nzSize="small" (click)="filters.splice(i, 1)" [title]="'global.delete' | translate"
+              [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
+    </div>
+    @if (typeOf(filter) === property.BOOL) {
+      <!-- yes or no says it all, "equals" adds nothing -->
+      <nz-select [(ngModel)]="filter.value">
+        <nz-option [nzValue]="true" [nzLabel]="'designer.bool.true' | translate"></nz-option>
+        <nz-option [nzValue]="false" [nzLabel]="'designer.bool.false' | translate"></nz-option>
+      </nz-select>
+    } @else if (filter.field) {
+      <div class="insight-step">
+        <nz-select [(ngModel)]="filter.operator" (ngModelChange)="compare(filter)" class="insight-operator">
+          @for (operator of operators(filter); track operator[0]) {
+            <nz-option [nzValue]="operator[0]" [nzLabel]="operator[1] | translate"></nz-option>
+          }
+        </nz-select>
+        @if (valued(filter)) {
+          @if (typeOf(filter) === property.NUMBER) {
+            <nz-input-number [(ngModel)]="filter.value" [nzPlaceHolder]="'insight.value' | translate"></nz-input-number>
+          } @else if (listed(filter)) {
+            <insight-values [filter]="filter" [source]="source"></insight-values>
+          } @else {
+            <input nz-input [(ngModel)]="filter.value" [placeholder]="'insight.value' | translate"
+                   [attr.aria-label]="'insight.value' | translate">
+          }
+        }
+      </div>
+    }
+  </div>
+}
+<button nz-button [nzType]="own ? 'link' : 'dashed'" [nzSize]="own ? 'small' : 'default'" [nzBlock]="!own" (click)="filters.push({})">
+  <i nz-icon nzType="plus"></i>{{ (inline ? 'insight.narrow' : 'insight.add_filter') | translate }}
+</button>

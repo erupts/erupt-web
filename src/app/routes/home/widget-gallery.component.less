@@ -1,0 +1,155 @@
+@import "./widget-panel.less";
+
+.find {
+    flex: none;
+    padding: 12px 16px 0;
+}
+
+.tabs {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+    padding: 0 16px;
+    border-bottom: 1px solid @line;
+
+    button {
+        flex: none;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        color: @dim;
+        background: none;
+        cursor: pointer;
+
+        &[aria-pressed=true] {
+            color: var(--erupt-picked, color-mix(in srgb, @primary 60%, @text));
+            border-color: @primary;
+        }
+    }
+}
+
+.picks {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 16px 20px;
+    overflow: auto;
+    background: color-mix(in srgb, @text 2.5%, @card);
+}
+
+h3 {
+    margin: 16px 0 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+
+    small {
+        margin-left: 8px;
+        font-weight: 400;
+        color: @dim;
+    }
+}
+
+h4 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0 8px;
+    font-size: 12px;
+    font-weight: 400;
+    color: @dim;
+
+    span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    button {
+        flex: none;
+        padding: 0;
+        border: 0;
+        color: var(--erupt-picked, color-mix(in srgb, @primary 60%, @text));
+        background: none;
+        cursor: pointer;
+    }
+}
+
+.grid + .note {
+    margin-top: 10px;
+}
+
+.note {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 12px;
+}
+
+.pick {
+    min-width: 0;
+    cursor: grab;
+
+    &.wide {
+        grid-column: span 2;
+    }
+
+    &.used {
+        cursor: default;
+        opacity: .5;
+    }
+
+    &:focus-visible {
+        outline: 0;
+    }
+
+    p {
+        display: flex;
+        gap: 8px;
+        margin: 6px 2px 0;
+        font-size: 13px;
+        line-height: 20px;
+    }
+
+    .of {
+        margin-top: 0;
+        font-size: 12px;
+        color: @dim;
+    }
+
+    p span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    small {
+        font-size: 12px;
+        color: @dim;
+    }
+}
+
+.card {
+    height: 84px;
+    overflow: hidden;
+    background: @card;
+    border: 1px solid @line;
+    border-radius: 8px;
+
+    .wide:not(.low) > & {
+        height: 190px;
+    }
+
+    .pick:not(.used):hover > &, .pick:focus-visible > & {
+        border-color: @primary;
+        box-shadow: 0 0 0 2px @tint;
+    }
+}

@@ -2157,6 +2157,7 @@ export class TableComponent implements OnInit, OnDestroy {
                 {
                     nzTitle: this.i18n.fanyi("table.hint_delete_number").replace("{}", ids.length + ""),
                     nzContent: "",
+                    nzOkDanger: true,
                     nzOnOk: async () => {
                         this.deleting = true;
                         try {

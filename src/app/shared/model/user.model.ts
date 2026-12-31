@@ -36,6 +36,8 @@ export interface Userinfo {
     indexMenuType: string;
     indexMenuValue: string;
     resetPwd: boolean;
+    pwdChangedTime?: string;
+    mfaBound?: boolean;
     //filled from /tenant/info for a tenant session
     tenantName?: string;
 }

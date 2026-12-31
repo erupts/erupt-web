@@ -1,0 +1,131 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+.portrait-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin: 20px 0 8px;
+
+    h3 {
+        flex: 1 0 auto;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    nz-select {
+        width: 150px;
+    }
+}
+
+.portrait-key {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.portrait-of {
+    width: 16px;
+    height: 8px;
+    background: @primary;
+}
+
+.portrait-all {
+    width: 2px;
+    height: 13px;
+    background: @text;
+}
+
+.portrait {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr));
+    gap: 12px;
+}
+
+.portrait-card {
+    padding: 12px 14px;
+    background: var(--erupt-bg-container, #fff);
+    border: 1px solid @line;
+    border-radius: 8px;
+
+    h4 {
+        display: flex;
+        justify-content: space-between;
+        margin: 0 0 6px;
+        font-size: 14px;
+        font-weight: 600;
+    }
+}
+
+// the bar is the group's share, the tick everyone's
+.portrait-row {
+    display: grid;
+    grid-template-columns: 84px 1fr 42px 58px;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 28px;
+    padding: 0;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    color: @text;
+    background: none;
+    border: 0;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: default;
+    }
+
+    &:not(:disabled):hover {
+        background: @tint;
+    }
+
+    em, small {
+        font-style: normal;
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    small {
+        color: @dim;
+
+        &.up {
+            font-weight: 600;
+            color: var(--insight-ink);
+        }
+    }
+}
+
+.portrait-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.portrait-track {
+    position: relative;
+    height: 12px;
+    margin-right: 2px;
+    background: @tint;
+
+    i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        background: @primary;
+    }
+
+    u {
+        position: absolute;
+        top: -3px;
+        bottom: -3px;
+        width: 2px;
+        background: @text;
+    }
+}

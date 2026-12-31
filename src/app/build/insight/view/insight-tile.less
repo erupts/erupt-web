@@ -1,0 +1,91 @@
+@import (reference) 'insight-scrollbar.less';
+@import (reference) 'insight-colors.less';
+
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@primary: var(--ant-primary-color);
+
+:host {
+    // as on the page of it
+    --insight-ink: var(--raft-ink, @primary);
+    --insight-mark: var(--raft-cyan, @primary);
+    .insight-colors();
+
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+:host-context(html.dark) {
+    --insight-ink: var(--raft-ink, color-mix(in srgb, @primary 65%, #fff));
+    .insight-colors-dark();
+}
+
+header {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 40px;
+    padding: 0 16px;
+    border-bottom: 1px solid color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+
+    // where no pointer brings it up the menu of the tile is always in this corner
+    @media (hover: none), (max-width: 640px) {
+        padding-right: 42px;
+    }
+
+    a {
+        overflow: hidden;
+        font-size: 14px;
+        font-weight: 600;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: @text;
+
+        &:hover, &:focus-visible {
+            color: var(--insight-ink);
+        }
+    }
+
+    span {
+        flex: none;
+        font-size: 12px;
+        color: @dim;
+    }
+}
+
+.drawn {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 16px 12px;
+    overflow: auto;
+    .seen-scrollbar();
+
+    // text wraps sooner on a phone, in English most of all: the room is better spent on the last line
+    @media (max-width: 640px) {
+        padding-block: 0;
+    }
+
+    insight-answered {
+        display: block;
+        height: 100%;
+    }
+}
+
+.none {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 13px;
+    color: @dim;
+
+    i {
+        font-size: 32px;
+        opacity: .25;
+    }
+}

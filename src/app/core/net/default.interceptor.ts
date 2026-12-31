@@ -2,6 +2,7 @@ import {Inject, Injectable, Injector} from "@angular/core";
 import {ScopeStore} from "@shared/service/scope.service";
 import {Router} from "@angular/router";
 import {
+    HttpContextToken,
     HttpErrorResponse,
     HttpHandler,
     HttpHeaderResponse,
@@ -33,6 +34,9 @@ import {PageAccountService} from "@shared/service/page-account.service";
 /**
  * Default HTTP interceptor.See registration for details `app.module.ts`
  */
+// A request whose caller shows its own failure in place: no dialog, the error just reaches the caller
+export const QUIET = new HttpContextToken<boolean>(() => false);
+
 @Injectable()
 export class DefaultInterceptor implements HttpInterceptor {
 
@@ -350,6 +354,9 @@ export class DefaultInterceptor implements HttpInterceptor {
                             // closed without signing in: the caller gets its error, no second prompt
                             : throwError(() => err))
                     );
+                }
+                if (r.context.get(QUIET) && err.status !== 401) {
+                    return throwError(() => err);
                 }
                 // For other HTTP errors, delegate to handleData
                 return this.handleData(err);

@@ -344,4 +344,5 @@ export interface VL {
     color?: string;
     desc?: string;
     disable?: boolean;
+    extra?: any;
 }

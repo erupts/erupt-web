@@ -21,6 +21,7 @@ import {NzAffixModule} from "ng-zorro-antd/affix";
 import {HeaderI18nComponent} from "@shared/component/i18n.component";
 import {EruptStorageService} from "@shared/service/erupt-storage.service";
 import {StProgressComponent} from "@shared/component/st-progress/st-progress.component";
+import {WidgetNumberComponent} from "@shared/component/widget-number/widget-number.component";
 import {IconPickerComponent} from "@shared/component/icon-picker/icon-picker.component";
 import {STWidgetRegistry} from "@shared/component/st";
 import {UEditorComponent} from "@shared/component/ueditor/ueditor.component";
@@ -42,7 +43,7 @@ import {AvatarPipe} from "@shared/pipe/avatar.pipe";
 // #endregion
 
 // #region your componets & directives
-const COMPONENTS: any[] = [EruptIframeComponent, ResizableDrawerComponent, DrawerHeaderComponent, EruptMicroAppComponent, NavComponent, HeaderI18nComponent, StProgressComponent, UEditorComponent, CkeditorComponent, PageDescComponent, IconPickerComponent];
+const COMPONENTS: any[] = [EruptIframeComponent, ResizableDrawerComponent, DrawerHeaderComponent, EruptMicroAppComponent, NavComponent, HeaderI18nComponent, StProgressComponent, UEditorComponent, CkeditorComponent, PageDescComponent, IconPickerComponent, WidgetNumberComponent];
 const DIRECTIVES: any[] = [RipperDirective, SafeHtmlPipe, SafeScriptPipe, SafeUrlPipe, EnumToArrayPipe, I18nPipe, LocalPipe, AvatarPipe, InjectorRefDirective, KeysPipe];
 
 // #endregion

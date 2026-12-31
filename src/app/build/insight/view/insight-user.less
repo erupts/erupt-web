@@ -1,0 +1,368 @@
+@import (reference) 'insight-scrollbar.less';
+
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+@mark: var(--insight-mark);
+
+:host {
+    display: block;
+    height: 100%;
+    min-height: 0;
+    container-type: size;
+}
+
+// the person above what they did, with the AI beside both and staying in view; one below the other it comes in between
+.page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    overflow: auto;
+    .seen-scrollbar();
+    height: 100%;
+    color: @text;
+    --insight-ink: var(--raft-ink, @primary);
+    --insight-mark: var(--raft-cyan, @primary);
+
+    :host-context(html.dark) & {
+        --insight-ink: var(--raft-ink, color-mix(in srgb, @primary 65%, #fff));
+
+        ::ng-deep .ant-btn-link:not([disabled]) {
+            color: var(--insight-ink);
+        }
+    }
+
+    &.alone {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.who, .did {
+    grid-column: 1;
+    min-width: 0;
+}
+
+.who {
+    padding: 20px 24px 0;
+}
+
+.did {
+    margin: 0 24px 40px;
+}
+
+.back {
+    margin-bottom: 4px;
+    padding: 0;
+}
+
+aside {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 100cqh;
+    padding: 20px 20px 40px;
+    overflow: auto;
+    background: @card;
+    border-left: 1px solid @line;
+    .seen-scrollbar();
+
+    h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 600;
+
+        button {
+            padding: 0;
+        }
+    }
+
+    h3 {
+        margin: 22px 0 6px;
+        font-size: 13px;
+        font-weight: 600;
+    }
+}
+
+header {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+
+    h1 {
+        flex: 1;
+        min-width: 0;
+        margin: 0;
+        font-size: 26px;
+        font-weight: 700;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    small {
+        margin-left: 10px;
+        font-size: 13px;
+        font-weight: 400;
+        color: @dim;
+    }
+}
+
+.facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 22px;
+    margin: 12px 0 20px;
+
+    dt, dd {
+        display: inline;
+        margin: 0;
+        font-weight: 400;
+        overflow-wrap: anywhere;
+    }
+
+    dt {
+        margin-right: 6px;
+        color: @dim;
+    }
+}
+
+// a cell a day, the deeper the more was done
+.days {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 16px 16px 4px;
+
+    i {
+        height: 34px;
+        background: color-mix(in srgb, @mark var(--k), color-mix(in srgb, @text 7%, @card));
+    }
+}
+
+.axis {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 16px 12px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.line {
+    padding: 4px 16px 16px;
+}
+
+.day {
+    padding: 12px 0 4px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.gap {
+    margin: 10px 0 0;
+    padding: 5px 0;
+    font-size: 12px;
+    text-align: center;
+    color: @dim;
+    border-block: 1px dashed color-mix(in srgb, @text 25%, transparent);
+}
+
+.moment {
+    display: grid;
+    grid-template-columns: 40px 9px minmax(0, 1fr) auto;
+    gap: 10px;
+    margin: 0 -8px;
+    padding: 5px 8px;
+    line-height: 22px;
+
+    time {
+        font-size: 13px;
+        color: @dim;
+        font-variant-numeric: tabular-nums;
+    }
+
+    i {
+        width: 9px;
+        height: 9px;
+        margin-top: 7px;
+        background: @mark;
+    }
+
+    p {
+        margin: 0;
+        overflow-wrap: anywhere;
+    }
+
+    p span {
+        margin-left: 8px;
+        font-size: 13px;
+        color: @dim;
+    }
+
+    &.lit {
+        background: color-mix(in srgb, @mark 18%, transparent);
+    }
+}
+
+.numbers {
+    display: flex;
+    gap: 4px;
+
+    b {
+        min-width: 18px;
+        height: 18px;
+        margin-top: 2px;
+        padding: 0 3px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+        text-align: center;
+        color: @card;
+        background: var(--insight-ink);
+        border-radius: 2px;
+    }
+}
+
+.cite {
+    min-width: 18px;
+    height: 18px;
+    margin: 0 2px;
+    padding: 0 3px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 18px;
+    vertical-align: 1px;
+    color: var(--insight-ink);
+    background: @tint;
+    border: 0;
+    border-radius: 2px;
+    cursor: pointer;
+
+    &:hover, &.on {
+        color: @card;
+        background: var(--insight-ink);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--insight-ink);
+        outline-offset: 2px;
+    }
+}
+
+.note {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: @dim;
+}
+
+.foot {
+    margin-top: 18px;
+}
+
+.say {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.75;
+
+    // the numbers go with what is before them
+    > span {
+        margin-right: 6px;
+    }
+}
+
+.item {
+    padding: 10px 0;
+    overflow-wrap: anywhere;
+    border-top: 1px solid @line;
+
+    b {
+        font-weight: 600;
+    }
+
+    small {
+        display: block;
+        font-size: 12px;
+        color: @dim;
+    }
+}
+
+.bars {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    align-items: center;
+    margin-top: 6px;
+    padding: 0;
+    font-size: 12px;
+
+    i {
+        height: 8px;
+        background: color-mix(in srgb, @text 28%, @card);
+
+        &.own {
+            background: @mark;
+        }
+    }
+
+    span:nth-child(3n) {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+.off {
+    margin: 0 0 12px;
+    padding: 14px;
+    font-size: 13px;
+    background: @tint;
+
+    p {
+        margin: 0 0 10px;
+    }
+}
+
+@media (max-width: 1100px) {
+    .page {
+        display: block;
+    }
+
+    aside {
+        position: static;
+        height: auto;
+        margin: 0 24px 16px;
+        padding: 16px;
+        border: 1px solid @line;
+        border-radius: 8px;
+    }
+}
+
+@media (max-width: 760px) {
+    .who {
+        padding: 16px 12px 0;
+    }
+
+    .did {
+        margin: 0 12px 16px;
+    }
+
+    aside {
+        margin: 0 12px 16px;
+    }
+
+    .days {
+        gap: 1px;
+
+        i {
+            height: 26px;
+        }
+    }
+}

@@ -197,7 +197,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
 
     scrollConfig: any = {x: '100%'};
 
-    enableDrill: boolean = true; // whether drill-down is enabled
+    @Input() enableDrill: boolean = true; // whether drill-down is enabled
 
     // table filtering
     activeFilters: Map<string, any> = new Map(); // currently active filter conditions
@@ -265,7 +265,9 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         fieldArray.forEach(f => {
             if (f) {
                 meta[f] = {
-                    alias: this.getFieldTitle(f)
+                    alias: this.getFieldTitle(f),
+                    // measures alone are written by a number format
+                    ...(this.report.ui?.['format'] && f === this.report.cube[CubeKey.yField] ? {formatter: (value: any) => this.format(value)} : {})
                 };
             }
         });
@@ -780,10 +782,19 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         });
     }
 
+    /** The series colors the place it is drawn in has for every chart there (a workbench), null for the theme's own */
+    private get placeColors(): string[] | null {
+        const css = getComputedStyle(this.el.nativeElement);
+        const colors = [1, 2, 3, 4, 5, 6].map(i => css.getPropertyValue('--insight-' + i).trim()).filter(it => it);
+        // a heatmap runs from light to dark, it has no series to tell apart
+        return colors.length && this.report.type !== ReportType.HEATMAP ? colors : null;
+    }
+
     renderChart(data: Record<string, any>[]): any {
         let reportDSL = this.report;
         let chartContainer = this.chartContainer;
         const screen = screenOf(this.dashboard, this.dsl);
+        const colors = screen ? paletteColors(screen.palette, screen.accent) : this.placeColors;
         const commonConfig: any = {
             data: data,
             ...this.report.cube,
@@ -793,7 +804,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
             supportCSSTransform: true,
             margin: 12,
             theme: screen ? screenTheme(screen.chartFontSize) : this.effectiveTheme,
-            ...(screen ? {color: paletteColors(screen.palette, screen.accent)} : {}),
+            ...(colors ? {color: colors} : {}),
             meta: {
                 ...this.getFieldMeta(this.report.cube[CubeKey.xField]),
                 ...this.getFieldMeta(this.report.cube[CubeKey.yField]),
@@ -835,7 +846,7 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
         }
         if (reportDSL.ui["color"] && reportDSL.ui["color"].length > 0) {
             commonConfig["color"] = reportDSL.ui["color"];
-        } else if (screen && !commonConfig.seriesField && SINGLE_SERIES.includes(reportDSL.type)) {
+        } else if (colors && !commonConfig.seriesField && SINGLE_SERIES.includes(reportDSL.type)) {
             // one series takes one color, not a list: the first of the palette, so it follows the screen too
             commonConfig["color"] = commonConfig["color"][0];
         }
@@ -1041,7 +1052,14 @@ export class CubePuzzleReport implements OnInit, OnDestroy {
                     weightField: reportDSL.cube[CubeKey.weightField] as string || 'value',
                     nodeDraggable: true,
                     nodeWidthRatio: 0.008,
-                    nodePaddingRatio: 0.03
+                    nodePaddingRatio: 0.03,
+                    // as the chart does it itself, but its grey is lost on a dark ground
+                    label: {
+                        callback: ([, right]: number[]) => ({
+                            style: {fill: this.effectiveTheme === DashboardTheme.DARK ? '#d9d9d9' : '#545454', textAlign: right === 1 ? 'end' : 'start'},
+                            offsetX: right === 1 ? -8 : 8
+                        })
+                    }
                 } as SankeyOptions);
                 break;
             case ReportType.CHORD:

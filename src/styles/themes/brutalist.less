@@ -100,6 +100,7 @@ html.brutalist-theme {
     --erupt-bg-spotlight: var(--raft-cream);
     --erupt-border: var(--raft-line);
     --erupt-text: var(--raft-text);
+    --erupt-picked: var(--raft-text); /* a pressed choice: the brand color is no color for text here */
     --erupt-text-secondary: var(--raft-text-2);
     --erupt-text-tertiary: var(--raft-text-3);
 
@@ -262,6 +263,27 @@ html.brutalist-theme {
     .ant-btn-link:not([disabled]):active,
     .ant-btn-text:not([disabled]):active {
         color: var(--raft-ink);
+    }
+
+    /* The brand color is the candy fill in this skin, no color for text on paper. What the
+     * app writes in it gets a candy block with the candy ink instead (a switched-on toolbar
+     * control, the sheet button, a step number), or plain ink where it has no block (the
+     * count of the checked rows). */
+    .ant-btn.tc-sheet-btn:not([disabled]),
+    .ant-btn.tc-on:not([disabled]) {
+        background: color-mix(in srgb, var(--raft-accent) 35%, #fff);
+        color: var(--raft-on-candy);
+        border-color: var(--raft-line);
+
+        &:hover {
+            background: var(--raft-accent);
+            color: var(--raft-on-candy);
+        }
+    }
+    .tc-selection .tc-selection-count { color: var(--raft-ink); }
+    .insight-no.insight-no {
+        background: var(--raft-accent);
+        color: var(--raft-on-candy);
     }
 
     /* -------------------------------------------------------------- *
@@ -928,6 +950,11 @@ html.brutalist-theme {
         color: var(--raft-on-candy);
         font-weight: 700;
     }
+    /* A dangerous item answers like a dangerous button: an orange block with the candy ink */
+    .ant-dropdown-menu-item.ant-dropdown-menu-item-danger:hover {
+        background: var(--raft-orange);
+        color: var(--raft-on-candy);
+    }
     .ant-dropdown-menu-item-divider { background: var(--raft-hairline); }
 
     /* --- Table extras: sorter / filter / selection / summary ---------- */
@@ -1489,4 +1516,7 @@ html.brutalist-theme.dark {
     .alain-default__collapsed .sidebar-nav__item-link:not(.sidebar-nav__selected > [href]) {
         &, .sidebar-nav__item-icon { color: var(--raft-on-candy); }
     }
+
+    /* antd's dark red is too dim on the dark paper */
+    .ant-dropdown-menu-item.ant-dropdown-menu-item-danger:not(:hover) { color: var(--raft-orange); }
 }

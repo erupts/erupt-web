@@ -9,6 +9,7 @@ import {CubeApiService} from "./service/cube-api.service";
 import {CubePuzzleReport} from "./view/cube-puzzle-report/cube-puzzle-report";
 import {CubeDrillDetailComponent} from "./view/cube-drill-detail/cube-drill-detail.component";
 import {CubeVisComponent} from "./view/cube-vis/cube-vis.component";
+import {CubeTile} from "./view/cube-tile/cube-tile";
 
 /**
  * The chart renderer, its drill-down and the @Vis CUBE view built on them, without the
@@ -19,6 +20,7 @@ import {CubeVisComponent} from "./view/cube-vis/cube-vis.component";
         CubePuzzleReport,
         CubeDrillDetailComponent,
         CubeVisComponent,
+        CubeTile,
     ],
     providers: [
         CubeApiService
@@ -38,3 +40,6 @@ import {CubeVisComponent} from "./view/cube-vis/cube-vis.component";
 })
 export class CubeReportModule {
 }
+
+// what the home page draws the tiles of this module with
+export {CubeTile as ModuleTile};

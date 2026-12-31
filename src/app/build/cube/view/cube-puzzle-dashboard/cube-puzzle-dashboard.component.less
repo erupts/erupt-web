@@ -260,6 +260,15 @@
         z-index: 10;
         transition: background 0.3s, border-color 0.3s;
 
+        // a phone has no room for the name and the buttons in one line
+        @media (max-width: 640px) {
+            flex-wrap: wrap;
+            row-gap: 8px;
+            height: auto;
+            min-height: 50px;
+            padding: 8px 12px;
+        }
+
         .header-center {
             flex: 1;
             display: flex;
@@ -300,8 +309,13 @@
         .header-left {
             display: flex;
             align-items: center;
+            // on a narrow screen the name gives way in one line, it does not stand on end
+            min-width: 0;
 
             .dashboard-title {
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
                 font-size: 18px;
                 font-weight: 600;
                 margin-right: 12px;
@@ -895,6 +909,12 @@
 ::ng-deep {
     gridster {
         background: transparent !important;
+
+        // the surface reports are arranged on, as on the home page
+        &.editing {
+            background-image: radial-gradient(color-mix(in srgb, var(--erupt-text, #000000d9) 14%, transparent) 1px, transparent 1px) !important;
+            background-size: 20px 20px !important;
+        }
     }
 
     gridster-item {
@@ -922,11 +942,7 @@
     .gridster-preview {
         background: color-mix(in srgb, var(--ant-primary-color) 10%, transparent) !important;
         border: 2px dashed var(--ant-primary-color-hover) !important;
-    }
-
-    // Grid style
-    .gridster-grid {
-        background: var(--erupt-fill-tertiary, rgba(0, 0, 0, 0.02)) !important;
+        border-radius: 8px;
     }
 
 }

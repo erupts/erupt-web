@@ -1,0 +1,68 @@
+<header>
+  <span>{{ 'home.widget.add' | translate }}</span>
+  <button nz-button nzType="text" (click)="closed.emit()" [title]="'home.widget.fold' | translate" [attr.aria-label]="'home.widget.fold' | translate">
+    <i nz-icon nzType="close"></i>
+  </button>
+</header>
+<div class="find">
+  <nz-input-group [nzPrefix]="glass">
+    <input nz-input [ngModel]="keyword" (ngModelChange)="search($event)" [placeholder]="'home.widget.search' | translate"/>
+  </nz-input-group>
+  <ng-template #glass><i nz-icon nzType="search"></i></ng-template>
+</div>
+<div class="tabs">
+  <button type="button" [attr.aria-pressed]="!tab" (click)="tab = null">{{ 'home.widget.all' | translate }}</button>
+  @for (group of groups; track group.module) {
+    <button type="button" [attr.aria-pressed]="tab === group.module" (click)="tab = group.module">{{ group.name }}</button>
+  }
+</div>
+<div class="picks">
+  @for (group of groups; track group.module) {
+    @if (!tab || tab === group.module) {
+      <h3>{{ group.name }}<small>{{ group.desc }}</small></h3>
+      @for (note of group.notes; track note) {
+        <p class="note">{{ note }}</p>
+      }
+      @for (part of group.parts; track part.of) {
+        @let picks = shown(part);
+        @if (part.of) {
+          <h4>
+            <span>{{ part.of }}</span>
+            @if (picks.length < part.picks.length) {
+              <button type="button" (click)="open.add(part.of)">{{ 'global.expand' | translate }} {{ part.picks.length }}</button>
+            }
+          </h4>
+        }
+        <div class="grid">
+          @for (pick of picks; track pick.key) {
+            @let there = count(pick);
+            @let used = full(pick);
+            @let size = sizeOf(pick.widget, pick.config);
+            @let low = size.rows <= 2;
+            <!-- not a button: Firefox drags none -->
+            <div class="pick" role="button" [class.wide]="!low || size.cols > 8" [class.low]="low" [class.used]="used"
+                 [attr.aria-disabled]="used" [attr.aria-label]="pick.name" [attr.tabindex]="used ? -1 : 0" [title]="pick.widget.desc"
+                 [draggable]="!used" (dragstart)="lifted.emit({pick: pick, event: $event})" (dragend)="dragEnd.emit()"
+                 (click)="used || add.emit(pick)" (keydown.enter)="used || add.emit(pick)">
+              <widget-tile class="card" inert [widget]="pick.widget" [config]="pick.config" [hue]="painted(pick.widget, pick.config) ? hueAt($index) : null" [still]="true" [preview]="true"/>
+              <p>
+                <span>{{ pick.name }}</span>
+                @if (there) {
+                  <small>{{ used ? ('home.widget.used' | translate) : said(there) }}</small>
+                }
+              </p>
+              @if (part.of && keyword.trim()) {
+                <p class="of">{{ part.of }}</p>
+              }
+            </div>
+          }
+        </div>
+      }
+      @if (group.more) {
+        <p class="note">{{ 'home.widget.more_tables' | translate }}</p>
+      }
+    }
+  } @empty {
+    <nz-empty nzNotFoundImage="simple"/>
+  }
+</div>

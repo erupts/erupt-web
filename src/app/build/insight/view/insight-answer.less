@@ -1,0 +1,230 @@
+@import (reference) 'insight-scrollbar.less';
+
+// what the answers share
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@tint: color-mix(in srgb, var(--ant-primary-color) 10%, transparent);
+@mark: var(--insight-mark);
+@soft: color-mix(in srgb, @text 45%, @card);
+
+:host {
+    display: block;
+}
+
+// the numbers the analysis is run for
+.figure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    margin-bottom: 16px;
+    color: @dim;
+
+    b {
+        font-size: 32px;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        color: @text;
+    }
+
+    span + b {
+        margin-left: 16px;
+    }
+}
+
+nz-alert {
+    display: block;
+    margin-bottom: 16px;
+}
+
+.panel {
+    overflow: hidden;
+    margin-bottom: 16px;
+    background: @card;
+    border: 1px solid @line;
+    border-radius: 8px;
+}
+
+.cap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid @line;
+
+    h3 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+    }
+}
+
+.note {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: @dim;
+
+    .cap & {
+        margin: 0;
+    }
+}
+
+.scroll {
+    overflow-x: auto;
+    .seen-scrollbar();
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th, td {
+    padding: 9px 14px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid @line;
+
+    // the name stays when the rest scrolls
+    &:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        text-align: left;
+        background: @card;
+    }
+}
+
+th {
+    font-size: 12px;
+    font-weight: 400;
+    vertical-align: bottom;
+    color: @dim;
+}
+
+tr:last-child td {
+    border-bottom: 0;
+}
+
+td small {
+    display: block;
+    font-size: 12px;
+    color: @dim;
+}
+
+.all td {
+    font-weight: 600;
+}
+
+.track {
+    display: block;
+    height: 10px;
+    background: @tint;
+
+    i {
+        display: block;
+        height: 100%;
+        background: @mark;
+    }
+}
+
+// a name, its bar, how many and which share
+.bar {
+    display: grid;
+    grid-template-columns: minmax(72px, 150px) 1fr 72px 56px;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    font-variant-numeric: tabular-nums;
+
+    > span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    em, small {
+        font-style: normal;
+        text-align: right;
+    }
+
+    small {
+        color: @dim;
+    }
+
+    // how many times, and by how many
+    &.timed {
+        grid-template-columns: minmax(72px, 150px) 1fr minmax(120px, auto) 56px;
+    }
+
+    &.end .track i {
+        background: @soft;
+    }
+}
+
+.bars {
+    padding: 12px 16px;
+}
+
+@media (max-width: 760px) {
+    // the second number goes under the first
+    .figure span + b {
+        margin-left: 0;
+    }
+
+    .bar {
+        grid-template-columns: minmax(0, 124px) minmax(40px, 1fr) 52px 44px;
+        gap: 8px;
+
+        &.timed {
+            grid-template-columns: minmax(0, 100px) minmax(24px, 1fr) minmax(96px, auto) 44px;
+        }
+    }
+}
+
+// a tile of a workbench has room for the figures and one picture, and is a card already
+:host-context(insight-tile) {
+    // the picture takes what the figures leave
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+
+    .figure {
+        margin-bottom: 8px;
+
+        b {
+            font-size: 26px;
+        }
+    }
+
+    .panel {
+        flex: 1 0 auto;
+        display: flex;
+        flex-direction: column;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .cap {
+        padding: 4px 0 8px;
+        border: 0;
+    }
+
+    .bars {
+        padding: 4px 0;
+    }
+
+    th, td {
+        padding: 6px 8px;
+    }
+
+    nz-alert, .panel ~ .panel, .panel ~ .note {
+        display: none;
+    }
+}

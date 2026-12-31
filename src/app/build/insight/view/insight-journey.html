@@ -1,0 +1,30 @@
+<div class="figure"><b>{{ answer.users[0] | number }}</b><span>{{ 'insight.began' | translate }}</span>
+  <b>{{ answer.users[answer.users.length - 1] / answer.users[0] | percent:'1.0-1' }}</b><span>{{ say('came_to_last', {name: name(answer.users.length - 1)}) }}</span></div>
+@if (answer.unfinished) {
+  <nz-alert nzType="info" nzShowIcon [nzMessage]="say('unfinished', {day: answer.unfinished, n: asked.days})"></nz-alert>
+}
+<div class="panel">
+  <div class="cap"><h3>{{ 'insight.stages_title' | translate }}</h3>
+    <span class="note key"><i></i>{{ 'insight.went_on' | translate }}<i class="stopped"></i>{{ 'insight.stopped' | translate }}</span></div>
+  <div class="stages">
+    @for (users of answer.users; track $index; let i = $index) {
+      <button type="button" class="stage" [class.on]="crowds && i === at" [attr.aria-pressed]="crowds ? i === at : null" [disabled]="!crowds" (click)="look(i)">
+        <b>{{ name(i) }}</b>
+        <small [title]="events(i)">{{ events(i) }}</small>
+        <span class="column"><i [style.height.%]="users / answer.users[0] * 100">@if (!last(i) && users) {<u class="stopped" [style.height.%]="stay(i) / users * 100"></u>}</i></span>
+        <span class="many">{{ users | number }}</span>
+        @if (last(i)) {
+          <span>{{ 'insight.done' | translate }}</span>
+        } @else {
+          <span>{{ 'insight.stopped' | translate }} {{ stay(i) | number }}</span>
+          @if (users) {
+            <small>{{ say('of_stage', {share: number(stay(i) / users * 100) + '%'}) }}</small>
+          }
+        }
+      </button>
+    }
+  </div>
+</div>
+@if (crowds) {
+  <insight-people class="panel" [source]="source" [crowd]="crowd" [stages]="stages" [user]="user"></insight-people>
+}

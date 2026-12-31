@@ -1,14 +1,14 @@
 import {ScopeStore} from "@shared/service/scope.service";
 import {Inject, Injectable} from "@angular/core";
 import {_HttpClient} from "@delon/theme";
-import {HttpResponse} from "@angular/common/http";
+import {HttpContext, HttpResponse} from "@angular/common/http";
 import {Observable, of} from "rxjs";
 import {catchError, map} from "rxjs/operators";
 import {Announcement, LoginModel, MfaStatus, NoticeChannel, NoticeMessageDetail, NoticeScene, SsoProvider, TenantInfo, Userinfo} from "../model/user.model";
 import {DA_SERVICE_TOKEN, ITokenService} from "@delon/auth";
 import {WindowModel} from "@shared/model/window.model";
 import {MenuVo} from "@shared/model/erupt-menu";
-import {I18NService} from "@core";
+import {I18NService, QUIET} from "@core";
 import {downloadFile} from "@shared/util/erupt.util";
 import {RestPath, Scene} from "../../build/erupt/model/erupt.enum";
 import {VL} from "../../build/erupt/model/erupt-field.model";
@@ -21,6 +21,7 @@ import {MentionUser, RecordComment} from "../../build/erupt/model/record-comment
 import {FeedbackEntry, FeedbackInput} from "@shared/component/feedback/feedback.util";
 import {RecordRevision} from "../../build/erupt/model/record-revision.model";
 import {TableView, TableViewInput} from "../../build/erupt/model/table-view.model";
+import {Board, Placed, Widget} from "@shared/model/widget.model";
 import {NoticeStatus} from "@shared/model/notice.model";
 
 export interface TableFormat {
@@ -912,6 +913,40 @@ export class DataService {
         return this._http.delete<R<void>>(RestPath.tableView + "/" + eruptName + "/" + id, null, {
             observe: "body", headers: {erupt: eruptName}
         });
+    }
+
+    // ---------- home page widgets (erupt-upms) ----------
+
+    widgets() {
+        return this._http.get<R<Widget[]>>(RestPath.widget, null, {observe: "body"});
+    }
+
+    // the erupts a business data tile can be made of
+    widgetTables() {
+        return this._http.get<R<string[]>>(RestPath.widget + "/tables", null, {observe: "body"});
+    }
+
+    // config: what the tile is set up with, saved or not
+    // a tile that fails says so in its own place: one broken widget must not put a dialog over the home page
+    widgetData(code: string, config: any = null) {
+        return this._http.post<R<any>>(RestPath.widget + "/data/" + encodeURIComponent(code), config, null,
+            {observe: "body", context: new HttpContext().set(QUIET, true)});
+    }
+
+    // the home page and every workbench the user may open
+    boards() {
+        return this._http.get<R<Board[]>>(RestPath.widget + "/boards", null, {observe: "body"});
+    }
+
+    // null: no such board, switched off, or not the user's to open
+    board(code: string) {
+        return this._http.get<R<Board | null>>(RestPath.widget + "/board/" + encodeURIComponent(code), null,
+            {observe: "body", context: new HttpContext().set(QUIET, true)});
+    }
+
+    // null drops the layout: the user's own goes back to the one everyone starts from, that one to none
+    boardSave(code: string, layout: Placed[] | null, everyone = false) {
+        return this._http.put(RestPath.widget + "/board/" + encodeURIComponent(code) + (everyone ? "/shared" : ""), layout) as Observable<R<void>>;
     }
 
     // ---------- record revisions (erupt-revision module) ----------

@@ -1,0 +1,116 @@
+<div class="page" [class.alone]="!person || person.ai === ai.CLOSED">
+  <div class="who">
+    @if (people.includes(user)) {
+      <button nz-button nzType="link" class="back" (click)="back()"><i nz-icon nzType="left"></i>{{ 'insight.people_back' | translate }}</button>
+    }
+    <header>
+      <h1>{{ person?.name ?? say('user_n', {user}) }}<small>{{ person?.name ? user + ' · ' : '' }}{{ source?.name }}</small></h1>
+      @if (people.length > 1 && people.includes(user)) {
+        <button nz-button [disabled]="!beside(-1)" [title]="'insight.user_prev' | translate" [attr.aria-label]="'insight.user_prev' | translate" (click)="go(-1)"><i nz-icon nzType="left"></i></button>
+        <button nz-button [disabled]="!beside(1)" [title]="'insight.user_next' | translate" [attr.aria-label]="'insight.user_next' | translate" (click)="go(1)"><i nz-icon nzType="right"></i></button>
+      }
+    </header>
+    @if (person && source) {
+      <dl class="facts">
+        @for (fact of facts; track fact[0]) {
+          <div><dt>{{ fact[0] }}</dt><dd>{{ fact[1] }}</dd></div>
+        }
+      </dl>
+      <section class="panel">
+        <div class="cap"><h3>{{ say('user_days', {n: person.days.length}) }}</h3><span class="note">{{ say('user_came', {n: came}) }}</span></div>
+        <div class="days" role="img" [attr.aria-label]="say('user_days', {n: person.days.length}) + ', ' + say('user_came', {n: came})">
+          @for (it of strip; track $index) {
+            <i [style.--k.%]="it.share" [title]="it.title"></i>
+          }
+        </div>
+        <div class="axis"><span>{{ strip[0].day }}</span><span>{{ strip[strip.length - 1].day }}</span></div>
+      </section>
+    } @else if (loading) {
+      <nz-skeleton [nzActive]="true" [nzParagraph]="{rows: 8}"></nz-skeleton>
+    } @else {
+      <button nz-button nzType="link" (click)="load()">{{ 'insight.retry' | translate }}</button>
+    }
+  </div>
+  @if (person && source && person.ai !== ai.CLOSED) {
+    <aside>
+      <h2>{{ 'insight.ai_title' | translate }}
+        @if (opinion && person.ai === ai.READY) {
+          <button nz-button nzType="link" nzSize="small" [nzLoading]="asking" (click)="ask()">{{ 'insight.ai_again' | translate }}</button>
+        }
+      </h2>
+      @if (failed) {
+        <p class="off" role="alert">{{ 'insight.ai_failed' | translate }}</p>
+      }
+      @if (opinion) {
+        <p class="note">{{ say('ai_at', {time: opinion.time.slice(5, 16).replace('T', ' ')}) }}</p>
+        <p class="say">@for (it of opinion.summary; track $index) {<span>{{ it.text }}<ng-container [ngTemplateOutlet]="cites" [ngTemplateOutletContext]="{$implicit: it.cites}"></ng-container></span>}</p>
+        <h3>{{ 'insight.ai_differences' | translate }}</h3>
+        @if (opinion.peers; as peers) {
+          <p class="note">{{ say('ai_peers', {days: peers.days, from: peers.from, to: peers.to, n: number(peers.users)}) }}</p>
+          @for (it of opinion.differences; track it.event) {
+            <div class="item"><b>{{ it.text }}</b><ng-container [ngTemplateOutlet]="cites" [ngTemplateOutletContext]="{$implicit: it.cites}"></ng-container>
+              <small>{{ event(it.event) }}</small>
+              <div class="bars">
+                <span>{{ 'insight.ai_this' | translate }}</span><i class="own" [style.width.%]="share(it, it.times)"></i><span>{{ say('ai_times', {n: number(+it.times)}) }}</span>
+                <span>{{ 'insight.ai_others' | translate }}</span><i [style.width.%]="share(it, it.peers)"></i><span>{{ say('ai_times', {n: number(+it.peers, 1)}) }}</span>
+              </div>
+            </div>
+          } @empty {
+            <p>{{ 'insight.ai_same' | translate }}</p>
+          }
+        } @else {
+          <p class="note">{{ 'insight.ai_peers_few' | translate }}</p>
+        }
+        @if (opinion.next.length) {
+          <h3>{{ 'insight.ai_next' | translate }}</h3>
+          @for (it of opinion.next; track $index) {
+            <div class="item">{{ it.text }}<ng-container [ngTemplateOutlet]="cites" [ngTemplateOutletContext]="{$implicit: it.cites}"></ng-container></div>
+          }
+        }
+        <p class="note foot">{{ 'insight.ai_note' | translate }}</p>
+      } @else if (person.ai === ai.OFF) {
+        <div class="off"><p>{{ 'insight.ai_off' | translate }}</p>
+          @if (settable) {
+            <a nz-button routerLink="/build/table/LLM">{{ 'insight.ai_set' | translate }}</a>
+          }
+        </div>
+      } @else if (asking) {
+        <p class="note" role="status">{{ 'insight.ai_busy' | translate }}</p>
+        <nz-skeleton [nzActive]="true" [nzTitle]="false" [nzParagraph]="{rows: 6}"></nz-skeleton>
+      } @else if (moments.length < least) {
+        <p class="off">{{ 'insight.ai_too_little' | translate }}</p>
+      } @else {
+        <p class="note">{{ 'insight.ai_before' | translate }}</p>
+        <button nz-button nzType="primary" (click)="ask()">{{ 'insight.ai_ask' | translate }}</button>
+      }
+    </aside>
+  }
+  @if (person && source) {
+    <section class="panel did">
+      <div class="cap"><h3>{{ 'insight.user_did' | translate }}</h3></div>
+      <div class="line">
+        @for (it of days; track it.day) {
+          @if (it.gap) {
+            <div class="gap">{{ say('user_gap', {n: it.gap}) }}</div>
+          }
+          <div class="day">{{ it.day }}</div>
+          @for (moment of it.moments; track $index) {
+            <div class="moment" [class.lit]="moment === lit" [attr.data-moment]="moment.keys[0]">
+              <time>{{ moment.at.slice(11, 16) }}</time><i></i>
+              <p [title]="everything(moment)">{{ event(moment.event) }}@if (moment.keys.length > 1) { ×{{ moment.keys.length }}}<span>{{ details(moment) }}</span></p>
+              <span class="numbers">@for (n of numbersOf(moment); track n) {<b>{{ n }}</b>}</span>
+            </div>
+          }
+        } @empty {
+          <p class="note">{{ say('user_none', {n: person.days.length}) }}</p>
+        }
+        @if (more) {
+          <button #end nz-button nzType="link" nzSize="small" [nzLoading]="paging" (click)="page()">{{ 'insight.user_earlier' | translate }}</button>
+        }
+      </div>
+    </section>
+  }
+</div>
+<ng-template #cites let-cites>
+  @for (it of cites; track $index) {<button type="button" class="cite" [class.on]="key(it) === cited" [title]="'insight.ai_cite' | translate" [attr.aria-label]="('insight.ai_cite' | translate) + ' ' + numbers.get(key(it))" (click)="look(it)">{{ numbers.get(key(it)) }}</button>}
+</ng-template>

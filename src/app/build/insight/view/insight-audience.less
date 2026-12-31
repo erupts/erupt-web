@@ -1,0 +1,211 @@
+@text: var(--erupt-text, #000000d9);
+@dim: var(--erupt-text-secondary, rgba(0, 0, 0, .65));
+@line: color-mix(in srgb, var(--ant-border-color-split) 55%, transparent);
+@card: var(--erupt-bg-container, #fff);
+@primary: var(--ant-primary-color);
+@tint: color-mix(in srgb, @primary 10%, transparent);
+
+:host {
+    display: block;
+}
+
+.audience-top, .audience-run {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-bottom: 14px;
+
+    button {
+        margin: 0;
+    }
+}
+
+.audience-run {
+    margin: 10px 0 0;
+}
+
+.audience-add {
+    padding: 0;
+}
+
+.audience-name {
+    width: 260px;
+    font-weight: 600;
+}
+
+.audience-fixed {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    small {
+        margin-left: 10px;
+        font-size: 12px;
+        font-weight: 400;
+        color: @dim;
+    }
+}
+
+.audience-at {
+    width: 130px;
+}
+
+.audience-gap {
+    flex: 1;
+}
+
+.audience-card {
+    display: block;
+    background: @card;
+    border: 1px solid @line;
+    border-radius: 8px;
+}
+
+.audience-note {
+    font-size: 12px;
+    color: @dim;
+}
+
+.audience-alert {
+    display: block;
+    margin-bottom: 14px;
+}
+
+.audience-below {
+    margin-top: 14px;
+}
+
+// an answer of other conditions than those above: there to compare with, not to be read as the new one
+.old {
+    opacity: .4;
+}
+
+.audience-figure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 22px 0 12px;
+    color: @dim;
+
+    b {
+        font-size: 32px;
+        line-height: 1.2;
+        font-variant-numeric: tabular-nums;
+        color: @text;
+    }
+}
+
+// everyone, layer by layer
+.audience-split {
+    display: flex;
+    gap: 2px;
+    height: 34px;
+    margin-bottom: 6px;
+
+    span {
+        min-width: 3px;
+        padding: 0 10px;
+        overflow: hidden;
+        line-height: 34px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        color: var(--raft-on-candy, #fff);
+        background: color-mix(in srgb, @primary var(--shade), #888);
+    }
+
+    .rest {
+        color: @text;
+        background: color-mix(in srgb, @text 14%, transparent);
+    }
+}
+
+.layer + .layer {
+    border-top: 1px solid @line;
+}
+
+.layer-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 10px 14px;
+
+    input {
+        width: 150px;
+    }
+
+    button {
+        margin: 0;
+    }
+}
+
+.layer-no {
+    width: 20px;
+    text-align: center;
+    color: @dim;
+}
+
+.layer-brief {
+    flex: 1;
+    min-width: 160px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: @dim;
+}
+
+.layer-count {
+    min-width: 90px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    small {
+        color: @dim;
+    }
+}
+
+.layer-tools {
+    display: flex;
+    align-items: center;
+}
+
+.layer-rule {
+    background: color-mix(in srgb, @primary 3%, @card);
+    border-top: 1px solid @line;
+}
+
+.audience-note + .audience-card {
+    margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+    .audience-name {
+        width: 100%;
+    }
+
+    .layer-head input {
+        flex: 1;
+    }
+
+    .layer-brief {
+        flex: 1 0 100%;
+        white-space: normal;
+    }
+
+    .layer-count {
+        flex: 1;
+        text-align: left;
+    }
+
+    .audience-split {
+        height: 16px;
+
+        span {
+            padding: 0;
+            font-size: 0;
+        }
+    }
+}
