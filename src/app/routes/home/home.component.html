@@ -70,7 +70,7 @@
           }
         </gridster>
       } @else {
-        <nz-empty nzNotFoundImage="simple" style="margin-top: 20vh" [nzNotFoundContent]="(board.blocked ? 'home.board.blocked' : 'home.board.empty') | translate"/>
+        <nz-empty nzNotFoundImage="simple" style="flex: 1; margin-top: 20vh" [nzNotFoundContent]="(board.blocked ? 'home.board.blocked' : 'home.board.empty') | translate"/>
       }
       @if (edit && panel === panels.ADD) {
         <widget-gallery class="home-panel" [widgets]="widgets" [tiles]="before ?? tiles" (add)="add($event)" (lifted)="drag($event)" (dragEnd)="dragEnd()" (closed)="beside(null)"/>
