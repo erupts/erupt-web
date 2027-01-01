@@ -1,5 +1,5 @@
 import {CubeFilter, CubeOperator} from "../../cube/model/cube-query.model";
-import {ConditionType, InsightBehavior, InsightCatalog, InsightCondition, InsightConditions, InsightItem, InsightStep, SpanUnit, PropertyType, SequenceStep} from "../model/insight.model";
+import {ConditionType, InsightBehavior, InsightCatalog, InsightCondition, InsightConditions, InsightFilter, InsightItem, InsightStep, SpanUnit, PropertyType, SequenceStep} from "../model/insight.model";
 
 // the layers of a tag are chosen from a list; who is in none is one more choice, by a name no layer can have
 export const LAYERS: [CubeOperator, string][] = [[CubeOperator.IN, "insight.is"], [CubeOperator.NOT_IN, "insight.is_not"]];
@@ -60,11 +60,11 @@ export const isIn = (id: number): InsightCondition => ({type: ConditionType.COHO
 
 // ---------- whether nothing is left open ----------
 
-export const complete = (filters: CubeFilter[], items: InsightItem[]): boolean =>
-    filters.every(it => items.some(item => item.code === it.field) && it.operator && (!valued(it) || (Array.isArray(it.value) ? it.value.length > 0 : (it.value ?? "") !== "")));
+export const complete = (filters: InsightFilter[], items: InsightItem[], attributes: InsightItem[] = []): boolean =>
+    filters.every(it => (it.ofUser ? attributes : items).some(item => item.code === it.field) && it.operator && (!valued(it) || (Array.isArray(it.value) ? it.value.length > 0 : (it.value ?? "") !== "")));
 
 // a behavior the source offers, with nothing left open in its conditions
-export const chosen = (step: InsightStep, source: InsightCatalog): boolean => source.events.some(it => it.code === step.event) && complete(step.filters, source.properties);
+export const chosen = (step: InsightStep, source: InsightCatalog): boolean => source.events.some(it => it.code === step.event) && complete(step.filters, source.properties, source.attributes ?? []);
 
 export const whole = (rule: InsightConditions, source: InsightCatalog): boolean => rule.conditions.length > 0 && rule.conditions.every(it => {
     switch (it.type) {
@@ -87,7 +87,7 @@ export const whole = (rule: InsightConditions, source: InsightCatalog): boolean 
 
 // ---------- as the backend is asked ----------
 
-export const sent = (filters: CubeFilter[]): CubeFilter[] => filters.map(({field, operator, value}) => ({field, operator, value: valued({operator} as CubeFilter) ? value : null}));
+export const sent = (filters: InsightFilter[]): InsightFilter[] => filters.map(({field, ofUser, operator, value}) => ({field, ...ofUser && {ofUser}, operator, value: valued({operator} as CubeFilter) ? value : null}));
 
 // only the parts its type has, always in one order: two rules that say the same are the same text
 export const asked = (rule: InsightConditions): InsightConditions => ({
@@ -141,9 +141,9 @@ const asks = (name: string, filter: CubeFilter, operators: [CubeOperator, string
     return [name ?? "…", operator && typeof filter.value !== "boolean" ? say(operator) : "", value].filter(Boolean).join(" ");
 };
 
-// a condition on one of the properties of events
-export const told = (items: InsightItem[], filter: CubeFilter, say: (key: string) => string): string => {
-    const item = items.find(it => it.code === filter.field);
+// a condition on one of the properties of events, or of who did them
+export const told = (source: InsightCatalog, filter: InsightFilter, say: (key: string) => string): string => {
+    const item = (filter.ofUser ? source.attributes : source.properties)?.find(it => it.code === filter.field);
     return asks(item?.name, filter, OPERATORS[item?.type], say);
 };
 

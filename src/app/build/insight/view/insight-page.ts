@@ -10,8 +10,8 @@ import {I18NService} from "@core";
 import {Board} from "@shared/model/widget.model";
 import {DataService} from "@shared/service/data.service";
 import {InsightApiService} from "../service/insight-api.service";
-import {CubeFilter, CubeOperator} from "../../cube/model/cube-query.model";
-import {InsightCatalog, InsightCrowd, InsightExperiment, InsightItem, InsightKept, InsightLeft, InsightMeasure, InsightQuery, InsightRights, InsightSaved, InsightStep, InsightType, PropertyType, ReasonOf, SavedCohort, SavedTag, TrendUnit} from "../model/insight.model";
+import {CubeOperator} from "../../cube/model/cube-query.model";
+import {InsightCatalog, InsightCrowd, InsightExperiment, InsightFilter, InsightItem, InsightKept, InsightLeft, InsightMeasure, InsightQuery, InsightRights, InsightSaved, InsightStep, InsightType, PropertyType, ReasonOf, SavedCohort, SavedTag, TrendUnit} from "../model/insight.model";
 import {InsightAudience} from "./insight-audience";
 import {InsightCrowds} from "./insight-crowds";
 import {InsightLooks} from "./insight-looks";
@@ -32,7 +32,7 @@ const SAVED = "saved";
 // what is kept: what the pages share, and what each is set up with besides
 interface Kept {
     source: number;
-    filters: CubeFilter[];
+    filters: InsightFilter[];
     cohort: number;
     own: Partial<Record<InsightType, InsightSetup>>;
 }
@@ -128,7 +128,10 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
     // of them, those that can be added up
     numbers: InsightItem[] = [];
 
-    // what people can be split by
+    // what the user table says of people, to ask by
+    asksWho: InsightItem[] = [];
+
+    // and to split by, where the analysis can be
     attributes: InsightItem[] = [];
 
     loading = false;
@@ -312,13 +315,14 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
         const {events = [], properties = [], attributes, cohorts = []} = this.source ?? {};
         this.properties = properties.filter(it => OPERATORS[it.type].length);
         this.numbers = properties.filter(it => it.type === PropertyType.NUMBER);
-        this.attributes = this.kind?.ofUser ? attributes?.filter(it => OPERATORS[it.type].length) ?? [] : [];
+        this.asksWho = attributes?.filter(it => OPERATORS[it.type].length) ?? [];
+        this.attributes = this.kind?.ofUser ? this.asksWho : [];
         const has = (items: InsightItem[], code: string) => !another && items.some(it => it.code === code);
-        const typed = (filter: CubeFilter) => this.properties.find(it => it.code === filter.field).type;
+        const of = (filter: InsightFilter) => filter.ofUser ? this.asksWho : this.properties, typed = (filter: InsightFilter) => of(filter).find(it => it.code === filter.field).type;
         // a text the browser remembers from before several could be chosen
-        const several = (it: CubeFilter) => typed(it) === PropertyType.TEXT && [CubeOperator.EQ, CubeOperator.NEQ].includes(it.operator)
+        const several = (it: InsightFilter) => typed(it) === PropertyType.TEXT && [CubeOperator.EQ, CubeOperator.NEQ].includes(it.operator)
             ? {...it, operator: it.operator === CubeOperator.EQ ? CubeOperator.IN : CubeOperator.NOT_IN, value: [].concat(it.value ?? [])} : it;
-        const offered = (filters: CubeFilter[]) => filters.filter(it => has(this.properties, it.field)).map(several);
+        const offered = (filters: InsightFilter[]) => filters.filter(it => has(of(it), it.field)).map(several);
         this.shared.filters = offered(this.shared.filters);
         this.setup.steps.forEach(it => {
             it.filters = offered(it.filters);
@@ -520,7 +524,7 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
     // the setup in a line: what each part of it is called, and what it is
     get summary(): { label?: string, text: string }[] {
         const say = (key: string) => this.i18n.fanyi(key), {source, setup, kind, type, shared} = this, {steps, many} = setup;
-        const event = (code: string) => source.events.find(it => it.code === code)?.name ?? "…", where = (filters: CubeFilter[]) => filters.map(it => told(source.properties, it, say)).join(say("insight.and_short"));
+        const event = (code: string) => source.events.find(it => it.code === code)?.name ?? "…", where = (filters: InsightFilter[]) => filters.map(it => told(source, it, say)).join(say("insight.and_short"));
         const done = (it: InsightStep) => event(it.event) + (it.filters.length ? ` (${where(it.filters)})` : ""), named = (items: InsightItem[], code: string) => items?.find(it => it.code === code)?.name;
         const lines = [
             {text: source.name},
@@ -560,7 +564,7 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
         return days >= 1 && this.range?.length === 2 && !this.over && gap >= 1 && depth >= 2 && (unit !== TrendUnit.HOUR || this.type !== InsightType.EVENT || this.hourly)
             && (this.type === InsightType.PATH && anchor === PathAnchor.ANY || steps.every(it => chosen(it, this.source))) && many.every(it => it.events.length > 0)
             && (!!value || !(this.kind.paid || this.type === InsightType.DISTRIBUTION && measure === InsightMeasure.VALUE)) && (!!group || !this.kind.grouped)
-            && complete(this.shared.filters, this.properties);
+            && complete(this.shared.filters, this.properties, this.asksWho);
     }
 
     // the answer on screen is of another setup than the one on the left: changed since, or refused when asked again
