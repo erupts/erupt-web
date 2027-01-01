@@ -25,17 +25,6 @@
       }
     </div>
   }
-  @let sizes = named;
-  @if (sizes.length) {
-    <label id="widget-size">{{ 'home.widget.size' | translate }}</label>
-    <div class="choices" role="group" aria-labelledby="widget-size">
-      @for (it of sizes; track it.name) {
-        <button type="button" [disabled]="it.off" [attr.aria-pressed]="tile.cols === it.cols && tile.rows === it.rows" [title]="it.off ? ('home.widget.size.off' | translate) : ''"
-                (click)="alter({cols: it.cols, rows: it.rows})">{{ it.name | translate }}</button>
-      }
-    </div>
-    <p class="note by-pointer">{{ 'home.widget.size.note' | translate }}</p>
-  }
 </div>
 <footer>
   @if (!widget.once && !denied) {
