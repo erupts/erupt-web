@@ -92,7 +92,8 @@ export class MarkdownService {
                 import('markdown-it-deflist').then(m => m.default),
                 import('markdown-it-link-attributes').then(m => m.default),
                 import('markdown-it-task-lists').then(m => m.default),
-                import('@vscode/markdown-it-katex').then(m => m.default),
+                // a CommonJS module that says it is an ES one: the dev server unwraps it, the production bundle does not
+                import('@vscode/markdown-it-katex').then(m => (m.default as any).default ?? m.default),
                 import('mermaid').then(m => m.default),
                 import('markdown-it-container').then(m => m.default)
             ]);
