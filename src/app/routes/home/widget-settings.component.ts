@@ -10,9 +10,6 @@ const FORM = () => Promise.all([import("../../build/erupt/erupt.module"), import
 const SIZES: { name: string, cols: number, rows: number }[] = [
     {name: "home.widget.size.s", cols: 6, rows: 2}, {name: "home.widget.size.m", cols: 8, rows: 5}, {name: "home.widget.size.l", cols: 16, rows: 5}];
 
-// seconds between reloads the backend takes (EruptBoardService.REFRESH)
-const REFRESH = [0, 30, 60, 300];
-
 /**
  * What one tile is set up with. Every change is on the page at once, and is kept or dropped with the page.
  */
@@ -44,8 +41,6 @@ export class WidgetSettingsComponent implements OnInit {
 
     loading = false;
 
-    refreshes = REFRESH;
-
     painted = painted;
 
     colors = HUES;
@@ -72,11 +67,6 @@ export class WidgetSettingsComponent implements OnInit {
     get named() {
         const size = sizeOf(this.widget, this.tile.config), named = SIZES.map(it => ({...it, off: !fits(size, it.cols, it.rows)}));
         return named.every(it => it.off) ? [] : named;
-    }
-
-    get refresh(): number {
-        const seconds = this.tile.refresh ?? this.widget.refresh;
-        return REFRESH.find(it => it >= seconds) ?? REFRESH[REFRESH.length - 1];
     }
 
 }

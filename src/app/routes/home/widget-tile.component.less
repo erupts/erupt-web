@@ -28,14 +28,30 @@
     padding: 0 16px;
     border-bottom: 1px solid @line;
 
-    b {
-        flex: 1;
+    .name {
         min-width: 0;
+        margin-right: auto;
+        padding: 0;
         overflow: hidden;
+        border: 0;
+        color: inherit;
+        background: none;
         font-size: 14px;
         font-weight: 600;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    button.name {
+        cursor: pointer;
+
+        &:hover, &:focus-visible {
+            color: @primary;
+        }
+
+        &:hover::after {
+            content: " ›";
+        }
     }
 
     small {
@@ -53,7 +69,7 @@
 // a module draws its own head: the age of what it shows lies in the corner of it
 .module + .old {
     position: absolute;
-    right: 40px;
+    right: 16px;
     top: 11px;
     padding: 0 4px;
     background: var(--erupt-bg-container, #fff);
@@ -74,46 +90,6 @@
 // a click on a tile being arranged is for the page
 .still {
     pointer-events: none;
-}
-
-.more {
-    position: absolute;
-    top: 7px;
-    right: 8px;
-    z-index: 2;
-    width: 26px;
-    height: 26px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    color: @dim;
-    background: var(--erupt-bg-container, #fff);
-    cursor: pointer;
-    opacity: 0;
-
-    :host:hover &, &:focus-visible, &.on {
-        opacity: 1;
-    }
-
-    &:hover {
-        color: @primary;
-        background: @tint;
-    }
-}
-
-// it comes up where the count is
-:host:hover .head small:not(.old), .head:has(~ .more.on) small:not(.old), .head:has(~ .more:focus-visible) small:not(.old) {
-    visibility: hidden;
-}
-
-:host:hover .head:has(~ .more) .old {
-    margin-right: 26px;
-}
-
-.menu-note {
-    padding: 5px 12px;
-    font-size: 12px;
-    color: @dim;
 }
 
 .hint {
@@ -434,17 +410,5 @@ widget-number {
 @container (max-width: 260px) {
     .table .row > :nth-child(n + 3) {
         display: none;
-    }
-}
-
-// no pointer to hover with: the way in is simply there, beside the count
-@media (hover: none), (max-width: 640px) {
-    .more {
-        opacity: 1;
-    }
-
-    .head:has(~ .more) small {
-        visibility: visible !important;
-        margin-right: 26px;
     }
 }

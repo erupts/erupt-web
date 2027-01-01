@@ -4,7 +4,7 @@ import {forkJoin, Observable, of} from "rxjs";
 import {finalize, switchMap} from "rxjs/operators";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {I18NService} from "@core";
-import {Board, HOME_BOARD, Placed, tileId} from "@shared/model/widget.model";
+import {Board, HOME_BOARD, Layout, tileId, USUAL_REFRESH} from "@shared/model/widget.model";
 import {DataService} from "@shared/service/data.service";
 import {InsightQuery, InsightSaved} from "../model/insight.model";
 import {InsightApiService} from "../service/insight-api.service";
@@ -14,9 +14,12 @@ import {fill} from "./insight-rules";
 const CODE = "insight.";
 
 // what the user sees on a board; null while the home page is the welcome page, which a single tile would replace
-const layoutOf = (board: Board): Placed[] | null => board.mine ?? board.shared ?? (board.code === HOME_BOARD ? null : []);
+const layoutOf = (board: Board): Layout | null => board.mine ?? board.shared ?? (everyones(board) ? {tiles: [], refresh: USUAL_REFRESH} : null);
 
-const holds = (board: Board, code: string): boolean => !!layoutOf(board)?.some(it => it.code === code);
+// a workbench is the same for everyone, and its keeper's to change
+const everyones = (board: Board): boolean => board.code !== HOME_BOARD;
+
+const holds = (board: Board, code: string): boolean => !!layoutOf(board)?.tiles.some(it => it.code === code);
 
 // the boards of the user the analysis is on
 export const places = (id: number, boards: Board[]): Board[] => boards.filter(it => holds(it, CODE + id));
@@ -63,6 +66,8 @@ export class InsightKeep {
 
     days = days;
 
+    everyones = everyones;
+
     open = false;
 
     name: string;
@@ -88,7 +93,7 @@ export class InsightKeep {
         this.name = this.saved?.name ?? "";
         this.last = !this.like || !!this.like.days;
         this.boards = null;
-        this.dataService.boards().subscribe(({data}) => this.boards = data.filter(layoutOf)
+        this.dataService.boards().subscribe(({data}) => this.boards = data.filter(it => layoutOf(it) && (it.keeper || !everyones(it)))
             .map(board => ({board, name: boardName(board, this.i18n), on: !!this.saved && holds(board, CODE + this.saved.id)})));
     }
 
@@ -119,17 +124,9 @@ export class InsightKeep {
         });
     }
 
-    // on a workbench its keeper arranges for everyone, and keeps a layout of their own in step; anyone else, and
-    // everybody on the home page, has their own
     private move(board: Board, code: string, on: boolean): Observable<unknown> {
-        const moved = (layout: Placed[]) => [...layout.filter(it => it.code !== code), ...on ? [{id: tileId(), code}] : []];
-        const own = () => this.dataService.boardSave(board.code, moved(layoutOf(board)));
-        if (!this.everyones(board)) return own();
-        return this.dataService.boardSave(board.code, moved(board.shared ?? []), true).pipe(switchMap(() => board.mine ? own() : of(null)));
-    }
-
-    everyones(board: Board): boolean {
-        return board.keeper && board.code !== HOME_BOARD;
+        const {tiles, refresh} = layoutOf(board);
+        return this.dataService.boardSave(board.code, {tiles: [...tiles.filter(it => it.code !== code), ...on ? [{id: tileId(), code}] : []], refresh}, everyones(board));
     }
 
 }

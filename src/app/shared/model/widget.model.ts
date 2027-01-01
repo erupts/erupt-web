@@ -71,8 +71,6 @@ export interface Widget {
     size: { cols: number, rows: number, minCols: number, minRows: number, resize: WidgetResize };
     // the menu value its numbers come from
     menu: string;
-    // seconds between reloads, 0 to load once
-    refresh: number;
     // on the home page of a user who has not arranged one
     preset: boolean;
     // what its tiles are set up with, null for none
@@ -88,8 +86,6 @@ export interface Placed {
     code: string;
     // null for the one it gives itself
     title?: string;
-    // seconds between reloads, 0 for none, null for the widget's own
-    refresh?: number;
     // of a number card made of a table or a chart: null for the widget's own
     icon?: string;
     hue?: WidgetHue;
@@ -174,16 +170,30 @@ export interface DataAnswer {
     rows: { value: any, color: string | null }[][];
 }
 
+// seconds between reloads of a page that may be chosen, 0 for none (EruptBoardService.REFRESH), and those nobody chose
+export const REFRESH = [0, 30, 60, 300];
+
+export const USUAL_REFRESH = 300;
+
+export interface Layout {
+    tiles: Placed[];
+    // seconds between reloads of the whole page, 0 for none
+    refresh: number;
+}
+
 // a page of widgets as it opens: the home page, or a workbench (EruptBoard in erupt-upms)
 export interface Board {
     code: string;
     // null for the home page
     name: string;
-    // the layout the user made of it, and the one everyone starts from; null while there is none
-    mine: Placed[] | null;
-    shared: Placed[] | null;
-    // looks after the workbenches: may set the layout everyone starts from
+    // the layout the user made of the home page, and the one everyone is given; null while there is none
+    mine: Layout | null;
+    shared: Layout | null;
+    // may edit the workbenches: sets the layout everyone is given
     keeper: boolean;
+    // the shared layout was saved, and a module brings one to go back to
+    kept: boolean;
+    brought: boolean;
     // the layout holds tiles, and none the user may see
     blocked: boolean;
 }

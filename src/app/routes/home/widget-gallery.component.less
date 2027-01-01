@@ -1,5 +1,23 @@
 @import "./widget-panel.less";
 
+.pace {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    border-bottom: 1px solid @line;
+
+    label {
+        color: @dim;
+    }
+
+    nz-select {
+        width: 140px;
+    }
+}
+
 .find {
     flex: none;
     padding: 12px 16px 0;

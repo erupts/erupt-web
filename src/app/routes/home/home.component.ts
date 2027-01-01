@@ -5,10 +5,9 @@ import {I18NService, setReuseTabTitle} from "@core";
 import {ReuseTabService} from "@delon/abc/reuse-tab";
 import {Gridster, GridsterConfig, GridsterItem, GridsterItemConfig} from "angular-gridster2";
 import {NzModalService} from "ng-zorro-antd/modal";
-import {NzMessageService} from "ng-zorro-antd/message";
-import {finalize, of, Subscription, switchMap} from "rxjs";
+import {finalize, Subscription, switchMap} from "rxjs";
 import {DataService} from "@shared/service/data.service";
-import {Board, fits, HOME_BOARD, hueAt, painted, Placed, ShellWidget, sizeOf, tall, tileId, wide, Widget} from "@shared/model/widget.model";
+import {Board, fits, HOME_BOARD, hueAt, Layout, painted, Placed, ShellWidget, sizeOf, tall, tileId, USUAL_REFRESH, wide, Widget} from "@shared/model/widget.model";
 import {HomeShell} from "./home-shell.service";
 import {WidgetLoader} from "./widget-loader.service";
 import {Pick} from "./widget-gallery.component";
@@ -24,14 +23,14 @@ const BOARDS = "EruptBoard";
 // on the address of a workbench opened from that list, to be arranged (EruptBoard.ARRANGE)
 const ARRANGE = "arrange";
 
-// a tile taken off can be put back for this long
-const UNDO = 8000;
+// what was done to a page can be undone for this long
+const UNDO = 6000;
 
-// what lies beside the page while it is arranged
-enum Panel {
-    ADD,
-    SETTINGS
-}
+// px, of what lies beside the page while it is arranged (.home-panel)
+const PANEL = 320;
+
+// where it lies under the page instead
+const PHONE = "(max-width: 640px)";
 
 @Component({
     standalone: false,
@@ -40,8 +39,6 @@ enum Panel {
     providers: [HomeShell, WidgetLoader]
 })
 export class HomeComponent implements OnInit, OnDestroy {
-
-    panels = Panel;
 
     greeting = ShellWidget.GREETING;
 
@@ -67,20 +64,40 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     edit = false;
 
-    // null while the page has the room to itself
-    panel: Panel = null;
+    // what is arranged is the layout everyone is given, not the user's own home page
+    everyone = false;
 
-    // the tile being set up, and what takes the changes made to it
+    // seconds between reloads of the page, 0 for none, and when it was last asked for
+    refresh = USUAL_REFRESH;
+
+    at: Date;
+
+    private timer: number;
+
+    // how small the page is drawn to leave room for the panel beside it
+    scale = 1;
+
+    // the tile being set up, null for the list of those to add, and what takes the changes made to it
     picked: Tile;
 
     alter: (change: Partial<Placed>) => void;
 
-    // the one just taken off, and the page as it was with it
-    gone: { tile: Tile, before: Tile[] };
+    // what was just done, and how to undo it
+    said: { text: string, undo?: () => void };
 
     private forget: number;
 
     @ViewChild(Gridster) private grid: Gridster;
+
+    private body: HTMLElement;
+
+    @ViewChild("body") private set bodied(body: ElementRef<HTMLElement>) {
+        if (body?.nativeElement === this.body) return;
+        this.sizes.disconnect();
+        (this.body = body?.nativeElement) && this.sizes.observe(this.body);
+    }
+
+    private sizes = new ResizeObserver(() => this.fit());
 
     // the widget being dragged out of the list, as the tile it will be, and the page as it was without it
     dragged: Tile;
@@ -88,7 +105,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     before: Tile[];
 
     // the cell it was last over, null while it is not over the page
-    private at: { x: number, y: number };
+    private cell: { x: number, y: number };
 
     saving = false;
 
@@ -108,7 +125,6 @@ export class HomeComponent implements OnInit, OnDestroy {
                 private shell: HomeShell,
                 private loader: WidgetLoader,
                 private modal: NzModalService,
-                private msg: NzMessageService,
                 private host: ElementRef<HTMLElement>) {
 
     }
@@ -149,6 +165,8 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     private enter() {
         this.tiles && this.editing(false);
+        this.unsay();
+        clearInterval(this.timer);
         this.tiles = this.url = null;
         this.loader.stopped = false;
         this.missing = false;
@@ -163,14 +181,15 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.home ? this.classic() : this.missing = true;
     }
 
-    // The user's own layout, or the one everyone starts from. Without either the home page is the welcome
+    // The user's own layout of the home page, or the one everyone is given. Without either the home page is the welcome
     // page and a workbench is empty. Opened by whoever looks after it, an empty workbench is ready to be
     // arranged, and so is any they open from the list
     private start(board = this.board, arrange = false) {
         setReuseTabTitle(this.reuseTab, this.route, board.name);
         const layout = board.mine || board.shared;
+        this.everyone = !this.home;
         arrange &&= board.keeper && (!layout || this.route.snapshot.queryParamMap.has(ARRANGE));
-        layout || !this.home ? this.show(layout || [], arrange) : this.classic();
+        layout || !this.home ? this.show(layout || {tiles: [], refresh: USUAL_REFRESH}, arrange) : this.classic();
     }
 
     // holds the workbench list: told why a workbench does not open, where others are not
@@ -178,22 +197,50 @@ export class HomeComponent implements OnInit, OnDestroy {
         return !!this.shell.of(BOARDS);
     }
 
+    // who may arrange the page: everyone their own home page, a workbench its keeper
+    get arranges(): boolean {
+        return this.home || this.board.keeper;
+    }
+
     private classic() {
+        clearInterval(this.timer);
         this.tiles = null;
         this.url = this.shell.frameUrl("home.html");
     }
 
     // without a layout: every widget the user may see, arranged
-    private show(layout: Placed[] | null, edit = false) {
+    private show(layout: Layout | null, edit = false) {
         this.dataService.widgets().subscribe(res => {
             // a text is translated where its key lives: the module's sheet on the server, or the one here
             this.widgets = res.data.map(it => ({...it, name: this.i18n.fanyi(it.name), desc: this.i18n.fanyi(it.desc)}));
             // a widget the user may no longer see drops out of their page. In reading order: a phone stacks them as they come
-            const placed = (layout || this.arrange()).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+            const placed = (layout?.tiles ?? this.arrange()).slice().sort((a, b) => a.y - b.y || a.x - b.x);
             this.tiles = [];
             placed.filter(it => this.widget(it.code)).forEach(it => this.tiles.push(this.tile(it)));
+            this.refresh = layout?.refresh ?? USUAL_REFRESH;
+            this.pace();
             this.editing(edit);
         });
+    }
+
+    // the tiles were just asked for, and will be again
+    private pace() {
+        clearInterval(this.timer);
+        this.at = new Date();
+        this.timer = this.refresh ? window.setInterval(() => this.late(), this.refresh * 1000) : null;
+    }
+
+    // not while nobody looks: that is made up for as soon as somebody does
+    @HostListener("document:visibilitychange")
+    late() {
+        // a timer may be a little early
+        this.tiles && this.refresh && !document.hidden && !this.loader.stopped && Date.now() - +this.at > this.refresh * 1000 - 1000 && this.reload();
+    }
+
+    reload() {
+        this.at = new Date();
+        this.loader.stopped = false;
+        this.loader.reload.next();
     }
 
     // The layout a user starts from: the widgets in their order, side by side while they are as
@@ -266,6 +313,7 @@ export class HomeComponent implements OnInit, OnDestroy {
             resizable: {enabled: this.edit},
             // where a tile will land is shown by the grid's preview alone
             displayGrid: 'none',
+            scale: this.scale === 1 ? undefined : this.scale,
             // the tiles are out of the flow, so the room under the last of them is made by the style sheet
             gridSizeChangedCallback: ({el, rows}) => el.style.setProperty("--foot", rows * (ROW + GAP) + "px")
         };
@@ -287,16 +335,15 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     private editing(edit: boolean) {
         this.edit = edit;
+        this.picked = null;
         this.options = this.gridOptions();
-        // without room beside the page the list lies over it, and waits to be opened from the bar
-        this.beside(edit && matchMedia("(min-width: 1131px)").matches ? Panel.ADD : null);
-        this.undone();
+        this.fit();
         // once the grid has closed the gaps a vanished widget left: that is no change of the user's
-        setTimeout(() => this.clean = JSON.stringify(this.tiles && this.placed()));
+        setTimeout(() => this.clean = JSON.stringify(this.tiles && this.layout()));
     }
 
     private dirty(): boolean {
-        return this.edit && JSON.stringify(this.placed()) !== this.clean;
+        return this.edit && JSON.stringify(this.layout()) !== this.clean;
     }
 
     // leaving in the middle of an edit would drop it without a word
@@ -316,42 +363,62 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.dirty() && event.preventDefault();
     }
 
-    private placed(): Placed[] {
-        return this.tiles.map(({id, code, x, y, cols, rows, title, refresh, icon, hue, config}) => ({id, code, x, y, cols, rows, title, refresh, icon, hue, config}));
+    private layout(): Layout {
+        return {
+            tiles: this.tiles.map(({id, code, x, y, cols, rows, title, icon, hue, config}) => ({id, code, x, y, cols, rows, title, icon, hue, config})),
+            refresh: this.refresh
+        };
     }
 
     customize() {
+        this.unsay();
+        this.everyone = !this.home;
         this.tiles ? this.editing(true) : this.show(null, true);
     }
 
-    // set up from its own menu: the page is arranged from there on
+    // the keeper of the home page arranges their own, or the one everyone is given
+    turn(everyone: boolean) {
+        if (everyone === this.everyone) return;
+        if (this.dirty()) return this.say("home.board.unsaved", this.said?.undo);
+        this.everyone = everyone;
+        this.show(everyone ? this.board.shared : this.board.mine ?? this.board.shared, true);
+    }
+
+    // its settings are why a tile shows nothing: the page is arranged from there on
     setup(tile: Tile) {
-        this.edit || this.editing(true);
+        this.edit || this.customize();
         this.pick(tile);
     }
 
-    pick(tile: Tile) {
+    // null: back to the list of what can be added
+    pick(tile: Tile | null) {
         this.picked = tile;
         // each change makes another tile of it. The last one may arrive after the next tile was picked
         this.alter = change => tile = this.altered(tile, change);
-        this.beside(Panel.SETTINGS);
+        // a phone has half of the screen left for the page
+        tile && setTimeout(() => this.host.nativeElement.querySelector(".picked")?.scrollIntoView({behavior: "smooth", block: "nearest"}), 100);
     }
 
-    beside(panel: Panel) {
-        this.panel = panel;
-        if (panel !== Panel.SETTINGS) this.picked = null;
-        this.fit();
+    // beside a tile, on the page itself
+    beside({target}: Event) {
+        this.edit && !(target as Element).closest("gridster-item") && this.pick(null);
     }
 
-    // the grid measures itself only when the window changes size, not when the list opens beside it
+    // The whole page gets smaller to make room for the panel, so that it is arranged as it will look. The grid
+    // measures itself only when the window changes size
     private fit() {
+        const width = this.body?.clientWidth, scale = this.edit && width && !matchMedia(PHONE).matches ? (width - PANEL) / width : 1;
+        if (scale !== this.scale) {
+            this.scale = scale;
+            this.options = this.gridOptions();
+        }
         setTimeout(() => this.grid?.onResize());
     }
 
     @HostListener("window:keydown.escape", ["$event"])
     escape(event: Event) {
         // a dropdown or a dialog over the page takes it first
-        this.panel !== null && !document.querySelector(".cdk-overlay-pane:not(:empty)") && !event.defaultPrevented && this.beside(null);
+        this.picked && !document.querySelector(".cdk-overlay-pane:not(:empty)") && !event.defaultPrevented && this.pick(null);
     }
 
     drag({pick, event}: { pick: Pick, event: DragEvent }) {
@@ -359,7 +426,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         event.dataTransfer.setData("text/plain", pick.key);
         this.dragged = this.made(pick);
         this.before = this.copies(this.tiles);
-        this.at = null;
+        this.cell = null;
     }
 
     // The page makes room while the widget is still in the air: what is seen is what a drop leaves
@@ -369,8 +436,8 @@ export class HomeComponent implements OnInit, OnDestroy {
         inside && event.preventDefault();
         // a phone stacks its tiles, there is no place to choose
         const at = inside && !this.grid.mobile ? this.landing(event) : null;
-        if (at?.x === this.at?.x && at?.y === this.at?.y) return;
-        this.at = at;
+        if (at?.x === this.cell?.x && at?.y === this.cell?.y) return;
+        this.cell = at;
         this.tiles = this.copies(this.before);
         if (at) {
             this.tiles = this.tiles.map(it => it.y >= at.y ? {...it, y: it.y + this.dragged.rows} : it);
@@ -384,7 +451,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     // centred on the pointer. Asked of the page as it was: the tiles that make way must not change the answer
     private landing(event: DragEvent) {
         const {el, curColWidth, curRowHeight} = this.grid, {left, top} = el.getBoundingClientRect();
-        const x = Math.floor((event.clientX - left - GAP) / curColWidth), over = Math.max(0, Math.floor((event.clientY - top + el.scrollTop - GAP) / curRowHeight));
+        const x = Math.floor(((event.clientX - left) / this.scale - GAP) / curColWidth), over = Math.max(0, Math.floor(((event.clientY - top) / this.scale + el.scrollTop - GAP) / curRowHeight));
         const under = this.before.find(it => it.x <= x && x < it.x + it.cols && it.y <= over && over < it.y + it.rows);
         // from the top of any tile lying across that row: everything below makes way
         let y = under ? under.y : over;
@@ -395,10 +462,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     drop(event: DragEvent) {
         if (!this.dragged) return;
         event.preventDefault();
-        const tile = this.at ? this.tiles.find(it => it.id === this.dragged.id) : this.dragged;
-        this.at || this.tiles.push(tile);
+        const tile = this.cell ? this.tiles.find(it => it.id === this.dragged.id) : this.dragged;
+        this.cell || this.tiles.push(tile);
         this.dragged = this.before = null;
-        this.settle(tile);
+        this.pick(tile);
     }
 
     // let go elsewhere
@@ -423,17 +490,11 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     private put(tile: Tile) {
         this.tiles.push(tile);
-        this.settle(tile);
-    }
-
-    private settle(tile: Tile) {
         this.pick(tile);
-        // the grid may put it below what the screen shows
-        setTimeout(() => this.host.nativeElement.querySelector(".picked")?.scrollIntoView({behavior: "smooth", block: "nearest"}), 100);
     }
 
-    copy({widget, code, title, refresh, icon, config, cols, rows}: Tile) {
-        this.put(this.tile({id: tileId(), code, title, refresh, icon, cols, rows, config: config && structuredClone(config)}));
+    copy({widget, code, title, icon, config, cols, rows}: Tile) {
+        this.put(this.tile({id: tileId(), code, title, icon, cols, rows, config: config && structuredClone(config)}));
     }
 
     // what the settings change is on the page at once
@@ -454,54 +515,71 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     remove(tile: Tile) {
-        this.gone = {tile, before: this.tiles.map(it => ({...it}))};
+        const before = this.copies(this.tiles);
         this.tiles = this.tiles.filter(it => it !== tile);
-        this.beside(null);
-        clearTimeout(this.forget);
-        this.forget = window.setTimeout(() => this.gone = null, UNDO);
+        this.pick(null);
+        this.say("home.widget.removed", () => this.restore(tile, before), tile.title || tile.auto || tile.widget.name);
     }
 
     // back where it was, and so are those that moved up into its place
-    undo() {
-        const {tile, before} = this.gone, now = new Map(this.tiles.map(it => [it.id, it]));
+    private restore(tile: Tile, before: Tile[]) {
+        const now = new Map(this.tiles.map(it => [it.id, it]));
         const back = before.filter(it => it.id === tile.id || now.has(it.id)).map(it => ({...(now.get(it.id) ?? it), x: it.x, y: it.y, cols: it.cols, rows: it.rows}));
         this.tiles = [...back, ...this.tiles.filter(it => !before.some(was => was.id === it.id))];
-        this.undone();
     }
 
-    private undone() {
+    private say(key: string, undo?: () => void, name?: string) {
+        this.unsay();
+        this.said = {text: this.i18n.fanyi(key).replace("{name}", () => name), undo};
+        this.forget = window.setTimeout(() => this.said = null, UNDO);
+    }
+
+    private unsay() {
         clearTimeout(this.forget);
-        this.gone = null;
+        this.said = null;
     }
 
-    // everyone: as the layout the board's users start from, which is then the keeper's as well: a layout
-    // of their own lying over it would hide from them what the others see
-    save(everyone = false) {
+    undo() {
+        const {undo} = this.said;
+        this.unsay();
+        undo();
+    }
+
+    save() {
+        const layout = this.layout(), {everyone, home} = this;
+        // a home page with nothing on it for everyone is none: back to the welcome page
+        this.store(everyone && home && !layout.tiles.length ? null : layout, everyone, everyone ? home ? "home.board.saved_default" : "home.board.saved_board" : "home.board.saved_mine");
+    }
+
+    // there is a layout to go back to: the one everyone is given, or of a workbench the one its module brings
+    get resets(): boolean {
+        return this.home ? !!this.board.mine : this.board.keeper && this.board.kept && this.board.brought;
+    }
+
+    reset() {
+        this.store(null, !this.home, this.home ? "home.board.reset_mine" : "home.board.reset_brought");
+    }
+
+    // null drops the layout. What was there before can be put back the same way
+    private store(layout: Layout | null, everyone: boolean, said?: string) {
+        const {code, board} = this, was = !everyone ? board.mine : board.kept ? board.shared : null;
         this.saving = true;
-        const layout = this.placed();
-        this.dataService.boardSave(this.code, layout, everyone).pipe(
-            switchMap(() => everyone && this.board.mine ? this.dataService.boardSave(this.code, null) : of(null)),
-            finalize(() => this.saving = false)
-        ).subscribe(() => {
-            Object.assign(this.board, everyone ? {shared: layout, mine: null} : {mine: layout});
-            this.editing(false);
-            everyone && this.shared();
-        });
-    }
-
-    share() {
-        this.modal.confirm({
-            nzTitle: this.i18n.fanyi("home.board.share_hint"),
-            nzContent: this.i18n.fanyi("home.board.share_desc"),
-            nzOnOk: () => this.save(true)
+        this.dataService.boardSave(code, layout, everyone).pipe(switchMap(() => this.dataService.board(code)), finalize(() => this.saving = false)).subscribe(res => {
+            // another workbench was opened meanwhile
+            if (code !== this.code) return;
+            this.board = res.data;
+            this.tiles && this.editing(false);
+            this.start();
+            if (!said) return;
+            this.say(said, () => this.store(was, everyone));
+            layout && !this.home && this.next();
         });
     }
 
     // a workbench no menu opens yet is seen by nobody else: that is the step after its layout
-    private shared() {
-        const listed = this.home || this.shell.leaves.some(it => it.link === this.router.url.split("?")[0]);
-        listed ? this.msg.success(this.i18n.fanyi("home.board.shared_ok")) : this.modal.success({
-            nzTitle: this.i18n.fanyi("home.board.shared_ok"),
+    private next() {
+        this.shell.leaves.some(it => it.link === this.router.url.split("?")[0]) || this.modal.success({
+            nzTitle: this.i18n.fanyi("home.board.saved"),
             nzContent: this.i18n.fanyi("home.board.next_menu"),
             nzOkText: this.i18n.fanyi("home.board.to_list"),
             nzOnOk: () => this.router.navigateByUrl(this.shell.of(BOARDS).link)
@@ -509,27 +587,10 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     cancel() {
+        this.unsay();
         this.editing(false);
         this.start();
     }
-
-    // drops a layout: the user's own, back to the one everyone starts from, or that one for everyone
-    reset(everyone = false) {
-        this.modal.confirm({
-            nzTitle: this.i18n.fanyi(everyone ? "home.board.unshare_hint" : "home.widget.reset_hint"),
-            nzOkDanger: true,
-            // a workbench a module brings goes back to the layout it came with, which the server knows
-            nzOnOk: () => this.dataService.boardSave(this.code, null, everyone).pipe(switchMap(() => this.dataService.board(this.code))).subscribe(res => {
-                this.board = res.data;
-                // the keeper's own layout stays on the page while the one of everyone goes
-                if (!this.board.mine) {
-                    this.editing(false);
-                    this.start();
-                }
-            })
-        });
-    }
-
 
     // The welcome frame draws no background of its own so the shell's surface
     // shows through. A browser only renders an iframe's canvas transparent
@@ -556,6 +617,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     ngOnDestroy(): void {
         this.schemeObserver?.disconnect();
         this.code$?.unsubscribe();
+        this.sizes.disconnect();
+        clearInterval(this.timer);
         clearTimeout(this.forget);
     }
 

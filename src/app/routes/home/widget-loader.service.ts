@@ -16,6 +16,9 @@ export class WidgetLoader {
     // signed out: the session dialog is up once, refreshing on would raise it again and again
     stopped = false;
 
+    // the whole page asks again
+    reload = new Subject<void>();
+
     private jobs = new Subject<Observable<unknown>>();
 
     constructor(private dataService: DataService) {

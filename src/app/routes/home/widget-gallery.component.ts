@@ -1,6 +1,6 @@
 import {Component, EventEmitter, Input, OnInit, Output} from "@angular/core";
 import {I18NService} from "@core";
-import {DataConfig, DataShow, hueAt, madeOf, optionsOf, painted, Placed, sizeOf, Widget, WidgetKind} from "@shared/model/widget.model";
+import {DataConfig, DataShow, hueAt, madeOf, optionsOf, painted, Placed, REFRESH, sizeOf, Widget, WidgetKind} from "@shared/model/widget.model";
 import {DataService} from "@shared/service/data.service";
 import {HomeShell} from "./home-shell.service";
 
@@ -49,7 +49,12 @@ export class WidgetGalleryComponent implements OnInit {
 
     @Output() dragEnd = new EventEmitter<void>();
 
-    @Output() closed = new EventEmitter<void>();
+    // of the whole page
+    @Input() refresh: number;
+
+    @Output() refreshChange = new EventEmitter<number>();
+
+    refreshes = REFRESH;
 
     // by module, narrowed to what the search box holds
     groups: { module: string, name: string, desc?: string, notes: string[], more: boolean, parts: Part[] }[] = [];

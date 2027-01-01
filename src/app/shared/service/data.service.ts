@@ -21,7 +21,7 @@ import {MentionUser, RecordComment} from "../../build/erupt/model/record-comment
 import {FeedbackEntry, FeedbackInput} from "@shared/component/feedback/feedback.util";
 import {RecordRevision} from "../../build/erupt/model/record-revision.model";
 import {TableView, TableViewInput} from "../../build/erupt/model/table-view.model";
-import {Board, Placed, Widget} from "@shared/model/widget.model";
+import {Board, Layout, Widget} from "@shared/model/widget.model";
 import {NoticeStatus} from "@shared/model/notice.model";
 
 export interface TableFormat {
@@ -945,7 +945,7 @@ export class DataService {
     }
 
     // null drops the layout: the user's own goes back to the one everyone starts from, that one to none
-    boardSave(code: string, layout: Placed[] | null, everyone = false) {
+    boardSave(code: string, layout: Layout | null, everyone = false) {
         return this._http.put(RestPath.widget + "/board/" + encodeURIComponent(code) + (everyone ? "/shared" : ""), layout) as Observable<R<void>>;
     }
 
