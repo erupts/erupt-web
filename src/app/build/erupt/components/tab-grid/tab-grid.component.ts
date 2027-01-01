@@ -168,12 +168,12 @@ export class TabGridComponent implements OnInit, DoCheck, OnDestroy {
      */
     editRow(row: SubRow) {
         const build = this.build();
-        this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(row.build), build);
+        this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(row.build), build, row.origin ?? null);
         const index = this.rows.indexOf(row);
         // the top record by its label (its own dialog names the model), a row by its field and label: "O-1 › Lines L1"
         const trail = [...(this.trail || [rowLabel(this.eruptBuildModel)]), this.edit.title + " " + rowLabel(build, index)];
         const mode = row.pk == null ? Scene.ADD : Scene.EDIT;
-        const apply = () => this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(build), row.build);
+        const apply = () => this.dataHandlerService.objectToEruptValue(this.dataHandlerService.eruptValueToObject(build), row.build, row.origin ?? null);
         if (this.columns) {
             // the form this grid sits in: the record form has no trail, column n - 1 one of n + 1 records
             this.columns.open(this.trail ? this.trail.length - 1 : 0,
@@ -235,7 +235,7 @@ export class TabGridComponent implements OnInit, DoCheck, OnDestroy {
     copyRow(index: number) {
         const data = this.dataHandlerService.eruptValueToObject(this.rows[index].build);
         stripPk(data, this.tabErupt.eruptBuildModel);
-        this.insert(data, index + 1);
+        this.insert(data, index + 1, null);
         this.show(index + 1);
     }
 
@@ -295,9 +295,9 @@ export class TabGridComponent implements OnInit, DoCheck, OnDestroy {
         });
     }
 
-    private insert(data: any, index: number) {
+    private insert(data: any, index: number, stored: any = data) {
         const build = this.build();
-        this.dataHandlerService.objectToEruptValue(data, build);
+        this.dataHandlerService.objectToEruptValue(data, build, stored);
         this.rows.splice(index, 0, {build: build, pk: null});
     }
 

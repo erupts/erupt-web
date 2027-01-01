@@ -289,7 +289,7 @@ export class EditComponent implements OnInit {
         this.dataHandlerService.emptyEruptValue(this.eruptBuildModel);
         if (this.behavior == Scene.ADD) {
             if (this.prefillData) {
-                this.dataHandlerService.objectToEruptValue(this.prefillData, this.eruptBuildModel);
+                this.dataHandlerService.objectToEruptValue(this.prefillData, this.eruptBuildModel, null);
                 this.takeSnapshot();
             } else {
                 this.loading = true;

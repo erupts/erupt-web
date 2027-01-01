@@ -6,7 +6,8 @@ import {
     Input,
     OnDestroy,
     OnInit,
-    Output
+    Output,
+    ViewChild
 } from '@angular/core';
 import {NzDrawerService} from "ng-zorro-antd/drawer";
 import {openResizableDrawer} from "@shared/component/resizable-drawer.component";
@@ -18,6 +19,7 @@ import {FlowConfig} from "@flow/model/flow.model";
 import {DataHandlerService} from "../../../../erupt/service/data-handler.service";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {EruptFlowComponent} from "@flow/components/erupt-flow/erupt-flow.component";
+import {EruptFlowFormComponent} from "@flow/components/erupt-flow-form/erupt-flow-form.component";
 import {StartNode} from "@flow/model/flow-approval.model";
 import {KV} from "../../../../erupt/model/util.model";
 import {EruptUser} from "../../../../cube/model/dashboard.model";
@@ -42,6 +44,8 @@ export class CreateInstanceComponent implements OnInit, OnDestroy {
     @Output() close = new EventEmitter();
 
     startNode: StartNode;
+
+    @ViewChild(EruptFlowFormComponent) flowForm: EruptFlowFormComponent;
 
     loading: boolean = false;
 
@@ -136,7 +140,7 @@ export class CreateInstanceComponent implements OnInit, OnDestroy {
     }
 
     onSubmit(): void {
-        if (this.submitting) {
+        if (this.submitting || !this.flowForm.numbersValid()) {
             return;
         }
         for (let node of this.selfSelectNodes) {

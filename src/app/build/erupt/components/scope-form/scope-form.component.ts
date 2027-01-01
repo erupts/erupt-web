@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Inject, Input, OnInit, Output} from "@angular/core";
+import {Component, EventEmitter, Inject, Input, OnInit, Output, ViewChild} from "@angular/core";
 import {NzMessageService} from "ng-zorro-antd/message";
 import {DataService} from "@shared/service/data.service";
 import {ScopeService, ScopeView} from "@shared/service/scope.service";
@@ -6,6 +6,7 @@ import {colRules} from "@shared/model/util.model";
 import {I18NService} from "@core";
 import {DataHandlerService} from "../../service/data-handler.service";
 import {EruptBuildModel} from "../../model/erupt-build.model";
+import {EditTypeComponent} from "../edit-type/edit-type.component";
 import {Scene} from "../../model/erupt.enum";
 
 /**
@@ -59,6 +60,8 @@ export class ScopeFormComponent implements OnInit {
 
     saving = false;
 
+    @ViewChild(EditTypeComponent) form: EditTypeComponent;
+
     constructor(private scopeService: ScopeService,
                 private dataService: DataService,
                 private dataHandler: DataHandlerService,
@@ -77,6 +80,7 @@ export class ScopeFormComponent implements OnInit {
     }
 
     submit(): void {
+        if (!this.form.numbersValid()) return;
         this.saving = true;
         this.scopeService.pick(this.scope.name, this.dataHandler.eruptValueToObject(this.build), this.target).subscribe({
             next: () => {

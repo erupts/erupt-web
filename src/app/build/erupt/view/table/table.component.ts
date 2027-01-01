@@ -2122,6 +2122,9 @@ export class TableComponent implements OnInit, OnDestroy {
                     this.msg.warning(this.i18n.fanyi("table.batch_edit.field"));
                     return false;
                 }
+                if (!content.form.numbersValid()) {
+                    return false;
+                }
                 content.saving = true;
                 try {
                     const res = await this.dataService.updateEruptCells(this.eruptBuildModel.eruptModel.eruptName,
@@ -2364,6 +2367,8 @@ export class TableComponent implements OnInit, OnDestroy {
     // state on eruptBuildModel is never touched by an inline edit
     cellEditModel: EruptBuildModel = null;
 
+    @ViewChild("cellForm") cellForm: EditTypeComponent;
+
     cellSaving: boolean = false;
 
     // heading of the floating editor, so a panel outside the column still names its field
@@ -2432,6 +2437,10 @@ export class TableComponent implements OnInit, OnDestroy {
 
     // saves the open cell, then tells st whether its editor may close
     private commitCellEdit(done: (saved?: boolean) => void): void {
+        if (!this.cellForm.numbersValid()) {
+            done(false);
+            return;
+        }
         const {id, field, row: item} = this.editingCell;
         // reuse the form's own value conversion, so dates, choices and prefixes behave identically
         const value = this.dataHandler.eruptValueToObject(this.cellEditModel)[field] ?? null;

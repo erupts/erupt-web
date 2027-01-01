@@ -25,6 +25,7 @@ import {ViewTypeComponent} from "./components/view-type/view-type.component";
 import {TabTableComponent} from "./components/tab-table/tab-table.component";
 import {TabGridComponent} from "./components/tab-grid/tab-grid.component";
 import {RowGridComponent} from "./components/row-grid/row-grid.component";
+import {KeepTypedDirective} from "./components/edit-type/keep-typed.directive";
 import {MarksDirective, RowFormDirective, SeenDirective, FreshDirective} from "./components/row-grid/seen.directive";
 import {SheetComponent} from "./vis/sheet/sheet.component";
 import {SheetOpsComponent} from "./vis/sheet/sheet-ops.component";
@@ -165,6 +166,7 @@ import {NzDropdownDirective, NzDropdownMenuComponent} from "ng-zorro-antd/dropdo
         RowGridComponent,
         SeenDirective,
         RowFormDirective,
+        KeepTypedDirective,
         MarksDirective,
         FreshDirective,
         SheetComponent,

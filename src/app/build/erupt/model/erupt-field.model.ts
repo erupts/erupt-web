@@ -151,6 +151,9 @@ export interface Edit {
     // a server refusal about this field, shown under it while the value is still the refused one
     $error?: string;
     $errorValue?: any;
+    // NUMBER: what the record holds, and whether the user is still typing (no remark on a half-typed number)
+    $stored?: any;
+    $typing?: boolean;
 
     $viewValue?: any;
     $tempValue?: any;
@@ -212,7 +215,7 @@ interface InputType {
     suffixValue?: string;
 }
 
-interface NumberType {
+export interface NumberType {
     min: number;
     max: number;
     precision: number;

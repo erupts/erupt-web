@@ -1,5 +1,5 @@
 import {openResizableDrawer, resizableDrawerContent} from "@shared/component/resizable-drawer.component";
-import {ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnInit, Output, inject} from '@angular/core';
+import {ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnInit, Output, ViewChild, inject} from '@angular/core';
 import {ClipboardService} from '@shared/service/clipboard.service';
 import {
     ApprovalView,
@@ -12,6 +12,7 @@ import {
 } from "@flow/model/flow-instance.model";
 import {SignaturePadComponent} from "../../../erupt/components/signature-pad/signature-pad.component";
 import {EruptFlowComponent} from "@flow/components/erupt-flow/erupt-flow.component";
+import {EruptFlowFormComponent} from "@flow/components/erupt-flow-form/erupt-flow-form.component";
 import {NzCodeEditorComponent} from "ng-zorro-antd/code-editor";
 import {NzModalService} from "ng-zorro-antd/modal";
 import {FlowUpmsApiService} from "@flow/service/flow-upms-api.service";
@@ -51,6 +52,8 @@ import {UpmsDataService} from "@flow/service/upms-data.service";
 export class FlowApprovalDetailComponent implements OnInit {
 
     private clipboard = inject(ClipboardService);
+
+    @ViewChild(EruptFlowFormComponent) flowForm: EruptFlowFormComponent;
 
     /** The tab of the side rail: records, comments, data changes */
     activeTabIndex: number = 0;
@@ -203,12 +206,14 @@ export class FlowApprovalDetailComponent implements OnInit {
 
     // Approve
     approve() {
+        if (this.flowForm && !this.flowForm.numbersValid()) return;
         this.reason = null;
         this.approveModalVisible = true;
     }
 
     // Handle task
     handle() {
+        if (this.flowForm && !this.flowForm.numbersValid()) return;
         this.reason = null;
         this.handleModalVisible = true;
     }
@@ -426,6 +431,7 @@ export class FlowApprovalDetailComponent implements OnInit {
 
     // Resubmit / Submit
     resubmit() {
+        if (this.flowForm && !this.flowForm.numbersValid()) return;
         this.reason = null;
         this.selfSelectNodes = [];
         this.nodeUsersOptions = {};
@@ -480,6 +486,7 @@ export class FlowApprovalDetailComponent implements OnInit {
     }
 
     modify() {
+        if (this.flowForm && !this.flowForm.numbersValid()) return;
         let data = this.dataHandlerService.eruptValueToObject(this.eruptBuild);
         this.flowInstanceApiService.updateData(this.selectedInstance.id, data).subscribe({
             next: (data) => {

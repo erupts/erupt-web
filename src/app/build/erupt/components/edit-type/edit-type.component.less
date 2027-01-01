@@ -3,6 +3,11 @@
 
         .erupt-field {
             display: contents;
+
+            // ng-zorro's own out-of-range red is too dark to read on a dark background, and marks a stored value too
+            .ant-input-number-out-of-range:not(.ant-input-number-disabled) input {
+                color: inherit;
+            }
         }
 
         // a server refusal about the field (see fieldErrorCss): its control framed in the error colour and the
@@ -11,9 +16,10 @@
             --erupt-error: var(--ant-error-color, #ff4d4f);
 
             // the field's own controls, not those of a form it nests
-            :is(.ant-input-affix-wrapper, .ant-input:not(.ant-input-affix-wrapper .ant-input), .ant-input-number,
+            :is(.ant-input-affix-wrapper, .ant-input:not(.ant-input-affix-wrapper .ant-input),
+                .ant-input-number:not(.ant-input-number-affix-wrapper .ant-input-number), .ant-input-number-affix-wrapper,
                 .ant-picker, .ant-select:not(.ant-select-customize-input) .ant-select-selector,
-                .ant-input-group-addon):not(.erupt-form .erupt-form *) {
+                .ant-input-group-addon):not(.erupt-field-invalid .erupt-field:not(.erupt-field-invalid) *) {
                 border-color: var(--erupt-error) !important;
 
                 &:focus, &:focus-within {
@@ -21,7 +27,11 @@
                 }
             }
 
-            .ant-select-focused:not(.erupt-form .erupt-form *) .ant-select-selector {
+            .ant-input-number-input:not(.erupt-field-invalid .erupt-field:not(.erupt-field-invalid) *) {
+                color: var(--erupt-error) !important;
+            }
+
+            .ant-select-focused:not(.erupt-field-invalid .erupt-field:not(.erupt-field-invalid) *) .ant-select-selector {
                 box-shadow: 0 0 0 2px color-mix(in srgb, var(--erupt-error) 20%, transparent) !important;
             }
 

@@ -95,7 +95,7 @@ export class MultiFormComponent implements OnInit, DoCheck {
         let data = this.dataHandlerService.eruptValueToObject(this.blocks[index].build);
         stripPk(data, this.tabErupt.eruptBuildModel);
         let build = this.createBuild();
-        this.dataHandlerService.objectToEruptValue(data, build);
+        this.dataHandlerService.objectToEruptValue(data, build, null);
         this.blocks.push({build: build, pk: null});
         this.pageIndex = Math.ceil(this.blocks.length / this.pageSize);
     }
