@@ -598,14 +598,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
             } else if (data.event === SseMessageEvent.DONE) {
                 done = true;
                 if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
-                const finalize = async () => {
-                    const tokenHtml = await this.markdown.render(state.accumulatedMarkdown);
-                    const frozen = state.streamingMsg.frozenSegments ?? [];
-                    state.streamingMsg.frozenSegments = undefined;
-                    state.streamingMsg.contentHtml = frozen.join('') + tokenHtml;
-                    state.streamingMsg.content = state.accumulatedMarkdown;
-                };
-                finalize().then(() => {
+                this.renderWhole(state).then(() => {
                     this.ngZone.run(() => {
                         // a new chat's title may still be on its way: the server closes the stream once it is sent
                         if (!awaitTitle) state.eventSource.close();
@@ -640,10 +633,8 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
                         this.streaming = false;
                         this.sendDisabled = false;
                         this.sending = false;
-                        const el = this.bubblesRef?.nativeElement;
-                        if (el) this.markdown.runMermaid(el).then();
-                        if (el) this.markdown.runEcharts(el).then();
                     }
+                    this.renderWhole(state).then();
                 });
             }, 100);
         };
@@ -1090,6 +1081,7 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
         const state = this.pendingSse.get(this.selectChat);
         if (state) {
             state.eventSource.close();
+            if (state.renderTimer !== null) { clearTimeout(state.renderTimer); state.renderTimer = null; }
             if (state.streamingMsg.asked) this.closeConfirm(state, ConfirmAnswer.STOPPED);
             this.pendingSse.delete(this.selectChat);
         }
@@ -1101,19 +1093,19 @@ export class AiChatComponent implements OnInit, OnDestroy, AfterViewChecked {
             // Same marker the backend persists (AiChatMessage.interrupted), so the local
             // view matches what a reload of the chat history will show
             last.interrupted = true;
-            if (last.loading) {
-                last.loading = false;
-                const md = state?.accumulatedMarkdown || '';
-                const frozen = last.frozenSegments ?? [];
-                if (md || frozen.length) {
-                    last.frozenSegments = undefined;
-                    last.content = md;
-                    (md ? this.markdown.render(md) : Promise.resolve('')).then(tokenHtml => {
-                        last.contentHtml = frozen.join('') + tokenHtml;
-                    });
-                }
-            }
+            last.loading = false;
+            if (state) this.renderWhole(state).then();
         }
+    }
+
+    /** Once nothing more comes: all of it, the segments frozen along the way included, whose diagrams were drawn while hidden */
+    private async renderWhole(state: ChatSseState): Promise<void> {
+        const html = await this.markdown.render(state.accumulatedMarkdown);
+        this.ngZone.run(() => {
+            state.streamingMsg.frozenSegments = undefined;
+            state.streamingMsg.contentHtml = html;
+            state.streamingMsg.content = state.accumulatedMarkdown;
+        });
     }
 
 }

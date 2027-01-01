@@ -198,7 +198,7 @@ export class MarkdownService {
         await this.init();
         const nodes = Array.from(nodeList) as HTMLElement[];
         try {
-            this.mermaid.run({nodes});
+            await this.mermaid.run({nodes});
         } catch (e) {
             console.warn('mermaid.run error', e);
         }

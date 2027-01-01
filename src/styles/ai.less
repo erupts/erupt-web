@@ -86,11 +86,6 @@
         .diff-code { flex: 1; overflow-x: auto; }
     }
 
-    /* Fix KaTeX superscript/subscript rendering issue */
-    .katex .vlist {
-        vertical-align: baseline !important;
-    }
-
     /* Hide incomplete mermaid source blocks during streaming to prevent flashing raw source before rendering */
     &.is-streaming .mermaid {
         display: none;
