@@ -1,4 +1,4 @@
-import {afterNextRender, Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
+import {afterNextRender, ChangeDetectorRef, Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, TemplateRef, ViewChild} from '@angular/core';
 import {ActivatedRoute, ActivatedRouteSnapshot, Router} from "@angular/router";
 import {firstValueFrom, forkJoin, Observable, of, Subscription} from "rxjs";
 import {finalize} from "rxjs/operators";
@@ -163,7 +163,7 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
     private running: Subscription;
 
     constructor(private api: InsightApiService, private injector: Injector, private modal: NzModalService, private i18n: I18NService, private reuseTab: ReuseTabService,
-                private message: NzMessageService, private router: Router, private dataService: DataService, route: ActivatedRoute) {
+                private message: NzMessageService, private router: Router, private dataService: DataService, private changes: ChangeDetectorRef, route: ActivatedRoute) {
         this.type = route.snapshot.data["type"];
         this.kind = KINDS[this.type];
         const {own, ...shared} = this.kept();
@@ -301,6 +301,8 @@ export class InsightPage implements InsightCrowds, OnInit, OnDestroy {
         const left: InsightLeft = {asked: this.asked, answer: this.answer, opened: this.opened.id, crowd, drawer: crowd === this.crowd, user};
         history.replaceState({...history.state, left}, "");
         this.crowd = null;
+        // now: a page the tabs keep is no longer checked once it is left, and the drawer would stay open over the next
+        this.changes.detectChanges();
     }
 
     // the source's behaviors and properties; what the setup names and the source does not offer is let go: all of it
