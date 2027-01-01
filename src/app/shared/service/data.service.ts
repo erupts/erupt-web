@@ -928,8 +928,9 @@ export class DataService {
 
     // config: what the tile is set up with, saved or not
     // a tile that fails says so in its own place: one broken widget must not put a dialog over the home page
-    widgetData(code: string, config: any = null) {
-        return this._http.post<R<any>>(RestPath.widget + "/data/" + encodeURIComponent(code), config, null,
+    // given: the id of the tile on the home page, answered as it was saved there
+    widgetData(code: string, config: any = null, given: string = null) {
+        return this._http.post<R<any>>(RestPath.widget + "/data/" + encodeURIComponent(code), config, given && {tile: given},
             {observe: "body", context: new HttpContext().set(QUIET, true)});
     }
 
@@ -944,9 +945,9 @@ export class DataService {
             {observe: "body", context: new HttpContext().set(QUIET, true)});
     }
 
-    // null drops the layout: the user's own goes back to the one everyone starts from, that one to none
-    boardSave(code: string, layout: Layout | null, everyone = false) {
-        return this._http.put(RestPath.widget + "/board/" + encodeURIComponent(code) + (everyone ? "/shared" : ""), layout) as Observable<R<void>>;
+    // for everyone; null drops the layout
+    boardSave(code: string, layout: Layout | null) {
+        return this._http.put(RestPath.widget + "/board/" + encodeURIComponent(code), layout) as Observable<R<void>>;
     }
 
     // ---------- record revisions (erupt-revision module) ----------

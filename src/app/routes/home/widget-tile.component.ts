@@ -79,6 +79,9 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
 
     @Input() preview = false;
 
+    // the id of a tile of the home page that is not the user's to see elsewhere: the pages it is about are not theirs to open
+    @Input() given: string;
+
     // of a number card, null for the widget's own
     @Input() icon: string;
 
@@ -231,7 +234,7 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
 
     // as its menu calls it
     get table(): string {
-        return this.home.of((this.config as DataConfig)?.erupt)?.text ?? this.widget.name;
+        return this.home.of((this.config as DataConfig)?.erupt)?.text ?? this.data?.name ?? this.widget.name;
     }
 
     private period(days: number): string {
@@ -248,7 +251,7 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
         const {code, kind} = this.widget;
         this.job?.unsubscribe();
         if (kind === WidgetKind.SHELL) return this.draw(code);
-        this.job = this.loader.load(code, this.config).subscribe({
+        this.job = this.loader.load(code, this.config, this.given).subscribe({
             next: res => res.success === false ? this.fail(res) : this.show(kind === WidgetKind.FRAME ? this.home.frameUrl(res.data) : res.data),
             error: () => this.fail()
         });
@@ -415,8 +418,13 @@ export class WidgetTileComponent implements OnInit, OnChanges, OnDestroy {
         this.router.navigate([this.page.link], {queryParams: Object.keys(state).length ? {q: JSON.stringify(state)} : {}}).then();
     }
 
+    // it is looked at, not used
+    get rests(): boolean {
+        return this.still || !!this.given;
+    }
+
     open(path: string) {
-        if (path && !this.still) {
+        if (path && !this.rests) {
             path.startsWith("/") ? this.router.navigateByUrl(path).then() : window.open(path);
         }
     }
