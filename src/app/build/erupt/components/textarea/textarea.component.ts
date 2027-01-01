@@ -20,6 +20,13 @@ import {DataHandlerService} from "../../service/data-handler.service";
             padding-bottom: 34px;
         }
 
+        /* meant to be read: greyed by its fill only, and nothing in it to make room for */
+        .erupt-textarea-shell textarea[readonly] {
+            padding-bottom: 4px;
+            background: var(--erupt-fill-tertiary, #f5f5f5);
+            resize: none;
+        }
+
         .erupt-textarea-tray {
             position: absolute;
             right: 8px;
