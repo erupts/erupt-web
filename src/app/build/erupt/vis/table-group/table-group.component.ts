@@ -3,8 +3,9 @@ import {ST_FIT, STCellEdit, STCellEditor, STChange, STColumn, STColumnStore, STC
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {Vis} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
-import {ReferenceTableType, ReferenceTreeType, Statistic, VL} from "../../model/erupt-field.model";
+import {Statistic, VL} from "../../model/erupt-field.model";
 import {UiBuildService} from "../../service/ui-build.service";
+import {groupKey} from "../../util/group-key";
 import {DataService} from "@shared/service/data.service";
 import {I18NService} from "@core";
 
@@ -108,17 +109,11 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
         }
 
         const choiceItems: VL[] = fetchedChoiceItems ?? (edit?.type === EditType.CHOICE ? (edit.choiceType?.items ?? []) : []);
-        const refTable: ReferenceTableType | undefined = edit?.type === EditType.REFERENCE_TABLE ? edit.referenceTableType : undefined;
-        const refTree: ReferenceTreeType | undefined = edit?.type === EditType.REFERENCE_TREE ? edit.referenceTreeType : undefined;
-        const idField = refTable?.id ?? refTree?.id;
-        const labelField = refTable?.label ?? refTree?.label;
         const rows = this.data || [];
 
-        // the grouping key of a row: reference id, or the stored value (a choice row holds the value, not its label)
-        const keyOf = (row: any) => {
-            const val = row[groupField];
-            return idField ? (val?.[idField] ?? null) : (val ?? null);
-        };
+        // the grouping key of a row: the name of a reference, or the stored value (a choice row holds the value, not its label)
+        const rowKey = groupKey(this.eruptBuildModel.eruptModel, groupField);
+        const keyOf = (row: any) => row[rowKey] ?? null;
         const choiceLabel = new Map<string, string>(choiceItems.map(vl => [String(vl.value), vl.label]));
         // a switch reads as its own words, not true / false
         if (edit?.type === EditType.BOOLEAN) {
@@ -140,7 +135,7 @@ export class TableGroupComponent implements OnChanges, OnDestroy {
         for (const row of rows) {
             const key = keyOf(row);
             const label = key == null ? this.i18n.fanyi('group.unset')
-                : idField ? (row[groupField]?.[labelField] ?? String(key)) : (choiceLabel.get(String(key)) ?? String(key));
+                : choiceLabel.get(String(key)) ?? String(key);
             register(key, label);
         }
 

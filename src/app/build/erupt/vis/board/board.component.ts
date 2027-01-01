@@ -3,9 +3,10 @@ import {CdkDragDrop, moveItemInArray, transferArrayItem} from "@angular/cdk/drag
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, Vis} from "../../model/erupt.model";
 import {EditType} from "../../model/erupt.enum";
-import {ReferenceTableType, ReferenceTreeType, VL} from "../../model/erupt-field.model";
+import {VL} from "../../model/erupt-field.model";
 import {DataService} from "@shared/service/data.service";
 import {UiBuildService} from "../../service/ui-build.service";
+import {groupKey} from "../../util/group-key";
 import {STColumn} from "@shared/component/st";
 import {I18NService} from "@core";
 
@@ -30,6 +31,8 @@ export interface BoardColumn extends GroupDef {
 export interface BoardLane extends GroupDef {
     columns: BoardColumn[];
     count: number;
+    // the drop lists a card of this lane can be moved to
+    targets: string[];
 }
 
 /**
@@ -38,7 +41,7 @@ export interface BoardLane extends GroupDef {
  */
 interface Grouping {
     defs: GroupDef[];
-    // what a row exposes for this field: id for references, label for choices, raw otherwise
+    // what a row exposes for this field: the name for references, the stored value otherwise
     rowValue: (row: any) => any;
     // whether rows with a value outside the declared groups get an extra "unset" group
     catchUnset: boolean;
@@ -119,8 +122,13 @@ export class BoardComponent implements OnInit, OnChanges {
                     sum: sumField ? items.reduce((acc, r) => acc + (Number(r[sumField]) || 0), 0) : 0
                 };
             });
-            return {...laneDef, columns, count: laneRows[li].length};
+            return {...laneDef, columns, count: laneRows[li].length, targets: this.named(swimlaneField) ? columns.map(it => it.id) : this.columnIds};
         });
+    }
+
+    // grouped by the name of a reference, which is not enough to write another one back
+    named(field: string): boolean {
+        return !!field && groupKey(this.eruptBuildModel.eruptModel, field) !== field;
     }
 
     private needsChoiceFetch(field: string): boolean {
@@ -130,7 +138,7 @@ export class BoardComponent implements OnInit, OnChanges {
 
     /**
      * Resolve how a field groups rows: declared choice items keep their order and color,
-     * references are keyed by id and labelled by their label field, anything else by value.
+     * references go by the name shown of them, anything else by value.
      */
     private grouping(field: string): Grouping {
         const edit = this.eruptBuildModel.eruptModel.eruptFieldModelMap?.get(field as unknown as String)?.eruptFieldJson?.edit;
@@ -151,32 +159,22 @@ export class BoardComponent implements OnInit, OnChanges {
                 catchUnset: true
             };
         }
-        const refTable: ReferenceTableType | undefined = edit?.type === EditType.REFERENCE_TABLE ? edit.referenceTableType : undefined;
-        const refTree: ReferenceTreeType | undefined = edit?.type === EditType.REFERENCE_TREE ? edit.referenceTreeType : undefined;
-        if (refTable || refTree) {
-            const idField = (refTable?.id ?? refTree!.id)!;
-            const labelField = (refTable?.label ?? refTree!.label)!;
-            return {
-                defs: this.distinct(row => row[field]?.[idField] ?? null, row => row[field]?.[labelField]),
-                rowValue: row => row[field]?.[idField] ?? null,
-                catchUnset: false
-            };
-        }
+        const key = groupKey(this.eruptBuildModel.eruptModel, field);
         return {
-            defs: this.distinct(row => row[field] ?? null, row => row[field]),
-            rowValue: row => row[field] ?? null,
+            defs: this.distinct(row => row[key] ?? null),
+            rowValue: row => row[key] ?? null,
             catchUnset: false
         };
     }
 
     // groups in first-seen order of the data; a null value becomes the "unset" group
-    private distinct(keyOf: (row: any) => any, labelOf: (row: any) => any): GroupDef[] {
+    private distinct(keyOf: (row: any) => any): GroupDef[] {
         const seen = new Map<string, GroupDef>();
         for (const row of (this.data || [])) {
             const key = keyOf(row);
             const k = key == null ? '__null__' : String(key);
             if (!seen.has(k)) {
-                seen.set(k, {key, label: key == null ? this.i18n.fanyi('board.unset') : String(labelOf(row) ?? key)});
+                seen.set(k, {key, label: key == null ? this.i18n.fanyi('board.unset') : String(key)});
             }
         }
         return [...seen.values()];

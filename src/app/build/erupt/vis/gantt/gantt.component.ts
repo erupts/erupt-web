@@ -21,6 +21,7 @@ import {
     zhHantLocale
 } from "@worktile/gantt";
 import {SharedModule} from "@shared/shared.module";
+import {groupKey} from "../../util/group-key";
 import {EruptBuildModel} from "../../model/erupt-build.model";
 import {FieldVisibility, Vis} from "../../model/erupt.model";
 import {format} from 'date-fns';
@@ -388,7 +389,7 @@ export class GanttComponent implements OnChanges, OnInit {
         }
         const ganttView = this.vis.ganttView;
         if (ganttView.groupField) {
-            ganttView.groupField = ganttView.groupField.replace(/\./g, '_');
+            ganttView.groupField = groupKey(this.eruptBuildModel.eruptModel, ganttView.groupField);
             for (let d of this.data) {
                 let group = this.groups.find(g => g.id == d[ganttView.groupField]);
                 if (!group) {
