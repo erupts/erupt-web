@@ -80,9 +80,36 @@
                                         <div [innerHTML]="getMessageHtml(item) | safeHtml"></div>
                                     </div>
                                 }
-                                @if (item.senderType === 'MODEL' && $index === messages.length - 1 && streaming) {
+                                @if (item.senderType === 'MODEL' && $index === messages.length - 1 && streaming && !item.asked) {
                                     <span class="streaming-cursor"></span>
                                 }
+                            }
+                            @if (item.asked; as asked) {
+                                <div class="asked" role="group" [attr.aria-label]="asked.title">
+                                    <div class="asked-title">{{ asked.title }}</div>
+                                    @if (asked.target) {
+                                        <div class="asked-line">{{ asked.target }}</div>
+                                    }
+                                    @if (asked.emptied) {
+                                        <div class="asked-line asked-emptied">{{ 'ai.confirm.emptied' | translate }}{{ asked.emptied }}</div>
+                                    }
+                                    @if (asked.note) {
+                                        <div class="asked-line">{{ asked.note }}</div>
+                                    }
+                                    @for (arg of asked.args; track $index) {
+                                        @if (asked.command && $first) {
+                                            <pre class="asked-command">{{ arg.value }}</pre>
+                                        } @else {
+                                            <div class="asked-line asked-arg">{{ arg.title }}: {{ arg.value }}</div>
+                                        }
+                                    }
+                                    <div class="asked-buttons">
+                                        <button nz-button nzType="primary" [nzDanger]="asked.danger" [disabled]="asked.locked"
+                                                (click)="answerChange(item, true)">{{ asked.agree }}</button>
+                                        <button nz-button [disabled]="asked.locked"
+                                                (click)="answerChange(item, false)">{{ 'global.cancel' | translate }}</button>
+                                    </div>
+                                </div>
                             }
                             @if (!item.loading && !item.interrupted && !item.content && !item.contentHtml && !item.frozenSegments?.length && item.senderType === 'MODEL') {
                                 <div class="placeholder">{{ 'ai.chat.thinking' | translate }}</div>

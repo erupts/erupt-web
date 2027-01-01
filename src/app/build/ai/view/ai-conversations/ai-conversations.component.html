@@ -44,6 +44,9 @@
                 @for (chat of group.items; track chat.id) {
                     <div class="conv-item" [class.active]="activeId === chat.id" (click)="activate.emit(chat)">
                         <span class="conv-item-title" [title]="chat.title">{{ chat.title }}</span>
+                        @if (chat.asking && activeId !== chat.id) {
+                            <span class="conv-item-asking" role="img" [title]="'ai.confirm.asking' | translate" [attr.aria-label]="'ai.confirm.asking' | translate"></span>
+                        }
                         <button nz-button nzType="text" class="conv-icon-btn conv-item-more"
                                 nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click" nzPlacement="bottomRight"
                                 (click)="$event.stopPropagation()"

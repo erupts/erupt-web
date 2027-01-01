@@ -35,6 +35,10 @@ export class ChatApiService {
         return this._http.get<R<void>>(RestPath.erupt + '/ai/chat/stop', {chatId});
     }
 
+    confirmChange(chatId: number, id: string, agree: boolean): Observable<R<void>> {
+        return this._http.post<R<void>>(RestPath.erupt + '/ai/chat/confirm', null, {chatId, id, agree});
+    }
+
     deleteChat(chatId: number): Observable<R<void>> {
         return this._http.get<R<void>>(RestPath.erupt + '/ai/chat/delete-chat', {chatId});
     }
