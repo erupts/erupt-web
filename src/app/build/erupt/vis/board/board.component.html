@@ -29,7 +29,8 @@
                          cdkDropList
                          [id]="col.id"
                          [cdkDropListData]="col.items"
-                         [cdkDropListConnectedTo]="columnIds"
+                         [cdkDropListConnectedTo]="lane.targets"
+                         [cdkDropListDisabled]="named(vis.boardView.groupField)"
                          (cdkDropListDropped)="drop($event, lane, col)">
 
                         @for (item of col.items; track item) {
