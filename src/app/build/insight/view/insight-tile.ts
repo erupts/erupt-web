@@ -14,7 +14,7 @@ import {fill} from "./insight-rules";
     standalone: false,
     template: `
       <header>
-        <a [routerLink]="['/insight', saved.type.toLowerCase()]" [queryParams]="{saved: saved.id}" [title]="title || saved.name">{{ title || saved.name }}</a>
+        <a [routerLink]="given ? null : ['/insight', saved.type.toLowerCase()]" [queryParams]="{saved: saved.id}" [title]="title || saved.name">{{ title || saved.name }}</a>
         <span>{{ saved.days ? fill('insight.user_days' | translate, {n: saved.days}) : days(saved.from, saved.to) }}</span>
       </header>
       @if (empty) {
@@ -36,6 +36,9 @@ export class InsightTile {
 
     // given to the tile in place of the name of the analysis
     @Input() title: string;
+
+    // on the home page for everyone, whose own page is not the user's to open
+    @Input() given: string;
 
     tile: InsightTiled;
 

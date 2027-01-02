@@ -52,7 +52,7 @@ export class WidgetSettingsComponent implements OnInit {
     }
 
     ngOnInit() {
-        this.denied = this.widget.kind === WidgetKind.DATA && !!(this.tile.config as DataConfig)?.filters?.some((it: DataFilter) => it.denied);
+        this.denied = this.tile.given || this.widget.kind === WidgetKind.DATA && !!(this.tile.config as DataConfig)?.filters?.some((it: DataFilter) => it.denied);
         const alter = this.alter;
         this.inputs = {widget: this.widget, config: this.tile.config, changed: (config: unknown) => alter({config})};
         this.loading = (this.widget.kind === WidgetKind.DATA || !!this.widget.form) && !this.denied;

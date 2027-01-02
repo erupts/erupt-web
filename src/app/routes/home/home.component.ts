@@ -7,7 +7,7 @@ import {Gridster, GridsterConfig, GridsterItem, GridsterItemConfig} from "angula
 import {NzModalService} from "ng-zorro-antd/modal";
 import {finalize, Subscription, switchMap} from "rxjs";
 import {DataService} from "@shared/service/data.service";
-import {Board, fits, HOME_BOARD, hueAt, Layout, makeWay, painted, Placed, ShellWidget, sizeOf, tall, tileId, USUAL_REFRESH, wide, Widget} from "@shared/model/widget.model";
+import {Board, fits, HOME_BOARD, hueAt, Layout, makeWay, painted, Placed, ShellWidget, sizeOf, tall, tileId, USUAL_REFRESH, wide, Widget, WidgetResize} from "@shared/model/widget.model";
 import {HomeShell} from "./home-shell.service";
 import {WidgetLoader} from "./widget-loader.service";
 import {Pick} from "./widget-gallery.component";
@@ -45,7 +45,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     // the board this page shows: the home page, or the workbench the route names
     code = HOME_BOARD;
 
-    // its name, the user's layout of it and the one everyone starts from
+    // its name, and the layout everyone is given
     board = {keeper: false} as Board;
 
     // a workbench that is gone, switched off, or not the user's to open
@@ -59,13 +59,12 @@ export class HomeComponent implements OnInit, OnDestroy {
     // the widgets of the board; null while it shows the welcome page
     tiles: Tile[] | null = null;
 
-    // every widget this user may place
+    // every widget of the page or for this user to place
     widgets: Widget[] = [];
 
-    edit = false;
+    offered: Widget[] = [];
 
-    // what is arranged is the layout everyone is given, not the user's own home page
-    everyone = false;
+    edit = false;
 
     // seconds between reloads of the page, 0 for none, and when it was last asked for
     refresh = USUAL_REFRESH;
@@ -182,13 +181,11 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.home ? this.classic() : this.missing = true;
     }
 
-    // The user's own layout of the home page, or the one everyone is given. Without either the home page is the welcome
-    // page and a workbench is empty. Opened by whoever looks after it, an empty workbench is ready to be
+    // Without a layout the home page is the welcome page and a workbench is empty. Opened by whoever looks after it, an empty workbench is ready to be
     // arranged, and so is any they open from the list
     private start(board = this.board, arrange = false) {
         setReuseTabTitle(this.reuseTab, this.route, board.name);
-        const layout = board.mine || board.shared;
-        this.everyone = !this.home;
+        const layout = board.shared;
         arrange &&= board.keeper && (!layout || this.route.snapshot.queryParamMap.has(ARRANGE));
         layout || !this.home ? this.show(layout || {tiles: [], refresh: USUAL_REFRESH}, arrange) : this.classic();
     }
@@ -196,11 +193,6 @@ export class HomeComponent implements OnInit, OnDestroy {
     // holds the workbench list: told why a workbench does not open, where others are not
     get keeps(): boolean {
         return !!this.shell.of(BOARDS);
-    }
-
-    // who may arrange the page: everyone their own home page, a workbench its keeper
-    get arranges(): boolean {
-        return this.home || this.board.keeper;
     }
 
     private classic() {
@@ -214,6 +206,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.dataService.widgets().subscribe(res => {
             // a text is translated where its key lives: the module's sheet on the server, or the one here
             this.widgets = res.data.map(it => ({...it, name: this.i18n.fanyi(it.name), desc: this.i18n.fanyi(it.desc)}));
+            this.offered = this.widgets.filter(it => !it.given);
             // a widget the user may no longer see drops out of their page. In reading order: a phone stacks them as they come
             const placed = (layout?.tiles ?? this.arrange()).slice().sort((a, b) => a.y - b.y || a.x - b.x);
             this.tiles = [];
@@ -273,7 +266,8 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     private tile(placed: Placed): Tile {
-        const widget = this.widget(placed.code), {cols, rows, minCols, minRows, ...size} = sizeOf(widget, placed.config);
+        // what decides the size of a tile may be kept from who is given it: it is as large as it was made
+        const widget = this.widget(placed.code), {cols, rows, minCols, minRows, ...size} = placed.given ? {...placed, minCols: placed.cols, minRows: placed.rows, resize: WidgetResize.NONE} : sizeOf(widget, placed.config);
         const w = wide(size as Widget["size"]), h = tall(size as Widget["size"]);
         return {
             // newly added: the widget's own size, where the grid finds room
@@ -373,16 +367,7 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     customize() {
         this.unsay();
-        this.everyone = !this.home;
         this.tiles ? this.editing(true) : this.show(null, true);
-    }
-
-    // the keeper of the home page arranges their own, or the one everyone is given
-    turn(everyone: boolean) {
-        if (everyone === this.everyone) return;
-        if (this.dirty()) return this.say("home.board.unsaved", this.said?.undo);
-        this.everyone = everyone;
-        this.show(everyone ? this.board.shared : this.board.mine ?? this.board.shared, true);
     }
 
     // its settings are why a tile shows nothing: the page is arranged from there on
@@ -563,32 +548,32 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
 
     save() {
-        const layout = this.layout(), {everyone, home} = this;
-        // a home page with nothing on it for everyone is none: back to the welcome page
-        this.store(everyone && home && !layout.tiles.length ? null : layout, everyone, everyone ? home ? "home.board.saved_default" : "home.board.saved_board" : "home.board.saved_mine");
+        const layout = this.layout(), {home} = this;
+        // a home page with nothing on it is none: back to the welcome page
+        this.store(home && !layout.tiles.length ? null : layout, home ? "home.board.saved_home" : "home.board.saved_board");
     }
 
-    // there is a layout to go back to: the one everyone is given, or of a workbench the one its module brings
+    // there is something to go back to: the welcome page, or the layout a module brings
     get resets(): boolean {
-        return this.home ? !!this.board.mine : this.board.keeper && this.board.kept && this.board.brought;
+        return this.board.keeper && this.board.kept && (this.home || this.board.brought);
     }
 
     reset() {
-        this.store(null, !this.home, this.home ? "home.board.reset_mine" : "home.board.reset_brought");
+        this.store(null, this.home ? "home.board.reset_home" : "home.board.reset_brought");
     }
 
     // null drops the layout. What was there before can be put back the same way
-    private store(layout: Layout | null, everyone: boolean, said?: string) {
-        const {code, board} = this, was = !everyone ? board.mine : board.kept ? board.shared : null;
+    private store(layout: Layout | null, said?: string) {
+        const {code, board} = this, was = board.kept ? board.shared : null;
         this.saving = true;
-        this.dataService.boardSave(code, layout, everyone).pipe(switchMap(() => this.dataService.board(code)), finalize(() => this.saving = false)).subscribe(res => {
+        this.dataService.boardSave(code, layout).pipe(switchMap(() => this.dataService.board(code)), finalize(() => this.saving = false)).subscribe(res => {
             // another workbench was opened meanwhile
             if (code !== this.code) return;
             this.board = res.data;
             this.tiles && this.editing(false);
             this.start();
             if (!said) return;
-            this.say(said, () => this.store(was, everyone));
+            this.say(said, () => this.store(was));
             layout && !this.home && this.next();
         });
     }

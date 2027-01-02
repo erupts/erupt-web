@@ -23,7 +23,7 @@
     }
   </widget-number>
 } @else if (form === look.MODULE && data && part) {
-  <div class="module" [class.still]="still"><ng-container *ngComponentOutlet="part; inputs: hue ? {data: data, title: title, icon: sign, hue: hue} : {data: data, title: title}"/></div>
+  <div class="module" [class.still]="still"><ng-container *ngComponentOutlet="part; inputs: hue ? {data: data, title: title, given: given, icon: sign, hue: hue} : {data: data, title: title, given: given}"/></div>
   @if (stale) {
     <ng-container [ngTemplateOutlet]="old"/>
   }
@@ -82,7 +82,7 @@
           }
           @case (look.LINKS) {
             @let shown = links;
-            <div class="links">
+            <div class="links" [class.still]="given">
               @for (row of shown.rows; track row.path) {
                 <a [title]="row.title" (click)="open(row.path)">
                   <i [class]="row.icon || 'fa fa-file-o'" [style.background]="row.color"></i><span>{{ row.title }}</span>
@@ -99,7 +99,7 @@
             @let more = described;
             <div class="list" [class.told]="data.rows">
               @for (row of rows; track $index) {
-                <div class="row" [class.link]="row.path && !still" (click)="open(row.path)">
+                <div class="row" [class.link]="row.path && !rests" (click)="open(row.path)">
                   @if (row.icon) {
                     <i [class]="row.icon" [style.color]="row.color"></i>
                   }

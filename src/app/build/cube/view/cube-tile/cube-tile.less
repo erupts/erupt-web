@@ -34,8 +34,13 @@ header {
         text-overflow: ellipsis;
         color: @text;
 
-        &:hover, &:focus-visible {
+        &[href]:hover, &[href]:focus-visible {
             color: var(--ant-primary-color);
+        }
+
+        // it leads nowhere
+        &:not([href]) {
+            cursor: default;
         }
     }
 
@@ -183,5 +188,12 @@ header {
 @container (max-width: 215px) {
     :host(.single) ::ng-deep .kpi-value {
         font-size: 26px !important;
+    }
+}
+
+// on the home page for everyone, but the dashboard is not theirs to open
+:host(.given) {
+    .drawn, .none, widget-number {
+        cursor: default;
     }
 }

@@ -23,6 +23,9 @@ export class TileApi extends CubeApiService {
 
     tile: CubeTiled;
 
+    // the id of the tile on the home page, for who may not open the dashboard
+    given: string;
+
     // when the data shown is from
     at: Date;
 
@@ -42,7 +45,7 @@ export class TileApi extends CubeApiService {
     // one that fails never reaches the chart, which keeps what it has drawn
     override query(query: CubeQuery): Observable<R<Record<string, any>[]>> {
         const failed = (message: string) => this.failed = message || "home.widget.failed";
-        return this.loader.load("cube.chart", {chart: `${this.tile.dashboard.code}/${this.tile.report.id}`, query}).pipe(
+        return this.loader.load("cube.chart", {chart: `${this.tile.dashboard.code}/${this.tile.report.id}`, query}, this.given).pipe(
             tap(res => res.success === false ? failed(res.message) : (this.failed = null, this.at = new Date())),
             filter(res => res.success !== false),
             catchError(() => {
@@ -61,7 +64,7 @@ export class TileApi extends CubeApiService {
     standalone: false,
     template: `
       @if (single) {
-        <widget-number [routerLink]="link" [name]="title || tile.name" [icon]="icon" [hue]="hue" [move]="moved" [warn]="!!api.failed"
+        <widget-number [routerLink]="api.given ? null : link" [name]="title || tile.name" [icon]="icon" [hue]="hue" [move]="moved" [warn]="!!api.failed"
                        [note]="unasked ? ('cube.tile.required' | translate) : api.failed ? (api.at ? ('home.widget.from' | translate).replace('{time}', (api.at | date:'HH:mm')) : (api.failed | translate)) : tile.dashboard.name">
           @for (it of unasked ? [] : [drawn]; track it) {
             <ng-container [ngTemplateOutlet]="drawing"/>
@@ -69,7 +72,7 @@ export class TileApi extends CubeApiService {
         </widget-number>
       } @else {
       <header>
-        <a [routerLink]="link" [title]="title || tile.name">{{ title || tile.name }}</a>
+        <a [routerLink]="api.given ? null : link" [title]="title || tile.name">{{ title || tile.name }}</a>
         @if (api.failed && api.at) {
           <span class="old">{{ ('home.widget.from' | translate).replace('{time}', (api.at | date:'HH:mm')) }}</span>
         } @else if (!tile.figure) {
@@ -77,7 +80,7 @@ export class TileApi extends CubeApiService {
         }
       </header>
       @if (unasked) {
-        <div class="none" [routerLink]="link" tabindex="-1">{{ 'cube.tile.required' | translate }}</div>
+        <div class="none" [routerLink]="api.given ? null : link" tabindex="-1">{{ 'cube.tile.required' | translate }}</div>
       } @else {
         @if (api.failed && !api.at) {
           <div class="none">
@@ -87,7 +90,7 @@ export class TileApi extends CubeApiService {
         }
         <!-- another chart starts over, the same one asks again -->
         @for (it of [drawn]; track it) {
-          <div class="drawn" [hidden]="api.failed && !api.at" [routerLink]="link" tabindex="-1"><ng-container [ngTemplateOutlet]="drawing"/></div>
+          <div class="drawn" [hidden]="api.failed && !api.at" [routerLink]="api.given ? null : link" tabindex="-1"><ng-container [ngTemplateOutlet]="drawing"/></div>
         }
       }
       }
@@ -95,7 +98,7 @@ export class TileApi extends CubeApiService {
         <cube-puzzle-report [report]="report" [dsl]="dsl" [dashboard]="tile.dashboard" [filters]="tile.filters" [cubeMeta]="tile.meta" [enableDrill]="false"/>
       </ng-template>`,
     styleUrl: "./cube-tile.less",
-    host: {"[class.single]": "single", "[class.group]": "tile.report.type === group"},
+    host: {"[class.single]": "single", "[class.given]": "!!api.given", "[class.group]": "tile.report.type === group"},
     providers: [TileApi, {provide: CubeApiService, useExisting: TileApi}]
 })
 export class CubeTile {
@@ -109,6 +112,10 @@ export class CubeTile {
     @Input() icon: string;
 
     @Input() hue: WidgetHue;
+
+    @Input() set given(given: string) {
+        this.api.given = given;
+    }
 
     @ViewChild(CubePuzzleReport) chart: CubePuzzleReport;
 

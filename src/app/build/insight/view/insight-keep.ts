@@ -13,11 +13,8 @@ import {fill} from "./insight-rules";
 // what a layout knows the tile of an analysis by, its id after it (InsightWidget.CODE)
 const CODE = "insight.";
 
-// what the user sees on a board; null while the home page is the welcome page, which a single tile would replace
-const layoutOf = (board: Board): Layout | null => board.mine ?? board.shared ?? (everyones(board) ? {tiles: [], refresh: USUAL_REFRESH} : null);
-
-// a workbench is the same for everyone, and its keeper's to change
-const everyones = (board: Board): boolean => board.code !== HOME_BOARD;
+// what is on a board; null while the home page is the welcome page, which a single tile would replace
+const layoutOf = (board: Board): Layout | null => board.shared ?? (board.code === HOME_BOARD ? null : {tiles: [], refresh: USUAL_REFRESH});
 
 const holds = (board: Board, code: string): boolean => !!layoutOf(board)?.tiles.some(it => it.code === code);
 
@@ -62,11 +59,11 @@ export class InsightKeep {
     // the boards as they are now
     @Output() placed = new EventEmitter<Board[]>();
 
+    home = HOME_BOARD;
+
     fill = fill;
 
     days = days;
-
-    everyones = everyones;
 
     open = false;
 
@@ -93,7 +90,7 @@ export class InsightKeep {
         this.name = this.saved?.name ?? "";
         this.last = !this.like || !!this.like.days;
         this.boards = null;
-        this.dataService.boards().subscribe(({data}) => this.boards = data.filter(it => layoutOf(it) && (it.keeper || !everyones(it)))
+        this.dataService.boards().subscribe(({data}) => this.boards = data.filter(it => it.keeper && layoutOf(it))
             .map(board => ({board, name: boardName(board, this.i18n), on: !!this.saved && holds(board, CODE + this.saved.id)})));
     }
 
@@ -126,7 +123,7 @@ export class InsightKeep {
 
     private move(board: Board, code: string, on: boolean): Observable<unknown> {
         const {tiles, refresh} = layoutOf(board);
-        return this.dataService.boardSave(board.code, {tiles: [...tiles.filter(it => it.code !== code), ...on ? [{id: tileId(), code}] : []], refresh}, everyones(board));
+        return this.dataService.boardSave(board.code, {tiles: [...tiles.filter(it => it.code !== code), ...on ? [{id: tileId(), code}] : []], refresh});
     }
 
 }

@@ -77,6 +77,8 @@ export interface Widget {
     form: EruptBuildModel | null;
     // without settings every tile of it would be the same: it is placed once
     once: boolean;
+    // not the user's to place: it is here for the tiles of it on the home page
+    given: boolean;
 }
 
 // one tile of a saved layout; without a place the grid finds it one
@@ -90,6 +92,8 @@ export interface Placed {
     icon?: string;
     hue?: WidgetHue;
     config?: any;
+    // on the home page for everyone, but not the user's to see elsewhere: asked for by its id, and it leads nowhere
+    given?: boolean;
     x?: number;
     y?: number;
     cols?: number;
@@ -165,6 +169,8 @@ export interface DataFilter {
 }
 
 export interface DataAnswer {
+    // what the table is called, for who has no menu of it
+    name: string;
     // the column added up
     total: string | null;
     // the conditions that read as words, and how many days the date condition reaches back
@@ -194,10 +200,9 @@ export interface Board {
     code: string;
     // null for the home page
     name: string;
-    // the layout the user made of the home page, and the one everyone is given; null while there is none
-    mine: Layout | null;
+    // the layout everyone is given, null while there is none
     shared: Layout | null;
-    // may edit the workbenches: sets the layout everyone is given
+    // may set that layout: of the home page the super administrator, of a workbench who may edit the workbenches
     keeper: boolean;
     // the shared layout was saved, and a module brings one to go back to
     kept: boolean;

@@ -25,10 +25,11 @@ export class WidgetLoader {
         this.jobs.pipe(mergeMap(it => it, LANES)).subscribe();
     }
 
-    load(code: string, config: any): Observable<R<any>> {
+    // given: the id of a tile of the home page that is not the user's to see elsewhere
+    load(code: string, config: any, given: string = null): Observable<R<any>> {
         return new Observable(tile => {
             const gone = new Subject<void>();
-            this.jobs.next(defer(() => tile.closed ? EMPTY : this.dataService.widgetData(code, config).pipe(
+            this.jobs.next(defer(() => tile.closed ? EMPTY : this.dataService.widgetData(code, config, given).pipe(
                 tap({error: err => this.stopped ||= err?.status === 401}), tap(tile), takeUntil(gone), catchError(() => EMPTY))));
             return () => gone.next();
         });

@@ -44,8 +44,13 @@ header {
         text-overflow: ellipsis;
         color: @text;
 
-        &:hover, &:focus-visible {
+        &[href]:hover, &[href]:focus-visible {
             color: var(--insight-ink);
+        }
+
+        // it leads nowhere
+        &:not([href]) {
+            cursor: default;
         }
     }
 

@@ -15,7 +15,7 @@
     } @else if (boards.length) {
       <div class="title">{{ 'insight.saved_boards' | translate }}</div>
       @for (it of boards; track it.board.code) {
-        <label nz-checkbox [name]="it.board.code" [(ngModel)]="it.on">{{ it.name }}@if (everyones(it.board)) {<small>{{ 'insight.saved_everyone' | translate }}</small>}</label>
+        <label nz-checkbox [name]="it.board.code" [(ngModel)]="it.on">{{ it.name }}<small>{{ (it.board.code === home ? 'home.board.home_note' : 'insight.saved_everyone') | translate }}</small></label>
       }
     }
     <div class="end">
