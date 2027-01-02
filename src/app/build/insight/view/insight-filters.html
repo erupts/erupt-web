@@ -1,7 +1,7 @@
 @for (filter of filters; track filter; let i = $index) {
   <div class="insight-filter" [class.inline]="inline">
     <div class="insight-step">
-      <insight-property [code]="filter.field" [items]="items" [source]="catalog" [events]="events" (picked)="filter.field = $event.code; refilter(filter)"></insight-property>
+      <insight-property [code]="filter.field" [ofUser]="filter.ofUser" [items]="items" [attributes]="attributes" [source]="catalog" [events]="events" (picked)="filter.field = $event.code; filter.ofUser = $event.ofUser; refilter(filter)"></insight-property>
       <button nz-button nzType="text" nzSize="small" (click)="filters.splice(i, 1)" [title]="'global.delete' | translate"
               [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
     </div>
@@ -22,7 +22,7 @@
           @if (typeOf(filter) === property.NUMBER) {
             <nz-input-number [(ngModel)]="filter.value" [nzPlaceHolder]="'insight.value' | translate"></nz-input-number>
           } @else if (listed(filter)) {
-            <insight-values [filter]="filter" [source]="source"></insight-values>
+            <insight-values [filter]="filter" [source]="source" [ofUser]="!!filter.ofUser"></insight-values>
           } @else {
             <input nz-input [(ngModel)]="filter.value" [placeholder]="'insight.value' | translate"
                    [attr.aria-label]="'insight.value' | translate">

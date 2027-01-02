@@ -39,6 +39,11 @@ export interface InsightItem {
     without?: string[];
 }
 
+// ofUser: the property is one of the user table
+export interface InsightFilter extends CubeFilter {
+    ofUser?: boolean;
+}
+
 // what an event source offers to analyse; attributes: what its user table says of people, null without one
 export interface InsightCatalog {
     id: number;
@@ -168,7 +173,7 @@ export interface InsightSaved {
     days: number | null;
     from: string;
     to: string;
-    setup: { own: InsightSetup, filters: CubeFilter[], cohort: number };
+    setup: { own: InsightSetup, filters: InsightFilter[], cohort: number };
     // whether the user may change it
     mine: boolean;
 }
@@ -184,7 +189,7 @@ export interface InsightTiled {
 // event: the behavior's code; filters: conditions on this step's own events
 export interface InsightStep {
     event: string;
-    filters: CubeFilter[];
+    filters: InsightFilter[];
     // a journey's stage: the other behaviors it may be
     or?: InsightStep[];
 }
@@ -216,7 +221,7 @@ export interface InsightQuery {
     days: number;
     steps: InsightStep[];
     // conditions on every event, each on a property (field: its code)
-    filters: CubeFilter[];
+    filters: InsightFilter[];
     // the cohort whose people alone are analysed
     cohort?: number;
     // properties: that holds how much, and to split by

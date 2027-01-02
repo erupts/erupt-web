@@ -146,8 +146,8 @@
                       [attr.aria-label]="'global.delete' | translate"><i nz-icon nzType="close"></i></button>
             }
           </div>
-          @if (properties.length && step.event != null) {
-            <insight-filters [class.insight-own]="kind.most" [filters]="step.filters" [properties]="properties" [source]="source.id" [catalog]="source" [events]="[step.event]" [own]="true"></insight-filters>
+          @if ((properties.length || asksWho.length) && step.event != null) {
+            <insight-filters [class.insight-own]="kind.most" [filters]="step.filters" [properties]="properties" [attributes]="asksWho" [source]="source.id" [catalog]="source" [events]="[step.event]" [own]="true"></insight-filters>
           }
         }
         @if (setup.steps.length < kind.most) {
@@ -193,9 +193,9 @@
         <div class="insight-count"><nz-input-number [(ngModel)]="setup.days" [nzMin]="1" [nzMax]="maxDays" [nzPrecision]="0"></nz-input-number>{{ 'insight.unit.DAYS' | translate }}</div>
       }
 
-      @if (properties.length) {
+      @if (properties.length || asksWho.length) {
         <label class="insight-label">{{ 'insight.filters' | translate }}</label>
-        <insight-filters [filters]="shared.filters" [properties]="properties" [source]="source.id" [catalog]="source" [events]="asksOf"></insight-filters>
+        <insight-filters [filters]="shared.filters" [properties]="properties" [attributes]="asksWho" [source]="source.id" [catalog]="source" [events]="asksOf"></insight-filters>
       }
 
       @if (source?.cohorts.length) {

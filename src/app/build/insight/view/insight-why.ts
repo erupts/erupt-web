@@ -1,7 +1,6 @@
 import {Component, EventEmitter, Input, OnInit, Output} from "@angular/core";
 import {differenceInCalendarDays, format, parseISO, subDays} from "date-fns";
-import {CubeFilter} from "../../cube/model/cube-query.model";
-import {InsightReason, ReasonKind, ReasonOf} from "../model/insight.model";
+import {InsightFilter, InsightReason, ReasonKind, ReasonOf} from "../model/insight.model";
 import {InsightApiService} from "../service/insight-api.service";
 import {I18NService} from "@core";
 import {InsightAnswer} from "./insight-answer";
@@ -119,8 +118,8 @@ export class InsightWhy extends InsightAnswer<unknown> implements OnInit {
 
     private condition(of: ReasonOf, step: number, filter: number): string {
         if (of === ReasonOf.COHORT) return `${this.say("cohort_only")} ${this.source.cohorts.find(it => it.kept.id === this.asked.cohort)?.kept.name}`;
-        const it: CubeFilter = (of === ReasonOf.STEP ? this.asked.steps[step] : this.asked).filters[filter];
-        return told(this.source.properties, it, key => this.i18n.fanyi(key));
+        const it: InsightFilter = (of === ReasonOf.STEP ? this.asked.steps[step] : this.asked).filters[filter];
+        return told(this.source, it, key => this.i18n.fanyi(key));
     }
 
 }

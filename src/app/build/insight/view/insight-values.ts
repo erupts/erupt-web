@@ -64,9 +64,9 @@ export class InsightValues implements OnDestroy {
     // asked for each time they are looked at: the backend remembers them for a while
     load(open: boolean) {
         if (!open) return;
-        const {field} = this.filter;
-        if (this.of !== field) this.values = [];
-        this.of = field;
+        const {field} = this.filter, of = this.ofUser + field;
+        if (this.of !== of) this.values = [];
+        this.of = of;
         this.asking?.unsubscribe();
         this.loading = true;
         this.failed = false;
