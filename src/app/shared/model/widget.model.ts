@@ -125,6 +125,14 @@ export const tall = ({resize}: Size): boolean => resize === WidgetResize.BOTH ||
 export const fits = (size: Size, cols: number, rows: number): boolean =>
     (wide(size) ? cols >= size.minCols : cols === size.cols) && (tall(size) ? rows >= size.minRows : rows === size.rows);
 
+type Box = Required<Pick<Placed, "x" | "y" | "cols" | "rows">>;
+
+// A tile that grew stays where it is: those in its way, and those in theirs, move down in their own columns
+export const makeWay = <T extends Box>(grown: T, others: T[]): T[] => [...others].sort((a, b) => a.y - b.y).reduce((set, it) => {
+    for (let on: T; (on = set.find(s => s.x < it.x + it.cols && it.x < s.x + s.cols && s.y < it.y + it.rows && it.y < s.y + s.rows));) it = {...it, y: on.y + on.rows};
+    return [...set, it];
+}, [grown]);
+
 // what a business data tile is set up with (DataConfig in erupt-upms)
 export interface DataConfig {
     // null once the table is gone

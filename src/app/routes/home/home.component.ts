@@ -1,4 +1,4 @@
-import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {ChangeDetectorRef, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {SettingsService} from "@delon/theme";
 import {ActivatedRoute, Router} from "@angular/router";
 import {I18NService, setReuseTabTitle} from "@core";
@@ -7,7 +7,7 @@ import {Gridster, GridsterConfig, GridsterItem, GridsterItemConfig} from "angula
 import {NzModalService} from "ng-zorro-antd/modal";
 import {finalize, Subscription, switchMap} from "rxjs";
 import {DataService} from "@shared/service/data.service";
-import {Board, fits, HOME_BOARD, hueAt, Layout, painted, Placed, ShellWidget, sizeOf, tall, tileId, USUAL_REFRESH, wide, Widget} from "@shared/model/widget.model";
+import {Board, fits, HOME_BOARD, hueAt, Layout, makeWay, painted, Placed, ShellWidget, sizeOf, tall, tileId, USUAL_REFRESH, wide, Widget} from "@shared/model/widget.model";
 import {HomeShell} from "./home-shell.service";
 import {WidgetLoader} from "./widget-loader.service";
 import {Pick} from "./widget-gallery.component";
@@ -117,6 +117,7 @@ export class HomeComponent implements OnInit, OnDestroy {
     private code$: Subscription;
 
     constructor(public settings: SettingsService,
+                private cdr: ChangeDetectorRef,
                 private router: Router,
                 private route: ActivatedRoute,
                 private reuseTab: ReuseTabService,
@@ -506,10 +507,16 @@ export class HomeComponent implements OnInit, OnDestroy {
             if (tile.config && "erupt" in tile.config && !tile.config.erupt) next.id = tileId();
             // shown as something else it may not be as large as it was
             const size = sizeOf(tile.widget, next.config);
-            if (!fits(size, next.cols, next.rows)) Object.assign(next, {cols: size.cols, rows: size.rows});
+            if (!fits(size, next.cols, next.rows)) Object.assign(next, {cols: size.cols, rows: size.rows, x: Math.min(next.x, COLS - size.cols)});
         }
         const drawn = {...this.tile(next), auto: tile.auto};
-        this.tiles = this.tiles.map(it => it === tile ? drawn : it);
+        if (drawn.cols === tile.cols && drawn.rows === tile.rows) this.tiles = this.tiles.map(it => it === tile ? drawn : it);
+        else {
+            const placed = new Map(makeWay(drawn, this.tiles.filter(it => it !== tile)).map(it => [it.id, it]));
+            this.bring(drawn, this.tiles.map(it => it === tile ? drawn : placed.get(it.id)));
+            // the grid closes gaps when a tile comes or goes, not when one changes its size
+            this.fit();
+        }
         if (this.picked === tile) this.picked = drawn;
         return drawn;
     }
@@ -525,7 +532,17 @@ export class HomeComponent implements OnInit, OnDestroy {
     private restore(tile: Tile, before: Tile[]) {
         const now = new Map(this.tiles.map(it => [it.id, it]));
         const back = before.filter(it => it.id === tile.id || now.has(it.id)).map(it => ({...(now.get(it.id) ?? it), x: it.x, y: it.y, cols: it.cols, rows: it.rows}));
-        this.tiles = [...back, ...this.tiles.filter(it => !before.some(was => was.id === it.id))];
+        this.bring(tile, [...back, ...this.tiles.filter(it => !before.some(was => was.id === it.id))]);
+    }
+
+    // The grid finds another place for a tile that comes while its own is still taken, and closes the gap were the
+    // others to make way first: it comes wherever there is room, then all go where they belong
+    private bring({id}: Tile, tiles: Tile[]) {
+        if (!this.tiles.some(it => it.id === id)) {
+            this.tiles = this.copies(tiles);
+            this.cdr.detectChanges();
+        }
+        this.tiles = tiles;
     }
 
     private say(key: string, undo?: () => void, name?: string) {
