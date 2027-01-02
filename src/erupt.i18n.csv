@@ -2185,12 +2185,6 @@ home.widget.columns,显示哪些列,顯示哪些欄,Columns,Colonnes,表示す�
 home.widget.rows,最多几条,最多幾筆,At most,Au plus,最大件数,최대 건수,Не более,Como máximo,Höchstens,No máximo,Paling banyak,بحد أقصى
 home.widget.title,标题,標題,Title,Titre,タイトル,제목,Заголовок,Título,Titel,Título,Judul,العنوان
 home.widget.title.note,不填就按上面的条件自动起名。,不填就依上面的條件自動命名。,"Left empty, it is named after the conditions above.","Laissé vide, il reprend les conditions ci-dessus.",空欄の場合は上の条件から自動で付けられます。,비워 두면 위 조건으로 자동 지정됩니다.,"Если оставить пустым, название составится из условий выше.","Si se deja vacío, se forma con las condiciones de arriba.","Leer gelassen, wird er aus den Bedingungen oben gebildet.","Se ficar vazio, é formado pelas condições acima.","Jika kosong, dinamai menurut syarat di atas.",إن تُرك فارغًا سُمّي حسب الشروط أعلاه.
-home.widget.size,大小,大小,Size,Taille,サイズ,크기,Размер,Tamaño,Größe,Tamanho,Ukuran,الحجم
-home.widget.size.s,小,小,Small,Petite,小,작게,Малый,Pequeño,Klein,Pequeno,Kecil,صغير
-home.widget.size.m,中,中,Medium,Moyenne,中,보통,Средний,Mediano,Mittel,Médio,Sedang,متوسط
-home.widget.size.l,大,大,Large,Grande,大,크게,Большой,Grande,Groß,Grande,Besar,كبير
-home.widget.size.off,这种内容没有这个大小,這種內容沒有這個大小,Not available for this content,Indisponible pour ce contenu,この内容では選べません,이 내용에는 사용할 수 없습니다,Недоступно для этого содержимого,No disponible para este contenido,Für diesen Inhalt nicht verfügbar,Indisponível para este conteúdo,Tidak tersedia untuk isi ini,غير متاح لهذا المحتوى
-home.widget.size.note,也可以直接拖卡片的边。,也可以直接拖卡片的邊。,You can also drag the edges of the card.,Vous pouvez aussi tirer les bords de la carte.,カードの端をドラッグしても変更できます。,카드 가장자리를 끌어도 됩니다.,Можно также потянуть за край карточки.,También puede arrastrar los bordes de la tarjeta.,Sie können auch an den Rändern der Karte ziehen.,Também pode arrastar as margens do cartão.,Anda juga dapat menyeret tepi kartu.,يمكنك أيضًا سحب حواف البطاقة.
 home.widget.refresh.0,不刷新,不重新整理,Never,Jamais,しない,안 함,Никогда,Nunca,Nie,Nunca,Tidak pernah,أبدًا
 home.widget.refresh.30,每 30 秒,每 30 秒,Every 30 seconds,Toutes les 30 secondes,30 秒ごと,30초마다,Каждые 30 секунд,Cada 30 segundos,Alle 30 Sekunden,A cada 30 segundos,Setiap 30 detik,كل 30 ثانية
 home.widget.refresh.60,每 1 分钟,每 1 分鐘,Every minute,Toutes les minutes,1 分ごと,1분마다,Каждую минуту,Cada minuto,Jede Minute,A cada minuto,Setiap menit,كل دقيقة
