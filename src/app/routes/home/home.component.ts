@@ -51,6 +51,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     // a workbench that is gone, switched off, or not the user's to open
     missing = false;
 
+    // a workbench that could not be read: asked for again, it may come
+    failed = false;
+
     // the classic welcome page, shown on the home page until it has a layout
     url: string;
 
@@ -163,16 +166,16 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.tiles && !this.edit && this.enter();
     }
 
-    private enter() {
+    enter() {
         this.tiles && this.editing(false);
         this.unsay();
         clearInterval(this.timer);
         this.tiles = this.url = null;
         this.loader.stopped = false;
-        this.missing = false;
+        this.missing = this.failed = false;
         this.dataService.board(this.code).subscribe({
             next: res => res.data ? this.start(this.board = res.data, true) : this.absent(),
-            error: () => this.absent()
+            error: () => this.home ? this.classic() : this.failed = true
         });
     }
 

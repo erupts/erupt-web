@@ -65,6 +65,11 @@
     </div>
   } @else if (missing) {
     <nz-empty nzNotFoundImage="simple" style="margin-top: 20vh" [nzNotFoundContent]="(keeps ? 'home.board.missing_keeper' : 'home.board.missing') | translate"/>
+  } @else if (failed) {
+    <nz-empty nzNotFoundImage="simple" style="margin-top: 20vh" [nzNotFoundContent]="'home.widget.failed' | translate" [nzNotFoundFooter]="retry"/>
+    <ng-template #retry>
+      <button nz-button (click)="enter()">{{ 'home.widget.retry' | translate }}</button>
+    </ng-template>
   } @else {
     <nz-spin [nzSpinning]="spin" style="height:100%;width: 100%">
       @if (url) {
